@@ -69,7 +69,7 @@ export default {
     text: 'A camera chip is a grid of buckets for photons. Each bucket, or pixel, counts only how much light lands in it, not where. If the buckets are too large, details vanish that the objective has already resolved. And because photons arrive one by one and at random, every count fluctuates. Even a perfect camera has this shot noise.',
     formelText: '*N* photons counted, *σ* read noise, *p* pixel size (6.5 µm), *M* magnification, *d* = *λ*/(2 *NA*) finest period',
     begriffe: [
-      ['Nyquist', 'At least two pixels must fall on the finest period of the image.'],
+      ['Nyquist', 'The finest period of the image must span at least two pixels.'],
       ['*SNR*', 'Signal-to-noise ratio: signal divided by its fluctuation from exposure to exposure.'],
       ['Read noise', 'Error of the electronics when counting, in electrons. Every exposure adds it again.'],
     ],
@@ -144,7 +144,7 @@ export default {
         const hoch = Math.max(...mu); mu = mu.map((m) => m * q.n / hoch); // Ein Pixel mittelt über seine Fläche. N soll im hellsten wirklich ankommen
         voll = q.n + 2 * Math.sqrt(q.n + q.r * q.r); // Kontrast wie bei einer Kamera nachgestellt: N plus zwei Standardabweichungen
         rnd = zufall(7); zahlen = mu.map((m) => poisson(m, rnd)); lies(q); ist = ziel.slice(); uhr = 0; stufe = STUFEN; unruhig = false; const m = Math.floor(nx / 2); muster = (ny - 1) * nx + m; zeichne();
-        massOrt[0] = (x0 + (m + 0.5) * a) * F - CB / 2; massOrt[1] = U0; massOrt[2] = ZC + CT / 2; sm.text = `${sag('ein Pixel', 'one pixel')}: ${fest(a, 0)} nm ${sag('in der Probe', 'in the sample')}`;
+        massOrt[0] = (x0 + (m + 0.5) * a) * F - CB / 2; massOrt[1] = U0; massOrt[2] = ZC + CT / 2; sm.text = `${sag('ein Pixel', 'One pixel')}: ${fest(a, 0)} nm ${sag('in der Probe', 'in the sample')}`;
       },
       bild(zeit, dt, q) {
         // Ablauf: Das ausgelesene Bild steht PAUSE Sekunden, dann läuft eine neue Belichtung in STUFEN gleichen Schritten, am Ende wird ausgelesen

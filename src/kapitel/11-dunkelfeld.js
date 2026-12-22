@@ -71,7 +71,7 @@ export default {
   ],
   en: {
     titel: 'Bright and dark field',
-    text: 'In **bright field** the light passes through the sample into the objective. Stained areas absorb part of it and look dark. In **dark field** an opaque disk covers the centre of the condenser. The direct light now arrives at such a slant that it misses the objective. Only what the sample scatters gets in. Even tiny colourless particles then shine on a black background.',
+    text: 'In **bright field** the light passes through the sample into the objective. Stained areas absorb part of it and look dark. In **dark field** an opaque disk covers the centre of the condenser. The direct light now arrives so obliquely that it misses the objective. Only what the sample scatters gets in. Even tiny colourless particles then shine on a black background.',
     formel: '*T* = 10^−*A*^     *NA*_obj_ < *NA*_inner_',
     formelText: '*T* transmittance, *A* = *ε* · *c* · *d* absorbance from dye, concentration and thickness, *NA*_inner_ inner edge of the hollow cone',
     begriffe: [
@@ -79,15 +79,15 @@ export default {
       ['Hollow cone', 'Light from all directions around the axis, but none close to it.'],
       ['Contrast', '(*I*_max_ − *I*_min_) / (*I*_max_ + *I*_min_). On a black background it is 100 %.'],
     ],
-    grenze: 'Assumed: a particle scatters 2 % of the light on its diffraction disk. It takes plastic beads of around 300 nm to do that, at 100 nm it is about 0.01 %. The angles are right, sample and scattered light are enlarged, tube lens and camera are left out.',
+    grenze: 'Assumed: a particle scatters 2 % of the light falling on its diffraction disk. It takes plastic beads of around 300 nm to do that, at 100 nm it is about 0.01 %. The angles are right, sample and scattered light are enlarged, tube lens and camera are left out.',
     frage: {
       text: 'In dark field, 50 nm particles shine as bright dots. What does such a dot tell you?',
       antworten: ['That something there scatters light', 'How large the particle really is', 'That dark field resolves finer detail than bright field'],
-      warum: '**That something there scatters light.** Below the resolution limit every particle becomes a diffraction disk of the same size, whether it measures 50 or 100 nm, like a star in the night sky. Only the brightness gives a hint: for the same material, 100 nm scatters about 64 times as much as 50 nm. Two particles close together merge into one spot.',
+      warum: '**That something there scatters light.** Below the resolution limit every particle becomes a diffraction disk of the same size, whether it measures 50 or 100 nm, like a star in the night sky. Only the brightness gives a hint: for the same material, a 100 nm particle scatters about 64 times as much as a 50 nm one. Two particles close together merge into one spot.',
     },
     abb: 'Switch over and follow where the direct light goes. Only a section of the hollow cone is drawn. At the back you see what arrives in the image.',
     regler: { verfahren: { name: 'Method', wahl: { hell: 'Bright field', dunkel: 'Dark field' } }, A: { name: 'Absorbance *A*' }, NA: { name: 'Objective *NA*_obj_' } },
-    aufgabe: { text: 'Set up a dark field image that resolves as finely as possible and still has a black background.', lob: 'Just below *NA* 0.80 the objective grazes the hollow cone. In practice you leave some margin, because dust and reflections brighten the background.' },
+    aufgabe: { text: 'Set up a dark-field image that resolves as finely as possible and still has a black background.', lob: 'Just below *NA* 0.80 the objective grazes the hollow cone. In practice you leave some margin, because dust and reflections brighten the background.' },
     demo: [
       'Bright field: the light passes through the cell into the objective. More dye absorbs more of it.',
       'Without dye the cell almost vanishes. The colourless particles around it were never visible.',
@@ -150,7 +150,7 @@ export default {
     const s = {
       blende: k.schild(sag('Zentralblende', 'Central stop'), vorn(() => [X - 6.15, scheibe.position.y + hI * 0.75, scheibe.position.z - 0.6]), { dx: 10, dy: -52 }),
       kond: k.schild(sag('Kondensor', 'Condenser'), vorn([X - 2.4, Y + 1.5, -1.3]), { dx: 20, dy: -56, handy: false }), probe: k.schild(sag('Probe', 'Sample'), vorn([X + 0.02, Y + 2.2, 0]), { dx: 0, dy: -14, linie: false }),
-      direkt: k.schild(sag('direktes Licht', 'direct light'), vorn(() => s.ort), { dx: 54, dy: -34 }), streu: k.schild(sag('gestreutes Licht', 'scattered light'), vorn(() => s.streuOrt), { dx: 34, dy: 88 }),
+      direkt: k.schild(sag('direktes Licht', 'Direct light'), vorn(() => s.ort), { dx: 54, dy: -34 }), streu: k.schild(sag('gestreutes Licht', 'Scattered light'), vorn(() => s.streuOrt), { dx: 34, dy: 88 }),
       bild: k.schild(sag('Bild der Probe', 'Image of the sample'), vorn([7 - rb * 0.72, BY + rb * 0.7, -4.8]), { dx: -34, dy: -20 }), ort: [X, Y, 0], streuOrt: [X, Y, 0],
     };
     k.griff('NA', vorn(() => [X + weit + 1.5, Y - 0.8, 1.25]), { richtung: [-1, 0, 0], proEinheit: 0.3 });

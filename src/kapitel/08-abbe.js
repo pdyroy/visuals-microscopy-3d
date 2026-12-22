@@ -75,8 +75,8 @@ export default {
       antworten: ['An evenly bright area', 'The grating, but dimmer and with less contrast', 'Nothing, the image stays black'],
       warum: '**A bright, empty area.** The zeroth order alone is a single plane wave. It brings light but no information about the grating. Stripes appear only when at least two orders overlap. For the period to be right as well, they must be neighbours, usually the zeroth and one first order.',
     },
-    abb: 'Grating, waves and image: 1 cm shows 1 µm, the objective is reduced. Bold ray: much light. Beyond the back focal plane each order fills the image.',
-    regler: { g: { name: 'Grating period *g*' }, na: { name: 'Aperture *NA*' }, licht: { name: 'Illumination', wahl: { gerade: 'axial', schraeg: 'oblique' } } },
+    abb: 'Grating, waves and image: 1 cm is 1 µm, the objective is shown smaller. Bold ray: a lot of light. Beyond the back focal plane each order fills the image.',
+    regler: { g: { name: 'Grating period *g*' }, na: { name: 'Aperture *NA*' }, licht: { name: 'Illumination', wahl: { gerade: 'Axial', schraeg: 'Oblique' } } },
     aufgabe: { text: 'Make a grating visible that has a period smaller than *λ*/*NA*.', lob: 'Done, and only with oblique light. The zeroth order grazes one edge of the aperture, and a first order just fits in at the other. This halves the limit.' },
     demo: [
       'The grating splits the wave into orders. The objective catches three of them, and stripes appear on the screen.',
@@ -123,7 +123,7 @@ export default {
     const huelle = (s) => (s < 0 || s > L ? 0 : s < 0.22 * L ? R + (0.7 * RB - R) * s / (0.22 * L) : s < 0.34 * L ? 0.7 * RB : s < 0.44 * L ? 0.7 * RB + 0.3 * RB * (s / L - 0.34) / 0.1 : s < 0.86 * L ? RB : 0.74 * RB);
     let weit = 2; const lage = { p1: [X, Y, 0], m1: [X, Y, 0], v: [X, Y, 0] };
     k.schild(sag('Gitter', 'Grating'), [X, Y - HOCH / 2 + 0.3, 1.4], { dx: -38, dy: 34 }); k.schild(sag('Objektiv', 'Objective'), () => [X + weit + 2.2, Y + RB, 0], { dx: 0, dy: -30 });
-    k.schild(sag('Brennebene', 'Back focal plane'), () => [X + weit + xB, Y - 1.8, 0], { dx: 0, dy: 44, handy: false }); const vorbei = k.schild(sag('geht verloren', 'lost'), () => lage.v, { dx: -44, dy: -62, handy: false });
+    k.schild(sag('Brennebene', 'Back focal plane'), () => [X + weit + xB, Y - 1.8, 0], { dx: 0, dy: 44, handy: false }); const vorbei = k.schild(sag('geht verloren', 'Lost'), () => lage.v, { dx: -44, dy: -62, handy: false });
     const s1 = k.schild('+1', () => lage.p1, { dx: 0, dy: -20, klein: true, linie: false }), s2 = k.schild('−1', () => lage.m1, { dx: 0, dy: 20, klein: true, linie: false, handy: false });
     k.griff('na', () => [X + weit + 1.6, Y - RB, 0.6], { richtung: [-1, 0, 0], proEinheit: 0.2 });
     const matrix = new THREE.Matrix4();

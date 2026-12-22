@@ -92,11 +92,11 @@ export default {
       ['Nomarski prism', 'Splits a ray into two, offset along the shear direction. A second prism recombines them.'],
       ['Bias', 'Retardance that you add in DIC by shifting the second prism.'],
     ],
-    grenze: 'Calculated for 550 nm and ideal polarisers. White light would give colours. The scales are mixed: up to 170 wavelengths fit into the crystal, the DIC rays are only 0.2 µm apart. The DIC image is exposed for the same background, its contrast enhanced.',
+    grenze: 'Calculated for 550 nm and ideal polarisers. White light would give colours. The scales are mixed: up to 170 wavelengths fit into the crystal, the DIC rays are only 0.2 µm apart. The DIC image is exposed for a constant background, its contrast is enhanced.',
     frage: {
       text: 'In the DIC image the nucleus looks like a hill lit from one side. What does the shadow show?',
       antworten: ['How far the nucleus rises out of the cell', 'Where the optical path length rises or falls', 'Oblique light that the nucleus blocks'],
-      warum: '**The slope of the optical path length.** Where thickness or refractive index increases along the shear direction, it gets bright, on the opposite side dark. A flat nucleus with a higher refractive index also looks like a hill. In DIC, raise *Γ* from 50 to 500 nm, which acts like −50 nm for 550 nm light: the hill becomes a hollow, although the cell stays the same.',
+      warum: '**The slope of the optical path length.** Where thickness or refractive index increases along the shear direction, the image is bright, on the opposite side dark. A flat nucleus with a higher refractive index also looks like a hill. In DIC, raise *Γ* from 50 to 500 nm, which acts like −50 nm for 550 nm light: the hill becomes a hollow, although the cell stays the same.',
     },
     abb: 'The wave runs through crossed polarisers to the camera. Rotate the sample and change *Γ*. In DIC, *Γ* is the bias at the second prism.',
     regler: { verfahren: { name: 'Method', wahl: { pol: 'Polarisation', dic: 'DIC' } }, theta: { name: 'Sample rotation *θ*' }, gamma: { name: 'Retardance *Γ*' } },

@@ -46,7 +46,7 @@ export default {
   frage: {
     text: 'Du wechselst von *NA* 0,4 auf *NA* 0,8, beide in Luft. Was wird aus der Länge der Taille?',
     antworten: [{ t: 'Sie bleibt gleich, nur die Breite schrumpft' }, { t: 'Sie halbiert sich, genau wie die Breite' }, { t: 'Sie schrumpft auf ein Viertel', richtig: true }],
-    warum: '**Auf ein Viertel.** In der Tiefe steht die *NA* im Quadrat, seitlich nur einfach. Aus Δ*z* = 6,5 µm werden 1,6 µm, aus Δ*r* = 0,79 µm werden 0,40 µm. Ohne die Näherung kleiner Winkel ist es sogar fast ein Fünftel. Trotzdem trennt jedes Objektiv seitlich feiner als in der Tiefe. Die Laserkapitel ab 15 setzen genau hier an.',
+    warum: '**Auf ein Viertel.** In der Tiefe steht die *NA* im Quadrat, seitlich nur einfach. Aus Δ*z* = 6,5 µm werden 1,6 µm, aus Δ*r* = 0,79 µm werden 0,40 µm. Ohne die Näherung kleiner Winkel ist es sogar rund ein Fünftel. Trotzdem trennt jedes Objektiv seitlich feiner als in der Tiefe. Die Laserkapitel ab 15 setzen genau hier an.',
   },
   abb: 'Vorn bündelt ein Objektiv Licht, hinten ist der Fokus 15 000-fach vergrößert. Verschiebe die Schärfeebene und sieh auf das Kamerabild.',
   regler: [
@@ -55,8 +55,8 @@ export default {
     { id: 'na', name: 'Apertur *NA*', min: 0.3, max: 1.4, schritt: 0.01, wert: 1, stellen: 2 },
   ],
   werte: (p) => [
-    { name: 'axial Δ*z*', wert: fest(laengs(p), 2), einheit: 'µm' },
-    { name: 'lateral Δ*r*', wert: fest(quer(p), 2), einheit: 'µm' },
+    { name: sag('axial Δ*z*', 'Axial Δ*z*'), wert: fest(laengs(p), 2), einheit: 'µm' },
+    { name: sag('lateral Δ*r*', 'Lateral Δ*r*'), wert: fest(quer(p), 2), einheit: 'µm' },
     { name: sag('Länge zu Breite', 'Length to width'), wert: `${fest(laengs(p) / quer(p), 1)} : 1` },
   ],
   rechnung: (p) => [
@@ -81,7 +81,7 @@ export default {
     titel: 'Depth of field',
     text: 'An objective does not focus light to a single point. The light narrows and widens again like an hourglass, and its waist is much longer than it is wide. If you shift the plane of focus, the camera shows the cross-section at that position. Out-of-focus light does not disappear, it only spreads over larger rings.',
     formel: 'Δ*z* = 2 *n* *λ* / *NA*^2^     Δ*r* = 0.61 *λ* / *NA*',
-    formelText: 'Δ*z*, Δ*r* distance from the centre to the first dark spot, along and across the axis; *n* refractive index, *NA* numerical aperture, *λ* = 520 nm in vacuum',
+    formelText: 'Δ*z*, Δ*r* distance from the centre to the first dark spot, along and across the axis; *n* refractive index, *NA* numerical aperture, *λ* = 520 nm vacuum wavelength',
     begriffe: [
       ['Point spread function', 'The image of a single point in all three dimensions, PSF for short.'],
       ['Axial, lateral', 'Axial means along the optical axis, that is, in depth. Lateral means sideways.'],
@@ -91,7 +91,7 @@ export default {
     frage: {
       text: 'You switch from *NA* 0.4 to *NA* 0.8, both in air. What happens to the length of the waist?',
       antworten: ['It stays the same, only the width shrinks', 'It halves, just like the width', 'It shrinks to a quarter'],
-      warum: '**To a quarter.** In depth the *NA* enters squared, sideways only to the first power. Δ*z* goes from 6.5 µm to 1.6 µm, Δ*r* from 0.79 µm to 0.40 µm. Without the small-angle approximation it is even almost a fifth. Still, every objective resolves finer detail sideways than in depth. The laser chapters from 15 on tackle this.',
+      warum: '**To a quarter.** In depth the *NA* enters squared, sideways only to the first power. Δ*z* goes from 6.5 µm to 1.6 µm, Δ*r* from 0.79 µm to 0.40 µm. Without the small-angle approximation it shrinks even further, to about a fifth. Still, every objective resolves finer detail sideways than in depth. The laser chapters from 15 on tackle exactly this.',
     },
     abb: 'In front an objective focuses light, behind it the focus is magnified 15,000×. Shift the plane of focus and watch the camera image.',
     regler: { z: { name: 'Plane of focus *z*' }, medium: { name: 'Medium', wahl: { luft: 'Air', wasser: 'Water', oel: 'Oil' } }, na: { name: 'Aperture *NA*' } },

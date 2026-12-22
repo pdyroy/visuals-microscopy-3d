@@ -67,7 +67,7 @@ export default {
       warum: '**The image alone does not tell you.** As the phase shift grows, the cell first gets darker, is darkest at 27° and then brightens again. Above 53° it outshines the background and the contrast is reversed. On top of this comes the halo produced by the ring. Phase contrast shows shapes, but it is not a map of thickness.',
     },
     abb: 'Solid: the direct light *S*. Dashed: the diffracted light *D*. The card adds them as phasors: brightness is the length of *P* squared.',
-    regler: { ring: { name: 'Phase ring', wahl: { aus: 'without', an: 'with' } }, d: { name: 'Thickness *d*' }, n: { name: 'Refractive index *n*' } },
+    regler: { ring: { name: 'Phase ring', wahl: { aus: 'Without', an: 'With' } }, d: { name: 'Thickness *d*' }, n: { name: 'Refractive index *n*' } },
     aufgabe: { text: 'Insert the ring and make the cell so dark that it falls below 6 % of the background.', lob: 'At *φ* ≈ 27° the diffracted light almost cancels the weakened direct light. With this ring, a transparent cell cannot get any darker.' },
     demo: [
       'The cell slows the light but absorbs none. *S* and *P* are equally long: there is nothing to see in the image.',
