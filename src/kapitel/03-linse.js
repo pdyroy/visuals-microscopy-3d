@@ -43,7 +43,7 @@ export default {
   quellen: [{ titel: 'Nikon MicroscopyU: Properties of Microscope Objectives', url: 'https://www.microscopyu.com/microscopy-basics/properties-of-microscope-objectives' }],
   en: {
     titel: 'The lens',
-    text: 'Rays leave every point of an object in all directions. A converging lens bends every ray that hits it by just the right amount, so that they meet again in *one* point. Point by point, an image forms. Only two lengths decide where it lies and how large it is: the distance *g* to the object and the focal length *f*.',
+    text: 'Rays leave every point of an object in all directions. A converging lens bends every ray that hits it by just the right amount, so that they meet again at *one* point. Point by point, an image forms. Only two lengths decide where it lies and how large it is: the distance *g* to the object and the focal length *f*.',
     formelText: '*f* focal length, *g* object distance, *b* image distance, *V* magnification (negative: the image is upside down)',
     begriffe: [
       ['Focal point', 'Rays that arrive parallel to the axis meet here.'],
@@ -54,7 +54,7 @@ export default {
     frage: {
       text: 'You cover the top half of the lens with cardboard. What happens to the image on the screen?',
       antworten: ['The top half of the image is missing', 'The image stays whole but gets dimmer', 'The bottom half of the image is missing'],
-      warum: '**It gets dimmer but stays whole.** Every point of the object lights up the entire lens. The bottom half alone still collects light from *every* point and sends it to the right place. Photons are missing, not parts of the image. Strictly speaking the resolution drops too, because the opening is smaller: see chapter 6.',
+      warum: '**It gets dimmer but stays whole.** Every point of the object lights up the entire lens. The bottom half alone still collects light from *every* point and sends it to the right place. Photons are missing, not parts of the image. Strictly speaking the resolution drops too, because the aperture is smaller: see chapter 6.',
     },
     abb: 'Optical bench with arrow, lens and screen. Each mark is one centimetre. Drag the foot of the arrow or the sliders.',
     regler: { g: { name: 'Object distance *g*' }, f: { name: 'Focal length *f*' } },
@@ -109,7 +109,7 @@ export default {
         ziel.visible = bild.visible = bildSpitze.visible = zeigt; bild.alpha = bildSpitze.alpha = virt ? 0.45 : 1; bild.visible = bildSpitze.visible = zeigt;
         if (zeigt) { const xs = xb - (virt ? 0 : 0.09); bild.setze([[xs, Y, 0], [xs, yb, 0]]); bildSpitze.setze([[[xs, yb, 0], [xs, yb - sp, 0.26]], [[xs, yb, 0], [xs, yb - sp, -0.26]]]); ziel.position.set(xs, yb, 0); }
         // Liegt das Bild außerhalb der Zeichnung, sagt das Schild, wo
-        s.b.text = zeigt ? (virt ? sag('virtuelles Bild', 'virtual image') : sag('reelles Bild', 'real image')) : fern ? sag('kein Bild', 'no image') : virt ? sag('virtuelles Bild weiter links', 'virtual image further left') : rechts ? sag('reelles Bild weiter rechts', 'real image further right') : sag('reelles Bild unterhalb der Bank', 'real image below the bench');
+        s.b.text = zeigt ? (virt ? sag('virtuelles Bild', 'Virtual image') : sag('reelles Bild', 'Real image')) : fern ? sag('kein Bild', 'No image') : virt ? sag('virtuelles Bild weiter links', 'Virtual image further left') : rechts ? sag('reelles Bild weiter rechts', 'Real image further right') : sag('reelles Bild unterhalb der Bank', 'Real image below the bench');
         s.b.linie = zeigt; [s.bx, s.by] = zeigt ? [xb, yb] : virt ? [-7.4, Y + 3.4] : [7, Y + 1.9]; s.b.dy = !zeigt ? 0 : V < 0 ? 38 : -34;
       },
     };

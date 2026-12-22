@@ -42,7 +42,7 @@ export default {
     { id: 'verfahren', name: 'Verfahren', min: 0, max: 4, schritt: 1, wert: 0, format: (v) => sag(...VERFAHREN[Math.round(v)].name) },
   ],
   werte: (p) => [
-    { name: sag('erkannt', 'detected'), wert: fest(eta(p) * 100, 1), einheit: '%' },
+    { name: sag('erkannt', 'Detected'), wert: fest(eta(p) * 100, 1), einheit: '%' },
     { name: sag('Photonen *N*', 'Photons *N*'), wert: rund(erkannt(p)) },
     { name: sag('Ortsgenauigkeit', 'Precision'), wert: rund(genau(p), 2), einheit: 'nm' },
   ],
@@ -66,7 +66,7 @@ export default {
   ],
   en: {
     titel: 'The photon budget',
-    text: 'Of every hundred photons a dye emits, the detector ends up counting only a few. Most fly past the objective (chapter 5), others are lost in the glass, the filters, the pinhole (chapter 15) or the detector (chapter 10). Because every molecule bleaches sooner or later, its supply is finite. Each method is a different way of spending it.',
+    text: 'Of every hundred photons a dye emits, the detector ends up counting only a few. Most fly past the objective (chapter 5), others are lost in the glass, the filters, the pinhole (chapter 15) or the detector (chapter 10). Because every molecule bleaches sooner or later, its photon budget is finite. Each method is a different way of spending it.',
     formelText: '*N*_0_ emitted photons, *η*_NA_ collection efficiency of the objective, *T* transmission of optics, filters and pinhole, *QE* quantum efficiency',
     begriffe: [
       ['Photon budget', 'Photons a molecule emits on average before it bleaches. Typically 10^4^ to 10^6^.'],
@@ -77,7 +77,7 @@ export default {
     frage: {
       text: 'Your image is noisy. You double the laser power. How many photons does a molecule deliver before it bleaches?',
       antworten: ['Twice as many', 'The same number or fewer', 'More, until the detector saturates'],
-      warum: '**The same number or fewer.** More power only spends the budget faster, and at high intensity many dyes even bleach earlier. The single image gets brighter, but the movie gets shorter. You gain more from a higher *NA*, better filters and detectors, and a method that illuminates only what you are looking at.',
+      warum: '**The same number or fewer.** More power only spends the budget faster, and at high intensity many dyes even bleach earlier. Each image gets brighter, but the movie gets shorter. You gain more from a higher *NA*, better filters and detectors, and a method that illuminates only what you are looking at.',
     },
     abb: 'Stream width is the amount of light, not its direction: on the left all of it, on the right what the detector counts. Dots on the card: rough ratings.',
     regler: { NA: { name: 'Aperture *NA*' }, N0: { name: 'Photon budget *N*_0_' }, verfahren: { name: 'Method' } },
@@ -85,8 +85,8 @@ export default {
     demo: [
       'Of a hundred photons, ninety fly past the objective. Of the remaining ten, the camera counts five.',
       'Higher *NA*: the stream gets wider, and the spot on the right gets smaller.',
-      'Confocal: the pinhole brings optical sectioning and costs light. The photomultiplier counts barely one photon in two.',
-      'If the dye bleaches early, a grainy spot remains. More laser power only empties the budget faster.',
+      'Confocal: the pinhole provides optical sectioning but costs light. The photomultiplier counts barely one photon in two.',
+      'If the dye bleaches early, a grainy spot remains. More laser power only uses up the budget faster.',
       'No method can do everything. Choose by sectioning, depth, gentleness and speed, and spend every photon with care.',
     ],
   },
@@ -150,8 +150,8 @@ export default {
 
     /* ---------- Beschriftung ---------- */
     const kipp = (x, y) => [x, Y + y * Math.cos(0.6), -y * Math.sin(0.6)];
-    k.schild(sag('ausgesandt: 100 %', 'emitted: 100 %'), () => kipp(-7.6, 3.5), { dx: 0, dy: -18, linie: false });
-    const s1 = k.schild(sag('gesammelt', 'collected'), [-3.6, Y - 1.6, 0.6], { dx: 0, dy: 40 }), s2 = k.schild(sag('nach den Filtern', 'after the filters'), [0.6, Y - 1.1, 0.3], { dx: 10, dy: 62, handy: false }), s3 = k.schild(sag('nach der Blende', 'after the pinhole'), [2.2, Y - 1.1, 0.3], { dx: -14, dy: 74, handy: false }), s4 = k.schild(sag('erkannt', 'detected'), [4.4, Y - 1.05, 0.7], { dx: 16, dy: 64 });
+    k.schild(sag('ausgesandt: 100 %', 'Emitted: 100 %'), () => kipp(-7.6, 3.5), { dx: 0, dy: -18, linie: false });
+    const s1 = k.schild(sag('gesammelt', 'Collected'), [-3.6, Y - 1.6, 0.6], { dx: 0, dy: 40 }), s2 = k.schild(sag('nach den Filtern', 'After the filters'), [0.6, Y - 1.1, 0.3], { dx: 10, dy: 62, handy: false }), s3 = k.schild(sag('nach der Blende', 'After the pinhole'), [2.2, Y - 1.1, 0.3], { dx: -14, dy: 74, handy: false }), s4 = k.schild(sag('erkannt', 'Detected'), [4.4, Y - 1.05, 0.7], { dx: 16, dy: 64 });
     const s5 = k.schild(sag('Fleck', 'Spot'), [8.35, 0.1, 1], { dy: 22, linie: false });
 
     k.griff('NA', () => kipp(-5.75, a[1] * W / 2), { richtung: [0, Math.cos(0.6), -Math.sin(0.6)], proEinheit: 1 });
@@ -165,8 +165,8 @@ export default {
         verlust.setze([0, 1, 2, 3, 4].flatMap((i) => [zweig(i, 1), zweig(i, -1)]));
         rand.setze([0, 1, 2, 3, 4].flatMap((i) => [1, -1].map((v) => strecke(i, i ? 2 : MH).map((x) => [x, v * h[i] * (i ? 1 : auf(x)), 0]))));
         blende.visible = s3.sichtbar = konf; blende.children[0].setze(h[4]); kamera.visible = cam; roehre.visible = !cam; st.visible = v !== VERFAHREN[3];
-        s1.text = `${sag('gesammelt', 'collected')}: ${prozent(a[1])}`; s2.text = `${sag('nach den Filtern', 'after the filters')}: ${prozent(a[3])}`; s3.text = `${sag('nach der Blende', 'after the pinhole')}: ${prozent(a[4])}`; s5.text = `${k.handy ? sag('Mitte', 'Centre') : `${sag('Fleck', 'Spot')} *σ* ${fest(sigma(p), 0)} nm, ${sag('Mitte', 'centre')}`} ± ${rund(genau(p), 2)} nm`;
-        male(); if (v !== gezeigt) { gezeigt = v; karte.neu(); } if (id !== 'N0') zahlen = [0, 0]; s4.text = `${sag('erkannt', 'detected')}: ${prozent(a[5])}`;
+        s1.text = `${sag('gesammelt', 'Collected')}: ${prozent(a[1])}`; s2.text = `${sag('nach den Filtern', 'After the filters')}: ${prozent(a[3])}`; s3.text = `${sag('nach der Blende', 'After the pinhole')}: ${prozent(a[4])}`; s5.text = `${k.handy ? sag('Mitte', 'Centre') : `${sag('Fleck', 'Spot')} *σ* ${fest(sigma(p), 0)} nm, ${sag('Mitte', 'centre')}`} ± ${rund(genau(p), 2)} nm`;
+        male(); if (v !== gezeigt) { gezeigt = v; karte.neu(); } if (id !== 'N0') zahlen = [0, 0]; s4.text = `${sag('erkannt', 'Detected')}: ${prozent(a[5])}`;
       },
       bild(zeit, dt) {
         teil.forEach((q, i) => {
@@ -177,7 +177,7 @@ export default {
           wolke.setze(i, q.x, y, 0.06, { a: s > 0 ? 0.7 * (1 - s) : n ? 1 : 0.75, gr: n ? 10 : 7 });
         });
         wolke.fertig(); blinkt = Math.max(0, blinkt - dt * 3); blitz.alpha = 0.25 + 0.75 * blinkt; takt += dt;
-        if (takt > 0.5 && zahlen[0] > 0 && !k.handy) { takt = 0; s4.text = `${sag('erkannt', 'detected')}: ${prozent(a[5])}, ${sag('hier', 'here')} ${zahlen[1]} ${sag('von', 'of')} ${zahl(zahlen[0], 4)}`; }
+        if (takt > 0.5 && zahlen[0] > 0 && !k.handy) { takt = 0; s4.text = `${sag('erkannt', 'Detected')}: ${prozent(a[5])}, ${sag('hier', 'here')} ${zahlen[1]} ${sag('von', 'of')} ${zahl(zahlen[0], 4)}`; }
       },
     };
   },

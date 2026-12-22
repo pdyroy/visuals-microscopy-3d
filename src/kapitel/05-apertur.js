@@ -29,7 +29,7 @@ export default {
   ],
   werte: (p) => [
     { name: '*NA*', wert: fest(na(p), 2) },
-    { name: sag('eingesammelt', 'collected'), wert: fest(anteil(p), 1), einheit: '%' },
+    { name: sag('eingesammelt', 'Collected'), wert: fest(anteil(p), 1), einheit: '%' },
     { name: sag('Brechzahl *n*', 'Refractive index *n*'), wert: fest(N[p.medium], 3) },
   ],
   rechnung: (p) => [
@@ -49,26 +49,26 @@ export default {
   ],
   en: {
     titel: 'Numerical aperture',
-    text: 'A glowing point in the sample sends photons in all directions. The objective catches only those that fall into its cone of light. How much that is depends on the numerical aperture. Besides the angle it contains the refractive index: oil lets rays out of the glass that would turn back at air. The *NA* sets brightness *and* resolution and almost always matters more than magnification.',
+    text: 'A glowing point in the sample sends photons in all directions. The objective catches only those that fall into its cone of light. The numerical aperture tells you how many. Besides the angle it contains the refractive index: oil lets rays out of the glass that would turn back at air. The *NA* sets brightness *and* resolution and almost always matters more than magnification.',
     formelText: '*n* refractive index between cover glass and objective (oil 1.518 at 546\u00a0nm, as on the bottle), *α* half the opening angle of the cone',
     begriffe: [
       ['Immersion', 'A drop of oil or water replaces the air between cover glass and objective.'],
-      ['Working distance', 'Free space between front lens and cover glass. A high *NA* costs distance.'],
+      ['Working distance', 'Free space between front lens and cover glass. A high *NA* shortens it.'],
       ['Collection efficiency', 'Fraction of all photons in the cone: (1\u00a0−\u00a0cos\u00a0*θ*)\u00a0/\u00a02 with sin\u00a0*θ* = *NA*\u00a0/\u00a01.518.'],
     ],
-    grenze: 'The dye shines evenly and sits in a medium with refractive index 1.518, almost like glass. In watery samples only about 1.33 of an *NA* of 1.4 is effective, and the image gets blurrier with depth. Reflections at the glass (chapter 2) are not subtracted.',
+    grenze: 'The dye emits evenly in all directions and sits in a medium with refractive index 1.518, almost like glass. In aqueous samples an *NA* of 1.4 acts like only about 1.33, and the image gets blurrier with depth. Reflections at the glass (chapter 2) are not subtracted.',
     frage: {
-      text: 'Two objectives share the same *NA* of 0.8, one is 20×, the other 40×. Which collects more photons from a point?',
+      text: 'Two objectives share the same *NA* of 0.8: one is 20×, the other 40×. Which collects more photons from a point?',
       antworten: ['The 40×', 'The 20×', 'Both the same'],
       warum: '**Both the same.** For the same sample only the *NA* counts. But the 40× spreads the same photons over four times the area, so every point of the image is four times dimmer. That is why an objective with high *NA* and low magnification has the edge when fluorescence is weak.',
     },
-    abb: 'A dye shines in all directions. Photons caught by the objective are strong, the lost ones pale. Pull the objective closer.',
+    abb: 'A dye shines in all directions. Photons caught by the objective are drawn bold, the lost ones pale. Pull the objective closer.',
     regler: { alpha: { name: 'Half angle *α*' }, medium: { name: 'Medium in front', wahl: { luft: 'Air', wasser: 'Water', oel: 'Oil' } } },
     aufgabe: { text: 'Build an objective with an *NA* of at least 1.40.', lob: 'Done, and only with oil. In air you stop at *NA* = 1, because the sine is never larger than 1.' },
     demo: [
       'The dye shines in all directions. The objective sees only a cone of it.',
-      'A larger angle means more photons, so the objective has to come closer. But many already turn back at the cover glass.',
-      'Oil refracts almost like the cover glass. Now slanted rays get out too, and the *NA* climbs above 1.',
+      'A larger angle means more photons. For that the objective has to come closer. But many already turn back at the cover glass.',
+      'Oil refracts almost like the cover glass. Now oblique rays get out too, and the *NA* climbs above 1.',
     ],
   },
   szene(k, p) {

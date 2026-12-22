@@ -20,7 +20,7 @@ export default {
   frage: {
     text: 'Ein Tropfen Öl auf dem Deckglas bringt mehr Licht ins Objektiv. Warum?',
     antworten: [{ t: 'Er bündelt die Strahlen wie eine Linse' }, { t: 'Öl ist durchsichtiger als Luft' }, { t: 'Öl hat fast die Brechzahl von Glas', richtig: true }],
-    warum: '**Fast die Brechzahl von Glas.** Dann ändert sich an der Grenze kaum etwas: Kein Strahl knickt merklich ab, fast nichts wird zurückgeworfen. Selbst bei 70° gehen 99,9 % hinaus, in Luft ist schon bei 41° Schluss. Der Tropfen sammelt also kein Licht, er nimmt nur den Spiegel weg.',
+    warum: '**Fast die Brechzahl von Glas.** Dann ändert sich an der Grenze kaum etwas: Kein Strahl knickt merklich ab, fast nichts wird zurückgeworfen. Selbst bei 70° gehen 99,96 % hinaus, in Luft ist schon bei 41° Schluss. Der Tropfen sammelt also kein Licht, er nimmt nur den Spiegel weg.',
   },
   abb: 'Deckglas, 200-fach vergrößert, mit einem Farbstoff darin. Schwache Strahlen sind kräftiger gezeichnet, als sie sind. Zieh das Lot zur Seite.',
   regler: [
@@ -28,8 +28,8 @@ export default {
     { id: 'medium', name: 'Über dem Glas', art: 'wahl', wahl: [['luft', 'Luft'], ['wasser', 'Wasser'], ['oel', 'Öl']], wert: 'luft' },
   ],
   werte: (p) => { const a = aus(p); return [
-    { name: sag('Brechungswinkel', 'Refraction angle'), wert: a.t2 === null ? 'total' : fest(grad(a.t2), 1), einheit: a.t2 === null ? '' : '°' },
-    { name: sag('durchgelassen', 'transmitted'), wert: prozent(durch(p)), einheit: '%' },
+    { name: sag('Brechungswinkel', 'Angle of refraction'), wert: a.t2 === null ? sag('total', 'none') : fest(grad(a.t2), 1), einheit: a.t2 === null ? '' : '°' },
+    { name: sag('durchgelassen', 'Transmitted'), wert: prozent(durch(p)), einheit: '%' },
     { name: sag('Grenzwinkel', 'Critical angle'), wert: fest(a.grenze, 1), einheit: '°' },
   ]; },
   rechnung: (p) => { const a = aus(p), s = GLAS * Math.sin(rad(p.winkel)) / N[p.medium], z = `sin *θ*_2_ = ${fest(GLAS, 3)} · sin ${fest(p.winkel, 1)}° / ${fest(N[p.medium], 3)} = ${fest(s, 3)}`; return a.t2 === null
@@ -62,11 +62,11 @@ export default {
     frage: {
       text: 'A drop of oil on the cover glass gets more light into the objective. Why?',
       antworten: ['It focuses the rays like a lens', 'Oil is more transparent than air', 'Oil has almost the refractive index of glass'],
-      warum: '**Almost the refractive index of glass.** So hardly anything changes at the boundary: no ray bends noticeably, and almost nothing is reflected. Even at 70°, 99.9 % gets out, while in air it is all over at 41°. The drop does not collect any light, it only takes the mirror away.',
+      warum: '**Almost the refractive index of glass.** So hardly anything changes at the boundary: no ray bends noticeably, and almost nothing is reflected. Even at 70°, 99.96 % gets out, while in air it is all over at 41°. The drop does not collect any light, it only takes the mirror away.',
     },
     abb: 'Cover glass, magnified 200 times, with a dye inside. Weak rays are drawn stronger than they are. Drag the normal sideways.',
-    regler: { winkel: { name: 'Incident angle *θ*_1_' }, medium: { name: 'Above the glass', wahl: { luft: 'Air', wasser: 'Water', oel: 'Oil' } } },
-    aufgabe: { text: 'Get more than 90 % of a ray at 65° or more out of the glass.', lob: 'Only oil can do that. It is the most slanted rays that make the image sharp, so with the strongest objectives you put oil on the cover glass.' },
+    regler: { winkel: { name: 'Angle of incidence *θ*_1_' }, medium: { name: 'Above the glass', wahl: { luft: 'Air', wasser: 'Water', oel: 'Oil' } } },
+    aufgabe: { text: 'Get more than 90 % of a ray at 65° or more out of the glass.', lob: 'Only oil can do that. It is the most oblique rays that make the image sharp, so with the strongest objectives you put oil on the cover glass.' },
     demo: [
       'The bright ray meets the boundary to air. It bends away from the normal, and just under 5 % turns back.',
       'Just before 41° it almost skims the surface, and more and more light turns back.',

@@ -54,24 +54,24 @@ export default {
   kamera: { hoehe: 27, drehung: 0, breite: 20.8, oben: 9 },
   quellen: [
     { titel: 'Zipfel, Williams, Webb 2003: Nonlinear Magic', url: 'https://pubmed.ncbi.nlm.nih.gov/14595365/' },
-    { titel: 'Denk, Strickler, Webb 1990: Two-Photon Laser Scanning Microscopy', url: 'https://pubmed.ncbi.nlm.nih.gov/2321027/' },
+    { titel: 'Denk, Strickler, Webb 1990: Two-Photon Laser Scanning Fluorescence Microscopy', url: 'https://pubmed.ncbi.nlm.nih.gov/2321027/' },
     { titel: 'Abschwächlängen im Mäusehirn bei 920 und 1300 nm (PMC6191617)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6191617' },
   ],
   en: {
     titel: 'Two photons',
-    text: 'Two photons, each with about half the energy, can excite a dye together if they arrive at almost the same moment. This only works where light is packed extremely tightly: at the focus and during a very short laser pulse. The signal grows with the *square* of the intensity. So a single point glows, while in front of it and behind it everything stays dark.',
+    text: 'Two photons, each with about half the energy, can excite a dye together if they arrive at almost the same moment. This only works where light is packed extremely tightly: at the focus and during a very short laser pulse. The signal grows with the *square* of the intensity. So only a single point glows, while in front of it and behind it everything stays dark.',
     formel: '*S* ∝ ⟨*I*^2^⟩ = *g* · ⟨*I*⟩^2^,   *g* = 0.664 / (*f* · *τ*)',
-    formelText: '*S* emission, *I* intensity, ⟨ ⟩ average over time, *g* pulse advantage, *f* pulse rate (80 MHz), *τ* pulse duration (FWHM, Gaussian pulse)',
+    formelText: '*S* emission, *I* intensity, ⟨ ⟩ average over time, *g* pulse advantage, *f* repetition rate (80 MHz), *τ* pulse duration (FWHM, Gaussian pulse)',
     begriffe: [
       ['Femtosecond', 'A millionth of a billionth of a second. In 100 fs light travels only 30 µm.'],
       ['Near infrared', 'Here 920 nm, invisible to us. Tissue scatters it less than blue light.'],
-      ['Attenuation length', 'After it 37 % of the light still goes straight: 150 µm at 920 nm, only about 50 µm for blue.'],
+      ['Attenuation length', 'Depth where 37 % of light still goes straight: 150 µm at 920 nm, only about 50 µm for blue.'],
     ],
     grenze: 'The waist is to scale, but the real cone opens twice as wide. Depth is compressed and the pulses are shortened (100 fs are 22 µm in water). Faint light is brightened. Scattering is that of mouse brain. At great depth the surface glows as well.',
     frage: {
       text: 'Why does a two-photon microscope need no pinhole in front of the detector?',
-      antworten: ['Fluorescence arises practically only at the focus', 'Infrared light is not scattered in tissue', 'The detector only measures during the laser pulses'],
-      warum: '**There is no out-of-focus fluorescence to block.** Almost every green photon comes from the focus, even if it is scattered on the way back and arrives at an angle. You may count them all, ideally with a large detector close to the objective. A pinhole would throw the scattered ones away. That is why you can image half a millimetre deep.',
+      antworten: ['Practically all fluorescence arises at the focus', 'Infrared light is not scattered in tissue', 'The detector only measures during the laser pulses'],
+      warum: '**There is no out-of-focus fluorescence to block.** Almost every green photon comes from the focus, even if it is scattered on the way back and arrives at an angle. You can count them all, ideally with a large detector close to the objective. A pinhole would throw the scattered ones away. That is why you can image half a millimetre deep.',
     },
     abb: 'Left, steady blue light. Right, infrared pulses in slow motion. 100 % signal: 100 fs at the surface. The *NA* only changes how tightly the glow is confined.',
     regler: { na: { name: 'Aperture *NA*' }, tau: { name: 'Pulse duration *τ*' }, z: { name: 'Depth in tissue' } },
@@ -83,7 +83,7 @@ export default {
       'Same average power, but pulses 50× as long: the emission collapses.',
       'Deep in tissue, photons are scattered and never reach the focus. Half the light means only a quarter of the signal.',
     ],
-    quellen: ['Zipfel, Williams, Webb 2003: Nonlinear Magic', 'Denk, Strickler, Webb 1990: Two-Photon Laser Scanning Microscopy', 'Attenuation lengths in mouse brain at 920 and 1300 nm (PMC6191617)'],
+    quellen: ['Zipfel, Williams, Webb 2003: Nonlinear Magic', 'Denk, Strickler, Webb 1990: Two-photon laser scanning fluorescence microscopy', 'Attenuation lengths in mouse brain at 920 and 1300 nm (PMC6191617)'],
   },
   szene(k, p) {
     // Spiegelbildlicher Aufbau: beide Objektive außen, die Gewebeblöcke in der Mitte. Maßstab am Fokus: 1 Einheit = 2 µm

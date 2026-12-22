@@ -89,7 +89,7 @@ export default {
       ['FRET', 'Förster resonance energy transfer: a partner a few nanometres away takes over energy, *τ* drops.'],
       ['Phasor', 'Every decay becomes a point. Short *τ* lie on the right, mixtures inside the semicircle.'],
     ],
-    grenze: 'Here each pixel has a single *τ*, no background and a perfect clock. Real detectors blur the time, real samples often mix several lifetimes. Only pulses that excite the dye are shown. At 5 nm, the Förster radius *R*_0_, half of the excitations are transferred here.',
+    grenze: 'Here each pixel has a single *τ*, no background and a perfect clock. Real detectors blur the time, real samples often mix several lifetimes. Only pulses that excite the dye are shown. At 5 nm, the Förster radius here, half of the excitations are transferred.',
     frage: {
       text: 'You dilute the dye to one tenth. What happens to the measured lifetime?',
       antworten: ['It drops, because less light arrives', 'It stays the same, the measurement just takes longer', 'It rises, because the photons arrive less often'],

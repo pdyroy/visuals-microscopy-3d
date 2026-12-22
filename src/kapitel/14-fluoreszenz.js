@@ -80,7 +80,7 @@ export default {
       antworten: ['It gets weaker, the colour stays the same', 'It gets bluer, as the photons have more energy', 'It gets brighter, as each photon brings more energy'],
       warum: '**Only the brightness changes.** The extra energy is lost as heat within picoseconds. Emission starts from the lowest level of *S*_1_, no matter how high the jump was. But EGFP absorbs far less at 440 nm than at 488 nm. Fewer photons are emitted, and each one is just as green as before.',
     },
-    abb: 'Open filter cube. In the spectrum, dashed is the dichroic edge, grey the emission filter band. 100 % excitation: exactly at the absorption peak.',
+    abb: 'Open filter cube. Dashed line in the spectrum: the dichroic edge. Grey: the emission filter band. 100 % excitation: exactly at the absorption peak.',
     regler: { nm: { name: 'Excitation *λ*_ex_' }, farbstoff: { name: 'Dye', wahl: { dapi: 'DAPI', egfp: 'EGFP', mcherry: 'mCherry' } } },
     aufgabe: { text: 'Hit the excitation peak of one of the three dyes to within 2 nm.', lob: 'Got it. At its peak the dye absorbs the most photons. Away from it you need more light for the same image.' },
     demo: [

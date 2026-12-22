@@ -56,7 +56,7 @@ export default {
     titel: 'Resolution',
     text: 'No objective images a point as a point. Light is diffracted at its round aperture and forms a small disk with faint rings. Two nearby points give two disks whose brightnesses add up. Whether you still see *two* points depends on how deep the valley between the two peaks is.',
     formel: '*d*_R_ = 0.61 · *λ* / *NA*',
-    formelText: '*d*_R_ Rayleigh distance in the sample, *λ* wavelength of the light in vacuum, *NA* numerical aperture',
+    formelText: '*d*_R_ Rayleigh separation in the sample, *λ* wavelength of the light in vacuum, *NA* numerical aperture',
     begriffe: [
       ['Airy disk', 'The bright diffraction disk out to the first dark ring, radius *d*_R_.'],
       ['Rayleigh criterion', 'The peak of one point lies on the first dark ring of the other.'],
@@ -66,14 +66,14 @@ export default {
     frage: {
       text: 'Two green points 150 nm apart merge at 60×/1.4. What does a 100×/1.4 objective show?',
       antworten: ['The same spot, only larger', 'Two points, because it magnifies more', 'Two points, but dimmer'],
-      warum: '**The same spot, only larger.** The formula contains wavelength and *NA*, magnification does not appear. What the light no longer separates, no magnification can bring back. It must not be too low either, or the pixels of the camera are too coarse for the image: see chapter 10.',
+      warum: '**The same spot, only larger.** The formula contains wavelength and *NA*, but not magnification. What the light no longer separates, no magnification can bring back. Still, magnification must not be too low, or the pixels of the camera are too coarse for the image: see chapter 10.',
     },
-    abb: 'Two points and their image as mountains: height is brightness, and the highest peak is always equally high. One square measures 100 nm.',
+    abb: 'Two points and their image as mountains: height is brightness, and the highest peak always has the same height. One square measures 100 nm.',
     regler: { d: { name: 'Separation *d*' }, na: { name: 'Aperture *NA*' }, nm: { name: 'Wavelength *λ*' } },
     aufgabe: { text: 'Resolve two points that are at most 200 nm apart.', lob: 'Done. It takes a high *NA* and a short wavelength. For even smaller separations you need tricks other than a better lens.' },
     demo: [
       'Two points, 600 nm apart. Each becomes a mountain of light, and it is dark in between.',
-      'The points move closer and the valley fills up. At the Rayleigh distance a good quarter of the depth is left.',
+      'The points move closer and the valley fills up. At the Rayleigh separation a good quarter of the depth is left.',
       'Closer still, and two mountains become one. The camera shows a single spot.',
       'More *NA* makes each mountain narrower. The valley comes back.',
       'Shorter waves help just as well. Violet resolves finer detail than green.',
@@ -142,8 +142,8 @@ export default {
     const M = k.handy ? 60 : 110, ph = k.zeige(l.photonen(M, { nm: p.nm, px: 7 })), wuerfle = (q) => { q.r = ort[Math.floor(k.zufall() * 201)]; q.w = k.zufall() * 6.283; q.v = k.zufall() < 0.5 ? -1 : 1; };
     const teil = Array.from({ length: M }, (_, i) => { const q = { s: i / M }; wuerfle(q); return q; });
 
-    k.schild(sag('zwei Punkte', 'two points'), () => [-p.d / 2 * NM, Y0, zp], { dx: -74, dy: -26 });
-    const sattel = k.schild(sag('Sattel', 'Saddle'), () => [0, Y0 + g.mitte * H, Z0], { dx: 0, dy: -36 });
+    k.schild(sag('zwei Punkte', 'Two points'), () => [-p.d / 2 * NM, Y0, zp], { dx: -74, dy: -26 });
+    const sattel = k.schild(sag('Sattel', 'Central dip'), () => [0, Y0 + g.mitte * H, Z0], { dx: 0, dy: -36 });
     k.schild(sag('Kamerabild', 'Camera image'), [5.15, HOCH + 4.15, -4.6], { dx: 0, dy: -22, linie: false }); k.schild(sag('Schnitt durch beide Gipfel', 'Section through both peaks'), [-4.75, HOCH + 4.15, -4.6], { dx: 0, dy: -22, linie: false, handy: false });
     k.griff('d', () => [p.d / 2 * NM + 0.75, Y0 + 0.1, zp], { richtung: [1, 0, 0], proEinheit: 200 });
     return {

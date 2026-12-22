@@ -68,7 +68,7 @@ export default {
       ['Field number', 'Diameter of the stop at the intermediate image, here 22\u00a0mm. Divided by 40: 0.55\u00a0mm of sample.'],
       ['Useful magnification', '500 to 1000\u00a0·\u00a0*NA*. Below that, details are lost. Above, it is empty: only larger.'],
     ],
-    grenze: 'Drawn at 1 : 3 lengthways and stretched four times as much across, or you would hardly see the angles. The eye is not to scale. If the infinity space is too long, slanted beams are lost at the edge. Real 20× eyepieces have a field number smaller than 22.',
+    grenze: 'Drawn at 1 : 3 lengthways and stretched four times as much across, or you would hardly see the angles. The eye is not to scale. If the infinity space is too long, oblique beams are lost at the edge. Real 20× eyepieces have a field number smaller than 22.',
     frage: {
       text: 'Your 40×/0.65 objective shows two points as one spot. You switch from a 10× to a 20× eyepiece. What do you see?',
       antworten: ['One spot, twice as large', 'Two separate points', 'Two points, but only in brighter light'],
@@ -79,7 +79,7 @@ export default {
     aufgabe: { text: 'Find the highest magnification that is not yet empty.', lob: 'With this *NA*, going beyond 1000 · 1.25 = 1250× gains nothing. To get higher you need a larger *NA*, and in ordinary oil that ends at 1.5.' },
     demo: [
       'Behind the objective every beam is parallel. The blue one from near the edge runs at an angle, the orange one straight on.',
-      'Pull the tube out and the image stays the same. Only the slanted beam hits the tube lens further out.',
+      'Extend the tube and the image stays the same. Only the oblique beam hits the tube lens further out.',
       'Objective four times stronger, intermediate image the same size: the patch of sample it shows is only a quarter as wide.',
       'A stronger eyepiece only turns the same pores into larger, washed-out blobs. This magnification is empty.',
     ],

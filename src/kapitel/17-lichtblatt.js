@@ -31,7 +31,7 @@ export default {
     { name: sag('Feld 2 *z*_R_', 'Field 2 *z*_R_'), wert: zahl(feld(p.w0), 3), einheit: 'µm' },
     { name: sag('Dosis / Konfokal', 'Dose / confocal'), wert: fest(dicke(p) / DICK * 100, 1), einheit: '%' },
   ] : [
-    { name: sag('bestrahlt je Ebene', 'lit per plane'), wert: fest(DICK, 0), einheit: 'µm' },
+    { name: sag('bestrahlt je Ebene', 'Lit per plane'), wert: fest(DICK, 0), einheit: 'µm' },
     { name: sag('Dosis / Lichtblatt', 'Dose / light sheet'), wert: fest(DICK / dicke(p), 0), einheit: '×' },
   ]),
   rechnung: (p) => (blatt(p) ? [

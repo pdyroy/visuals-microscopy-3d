@@ -91,7 +91,7 @@ export default {
     ['Scanspiegel', 'Er kippt den Strahl und führt den Fokus durch die Probe. Auf dem Rückweg hebt er das auf.'],
     ['optischer Schnitt', 'Tiefenbereich, aus dem Licht zum Detektor kommt, als Halbwertsbreite.'],
   ],
-  grenze: 'Tiefe, Kegel und Loch sind verschieden stark vergrößert, schwaches Licht ist aufgehellt. Fokuslicht meint eine leuchtende Ebene, ein einzelner Punkt käme bei 1 AE zu rund 80 % durch. Scan- und Tubuslinse fehlen, ein Spiegel kippt in beide Richtungen.',
+  grenze: 'Tiefe, Kegel und Loch sind verschieden stark vergrößert, schwaches Licht ist aufgehellt. Fokuslicht meint eine leuchtende Ebene, ein einzelner Punkt käme bei 1 AE zu höchstens 84 % durch. Scan- und Tubuslinse fehlen, ein Spiegel kippt in beide Richtungen.',
   frage: {
     text: 'Die Lochblende hält Licht aus fremden Ebenen fern. Wird die Probe dort auch vor dem Laser geschützt?',
     antworten: [{ t: 'Ja, dorthin kommt kein Laserlicht mehr' }, { t: 'Ja, aber nur bei fast geschlossener Blende' }, { t: 'Nein, sie leuchtet und bleicht in der ganzen Tiefe', richtig: true }],
@@ -127,7 +127,7 @@ export default {
   ],
   en: {
     titel: 'Confocal scanning',
-    text: 'A laser spot scans the sample line by line. But the sample also glows in the cone of light in front of the focus and behind it. That is why a pinhole sits before the detector, exactly where light from the focus comes together again. Light from other planes misses it. What remains is an *optical section*, often thinner than one micrometre.',
+    text: 'A laser spot scans the sample line by line. But the sample also glows in the cone of light in front of the focus and behind it. That is why a pinhole sits in front of the detector, exactly where light from the focus comes together again. Light from other planes misses it. What remains is an *optical section*, often thinner than one micrometre.',
     formel: '1 AU = 1.22 · *λ* / *NA*',
     formelText: 'AU Airy unit: diameter of the Airy disk in the sample. *λ* emission wavelength',
     begriffe: [
@@ -135,7 +135,7 @@ export default {
       ['Scan mirror', 'It tilts the beam and moves the focus through the sample. On the way back it undoes the tilt.'],
       ['Optical section', 'The range of depth that sends light to the detector, as full width at half maximum.'],
     ],
-    grenze: 'Depth, cone and pinhole are magnified by different amounts, faint light is brightened. In-focus light refers to a glowing plane; from a single point about 80 % would get through at 1 AU. Scan lens and tube lens are left out, and one mirror tilts in both directions.',
+    grenze: 'Depth, cone and pinhole are magnified by different amounts, faint light is brightened. In-focus light means a glowing plane; from a single point at most 84 % would get through at 1 AU. Scan lens and tube lens are left out, and one mirror tilts in both directions.',
     frage: {
       text: 'The pinhole keeps out light from other planes. Does it also protect the sample there from the laser?',
       antworten: ['Yes, no laser light gets there any more', 'Yes, but only with the pinhole almost closed', 'No, it glows and bleaches throughout its depth'],
@@ -194,7 +194,7 @@ export default {
     k.zeige(t.striche(X.flatMap((x) => [-1, 1].map((v) => [[x + v * 1.6, YB - 2.2, ZB + 0.75], [x + v * 1.6, 0, ZB + 0.75]])), { px: 2.2 }));
     let s = durchlass(p.ae);
     const kurve = tafel(BB, HB, X[2], YB, ZB, KIPP, (g, B, H, st) => {
-      const x = (z) => B * (0.5 + z / 7.2), y = (v) => H * (0.84 - 0.62 * v); kopf(g, B, sag('Durchlass je Ebene', 'Throughput by plane'));
+      const x = (z) => B * (0.5 + z / 7.2), y = (v) => H * (0.84 - 0.62 * v); kopf(g, B, sag('Durchlass je Ebene', 'Throughput per plane'));
       g.fillStyle = st.licht(EM); g.globalAlpha = 0.35; g.beginPath(); g.moveTo(x(-3.3), y(0)); for (let i = 0; i <= 120; i++) { const z = -3.3 + 6.6 * i / 120; g.lineTo(x(z), y(bei(s, z - p.z))); } g.lineTo(x(3.3), y(0)); g.fill(); g.globalAlpha = 1;
       g.strokeStyle = st.licht(EM); g.lineWidth = B / 60; for (const z of EBENEN) { const v = bei(s, z - p.z); g.beginPath(); g.moveTo(x(z), y(0)); g.lineTo(x(z), y(v)); g.stroke(); g.fillStyle = st.licht(EM); g.beginPath(); g.arc(x(z), y(v), B / 38, 0, 7); g.fill(); }
       g.strokeStyle = g.fillStyle = st.tusche; g.lineWidth = B / 130; g.beginPath(); g.moveTo(x(-3.3), y(0)); g.lineTo(x(3.3), y(0)); g.stroke(); g.setLineDash([B / 50, B / 50]); g.beginPath(); g.moveTo(x(-3.3), y(1)); g.lineTo(x(3.3), y(1)); g.stroke(); g.setLineDash([]);

@@ -73,7 +73,7 @@ export default {
   ],
   en: {
     titel: 'Köhler illumination',
-    text: 'The lamp should light the sample evenly, without its filament showing up in the image. August Köhler found the trick in 1893: the filament is not imaged into the sample but into the aperture diaphragm of the condenser. This gives each diaphragm exactly one job. The field diaphragm sets *where* light arrives. The aperture diaphragm sets from which *angles*.',
+    text: 'The lamp should light the sample evenly, without its filament showing up in the image. August Köhler found the trick in 1893: the filament is not imaged onto the sample but onto the aperture diaphragm of the condenser. This gives each diaphragm exactly one job. The field diaphragm sets *where* light arrives. The aperture diaphragm sets from which *angles*.',
     formel: '*d* = *λ* / (*NA*_obj_ + *NA*_cond_)',
     formelText: '*d* smallest grating period that still shows (two points: chapter 6), *λ* here 550 nm. Valid as long as *NA*_cond_ is at most *NA*_obj_',
     begriffe: [
@@ -81,17 +81,17 @@ export default {
       ['Field diaphragm', 'Its image lies in the sample. It limits the spot of light and with it the stray light.'],
       ['Aperture diaphragm', 'It sits in the front focal plane of the condenser and sets *NA*_cond_.'],
     ],
-    grenze: 'The bench is not to scale, and the field is shrunk to 24 µm so that you can see the ribs. In reality it is about 550 µm at 40×. “70 to 80 %” is a rule of thumb for the diameter in the focal plane. A contrast of 100 % means as much as the sample has.',
+    grenze: 'The bench is not to scale, and the field of view (FOV) is shrunk to 24 µm so that you can see the ribs. In reality it is about 550 µm at 40×. “70 to 80 %” is a rule of thumb for the diameter in the focal plane. A contrast of 100 % means as much as the sample has.',
     frage: {
       text: 'The image is too bright for you. You close the condenser aperture diaphragm until it is comfortable. What else happens?',
-      antworten: ['The illuminated field gets smaller', 'Fine details disappear', 'Nothing, that is what the diaphragm is for'],
-      warum: '**Fine details disappear.** The aperture diaphragm takes away slanted rays, *NA*_cond_ drops and *d* grows. The treacherous part: contrast rises, and diffraction fringes surround every edge. The image looks crisp but shows less. Set the brightness at the lamp or with a neutral density filter.',
+      antworten: ['The lit field gets smaller', 'Fine details disappear', 'Nothing, that is what the diaphragm is for'],
+      warum: '**Fine details disappear.** The aperture diaphragm takes away oblique rays, *NA*_cond_ drops and *d* grows. The treacherous part: contrast rises, and diffraction fringes surround every edge. The image looks crisp but shows less. Set the brightness at the lamp or with a neutral density filter.',
     },
     abb: 'Warm rays image the lamp, cool rays the field. Where one kind converges, the other is wide. Behind them, the image and the back focal plane.',
-    regler: { feld: { name: 'Lit / visible field' }, apertur: { name: 'Aperture *NA*_cond_' }, ansicht: { name: 'Light path', wahl: { beide: 'both', lampe: 'Lamp', feld: 'Field' } } },
-    aufgabe: { text: 'Open the aperture diaphragm to 70 to 80 % (dashed circles) and the lit field just beyond the visible field.', lob: 'This is a microscope set up for Köhler illumination. After every change of objective you reset both diaphragms, because *NA*_obj_ and the field of view change.' },
+    regler: { feld: { name: 'Lit field / FOV' }, apertur: { name: 'Aperture *NA*_cond_' }, ansicht: { name: 'Light path', wahl: { beide: 'Both', lampe: 'Lamp', feld: 'Field' } } },
+    aufgabe: { text: 'Open the aperture diaphragm to 70 to 80 % (dashed circles) and the lit field just beyond the field of view.', lob: 'This is a microscope set up for Köhler illumination. After every change of objective you reset both diaphragms, because *NA*_obj_ and the field of view change.' },
     demo: [
-      'Warm: every point of the filament is imaged into the aperture diaphragm and once more behind the objective.',
+      'Warm: every point of the filament is imaged onto the aperture diaphragm and once more behind the objective.',
       'Cool: the field diaphragm appears sharp in the sample and on the camera. The filament is completely blurred there.',
       'Field diaphragm closed down: the spot in the sample shrinks. Angles and resolution stay as they are.',
       'Aperture diaphragm closed down: the field stays, but the fine ribs in the middle vanish. Fringes appear at the edge.',

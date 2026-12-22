@@ -35,9 +35,9 @@ export default {
     { id: 'lp', name: 'Leistung *P*', min: -18, max: -3, schritt: 0.1, wert: -17.5, format: watt },
   ],
   werte: (p) => { const [w, e] = vorsilbe(1 / rate(p), 's', 3); return [
-    { name: sag('je Photon', 'per photon'), wert: fest(photonEV(p.nm), 2), einheit: 'eV' },
-    { name: sag('Photonen pro s', 'photons per s'), wert: zahl(rate(p), 3) },
-    { name: sag('mittlere Wartezeit', 'mean waiting time'), wert: w, einheit: e },
+    { name: sag('je Photon', 'Per photon'), wert: fest(photonEV(p.nm), 2), einheit: 'eV' },
+    { name: sag('Photonen pro s', 'Photons per s'), wert: zahl(rate(p), 3) },
+    { name: sag('mittlere Wartezeit', 'Mean waiting time'), wert: w, einheit: e },
   ]; },
   rechnung: (p) => [
     `*E* = ${sag('1239,8', '1239.8')} eV nm / ${Math.round(p.nm)} nm = ${fest(photonEV(p.nm), 3)} eV = ${zahl(photonJ(p.nm), 4)} J`,
@@ -61,14 +61,14 @@ export default {
   ],
   en: {
     titel: 'Wave and photon',
-    text: 'Light travels as a wave: an electric and a magnetic field oscillate at right angles to the direction of travel. But it hands over its energy only in whole portions, the photons. The wavelength alone sets the size of a portion. Blue photons carry more energy than red ones. The power then only tells you how many of them arrive per second.',
+    text: 'Light travels as a wave: an electric and a magnetic field oscillate at right angles to the direction of travel. But it hands over its energy only in whole packets, the photons. The wavelength alone sets the size of a packet. Blue photons carry more energy than red ones. The power then only tells you how many of them arrive per second.',
     formelText: '*E* energy of one photon, *h* Planck constant, *f* frequency, *c* speed of light, *λ* wavelength in vacuum',
     begriffe: [
-      ['Photon', 'The smallest portion of light. A detector takes all of it or nothing.'],
+      ['Photon', 'The smallest packet of light. A detector absorbs all of it or none.'],
       ['Electronvolt', 'Energy an electron gains when it crosses 1 volt: 1\u00a0eV = 1.602\u00a0·\u00a010^−19^\u00a0J.'],
       ['Shot noise', 'Photons arrive at random. With *N* clicks the count fluctuates by √*N*.'],
     ],
-    grenze: 'No photon is a piece of this curve. The wave tells you how likely it is to arrive where. In glass *λ* shrinks, while the energy stays the same. Real detectors miss photons and also click in the dark. Invisible light is drawn in a substitute colour.',
+    grenze: 'No photon is a piece of this curve. The wave tells you how likely one is to arrive at any given point. In glass *λ* shrinks, while the energy stays the same. Real detectors miss photons and also click in the dark. Invisible light is drawn in a substitute colour.',
     frage: {
       text: 'A blue beam (470 nm) and a red one (650 nm) both carry 1 mW. Which delivers more photons per second?',
       antworten: ['The red one', 'The blue one', 'Both the same, since the power is the same'],
@@ -78,10 +78,10 @@ export default {
     regler: { nm: { name: 'Wavelength *λ*' }, lp: { name: 'Power *P*' } },
     aufgabe: { text: 'Choose invisible infrared light that makes the detector click about 100 times per second.', lob: 'About 20 aW is enough. No eye can see this infrared, yet the detector counts it. In chapter 16 it excites dyes, always two photons at a time.' },
     demo: [
-      'A laser with 3.2 attowatts (aW). On its way the light is a wave. At the detector it clicks about nine times per second.',
+      'A laser with 3.2 attowatts (aW). On its way the light is a wave, but the detector clicks about nine times per second.',
       'Shorter wavelength: the crests move closer together, and each photon carries more energy.',
-      'Above about 780 nm the eye sees nothing. The detector keeps clicking, with smaller portions.',
-      'More power at the same colour: single clicks merge into a smooth stream. The size of a portion stays the same.',
+      'Above about 780 nm the eye sees nothing. The detector keeps clicking, with smaller packets.',
+      'More power at the same colour: single clicks merge into a smooth stream. The size of a packet stays the same.',
     ],
   },
   szene(k, p) {
@@ -140,7 +140,7 @@ export default {
       l: k.schild('', () => [mitte, Y + hoch * 1.25 + 0.4, 0], { dy: -16, linie: false }), e: k.schild('', () => aufPult(U(p.nm), v0 + photonEV(p.nm) * EV), { dx: 52, dy: -17 }),
     };
     k.schild('Laser', [XL - 2.4, Y + 0.85, 0], { dx: -18, dy: -42, handy: false }); k.schild(sag('Detektor', 'Detector'), [XD + 1.9, Y - 0.6, 0.8], { dx: 30, dy: 34, handy: false });
-    k.schild(k.handy ? sag('*E*-Feld', '*E* field') : sag('elektrisches Feld', 'electric field'), () => [xE, Y + aE * 0.94, 0], { dx: k.handy ? -84 : -62, dy: k.handy ? -22 : -56 }); k.schild(sag('Magnetfeld', 'magnetic field'), () => [xB, Y, aE * 0.94], { dx: 40, dy: 26 });
+    k.schild(k.handy ? sag('*E*-Feld', '*E* field') : sag('elektrisches Feld', 'Electric field'), () => [xE, Y + aE * 0.94, 0], { dx: k.handy ? -84 : -62, dy: k.handy ? -22 : -56 }); k.schild(sag('Magnetfeld', 'Magnetic field'), () => [xB, Y, aE * 0.94], { dx: 40, dy: 26 });
     k.griff('nm', () => aufPult(U(p.nm), PH / 2 + 0.05), { richtung: [1, 0, 0], proEinheit: 620 / (u1 - u0) });
 
     let phase = 0, hoch = 1.8, mitte = 0, xE = 0, xB = 0, aE = 1, uhr = 0;
