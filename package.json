@@ -1,0 +1,11 @@
+{
+  "name": "jedes-photon",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Ein 3D-Buch über das Licht im Mikroskop",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test "tests/*.test.mjs""
+  }
+}
