@@ -1,6 +1,7 @@
 // Abbe: Das Bild eines Gitters entsteht aus den Beugungsordnungen, die das Objektiv einfängt
 import { zeile } from '../satz.js';
 import { gitterOrdnungen, gitterKoeffizient, gitterBild, gitterKontrast, grad, fest } from '../physik.js';
+import { sag } from '../sprache.js';
 
 const NM = 550, nah = (p) => (p.licht === 'schraeg' ? -p.na : 0); // Beleuchtung als sin θ, schräg von oben links genau am Rand der Öffnung
 // Alle Ordnungen, die sich ausbreiten (|sin θ| ≤ 1) und Licht tragen (gerade Ordnungen fallen bei 1:1 aus)
@@ -31,15 +32,15 @@ export default {
   werte: (p) => {
     const o = ordnungen(p), n = o.filter((q) => q.imObjektiv).length;
     return [
-      { name: 'Ordnungen im Bild', wert: String(n), einheit: `von ${o.length}` },
-      { name: 'Bildkontrast', wert: fest(gitterKontrast(o) * 100, 0), einheit: '%' },
-      { name: p.licht === 'schraeg' ? 'Grenze *λ*/(2 *NA*)' : 'Grenze *λ*/*NA*', wert: String(Math.round(grenze(p))), einheit: 'nm' },
+      { name: sag('Ordnungen im Bild', 'Orders in image'), wert: String(n), einheit: `${sag('von', 'of')} ${o.length}` },
+      { name: sag('Bildkontrast', 'Image contrast'), wert: fest(gitterKontrast(o) * 100, 0), einheit: '%' },
+      { name: p.licht === 'schraeg' ? sag('Grenze *λ*/(2 *NA*)', 'Limit *λ*/(2 *NA*)') : sag('Grenze *λ*/*NA*', 'Limit *λ*/*NA*'), wert: String(Math.round(grenze(p))), einheit: 'nm' },
     ];
   },
   rechnung: (p) => {
     const s = NM / p.g + nah(p), z = p.licht === 'schraeg' ? ` − ${fest(p.na, 2)}` : '';
     return [
-      `sin *θ*_1_ = 550 nm / ${p.g} nm${z} = ${fest(s, 2)}${s <= 1 ? `, *θ*_1_ = ${fest(grad(Math.asin(s)), 1)}°` : ', diese Ordnung gibt es nicht'}`,
+      `sin *θ*_1_ = 550 nm / ${p.g} nm${z} = ${fest(s, 2)}${s <= 1 ? `, *θ*_1_ = ${fest(grad(Math.asin(s)), 1)}°` : sag(', diese Ordnung gibt es nicht', ', no such order')}`,
       p.licht === 'schraeg' ? `*g*_min_ = 550 nm / (2 · ${fest(p.na, 2)}) = ${fest(grenze(p), 0)} nm` : `*g*_min_ = 550 nm / ${fest(p.na, 2)} = ${Math.round(grenze(p))} nm`,
     ];
   },
@@ -59,6 +60,31 @@ export default {
     { titel: 'ZEISS: Spatial Frequency and Image Resolution', url: 'https://www.zeiss.com/microscopy/en/resources/insights-hub/foundational-knowledge/spatial-frequency-and-image-resolution.html' },
     { titel: 'Evident Scientific: Microscope Image Formation', url: 'https://evidentscientific.com/en/microscope-resource/knowledge-hub/anatomy/image' },
   ],
+  en: {
+    titel: 'Abbe and the grating',
+    text: 'A fine grating sends light in only a few sharp directions, the diffraction orders. The finer the grating, the further apart they spread. The objective catches some of them and overlays them on the screen. Only there does the image form, by interference. Orders that miss the objective are missing from the image, and no magnification brings them back.',
+    formelText: '*g* grating period, *θ_m_* angle of order *m* to the axis, *θ*_0_ angle of incidence, *λ* wavelength',
+    begriffe: [
+      ['Order', 'Direction in which the waves from all gaps are in step. The zeroth goes straight on.'],
+      ['Back focal plane', 'Plane behind the lenses, often still inside the objective. Each order becomes a point there.'],
+      ['Period', 'One bar plus one gap. The limit applies to the period, not to the bar.'],
+    ],
+    grenze: 'This is calculated for a grating in air with bars and gaps of equal width, so all even orders except the zeroth are missing. With oil the *NA* reaches beyond 1.4. Fluorescence is incoherent: there the condenser plays no part, and the limit is *λ*/(2 *NA*).',
+    frage: {
+      text: 'Of the light behind a grating, only the zeroth order gets through the objective. What do you see in the image?',
+      antworten: ['An evenly bright area', 'The grating, but dimmer and with less contrast', 'Nothing, the image stays black'],
+      warum: '**A bright, empty area.** The zeroth order alone is a single plane wave. It brings light but no information about the grating. Stripes appear only when at least two orders overlap. For the period to be right as well, they must be neighbours, usually the zeroth and one first order.',
+    },
+    abb: 'Grating, waves and image: 1 cm shows 1 µm, the objective is reduced. Bold ray: much light. Beyond the back focal plane each order fills the image.',
+    regler: { g: { name: 'Grating period *g*' }, na: { name: 'Aperture *NA*' }, licht: { name: 'Illumination', wahl: { gerade: 'axial', schraeg: 'oblique' } } },
+    aufgabe: { text: 'Make a grating visible that has a period smaller than *λ*/*NA*.', lob: 'Done, and only with oblique light. The zeroth order grazes one edge of the aperture, and a first order just fits in at the other. This halves the limit.' },
+    demo: [
+      'The grating splits the wave into orders. The objective catches three of them, and stripes appear on the screen.',
+      'A finer grating spreads the orders. Only the zeroth still gets through: the image is evenly bright, without stripes.',
+      'Oblique light tilts the whole fan. Now the zeroth and one first order fit in.',
+      'Coarse grating, large aperture: each further order makes the edges in the image steeper.',
+    ],
+  },
   szene(k, p) {
     // Achse entlang +x auf Höhe Y. 1 Einheit = 1 µm für Gitter, Wellen und Bild. Objektiv und Brennebene rücken mit der NA
     const { t, l, b, THREE } = k, Y = 3.5, X = -6.7, S = 6.2, HOCH = 5, R = 1.5, L = 3.6, RB = 2.5, F = 1.9, LAM = NM / 1000;
@@ -75,7 +101,7 @@ export default {
     const bf = b.fuss(Y - 2.35); bf.position.set(xB, -Y + 0.15, 0); obj.add(ob, of, dreh, bf); obj.position.y = Y;
     // Schirm mit Bild und Profil, dem Licht und dem Betrachter zugewandt
     const tafel = k.zeige(t.gruppe()); tafel.position.set(S, Y, 0); tafel.rotation.order = 'YXZ'; tafel.rotation.set(-0.25, -0.32, 0);
-    const brett = t.quader(6.3, HOCH + 1.2, 0.14); brett.position.set(1.15, 0.4, -0.1); const kopf = l.karte(5.9, 0.72, (g, B, H, stil) => { g.fillStyle = stil.papier; g.fillRect(0, 0, B, H); g.fillStyle = stil.tusche; zeile(g, 'Bild', B * 0.29, H * 0.72, H * 0.68, { ausrichtung: 'mitte' }); zeile(g, 'Helligkeit', B * 0.8, H * 0.72, H * 0.68, { ausrichtung: 'mitte' }); }); kopf.position.set(1.22, HOCH / 2 + 0.42, 0); const bild = l.schirm(3.4, HOCH, { nx: 4, ny: 256, nm: NM }); bild.position.z = 0.01;
+    const brett = t.quader(6.3, HOCH + 1.2, 0.14); brett.position.set(1.15, 0.4, -0.1); const kopf = l.karte(5.9, 0.72, (g, B, H, stil) => { g.fillStyle = stil.papier; g.fillRect(0, 0, B, H); g.fillStyle = stil.tusche; zeile(g, sag('Bild', 'Image'), B * 0.29, H * 0.72, H * 0.68, { ausrichtung: 'mitte' }); zeile(g, sag('Helligkeit', 'Brightness'), B * 0.8, H * 0.72, H * 0.68, { ausrichtung: 'mitte' }); }); kopf.position.set(1.22, HOCH / 2 + 0.42, 0); const bild = l.schirm(3.4, HOCH, { nx: 4, ny: 256, nm: NM }); bild.position.z = 0.01;
     let ord = ordnungen(p);
     const karte = l.karte(2.3, HOCH, (g, B, H, stil) => {
       const e = H / HOCH, per = p.g / 1000, w = (I) => B * (0.06 + 0.86 * I / 1.35);
@@ -96,8 +122,8 @@ export default {
     // Außenradius des Objektivs im Abstand s hinter der Frontlinse: dort endet ein verlorener Strahl
     const huelle = (s) => (s < 0 || s > L ? 0 : s < 0.22 * L ? R + (0.7 * RB - R) * s / (0.22 * L) : s < 0.34 * L ? 0.7 * RB : s < 0.44 * L ? 0.7 * RB + 0.3 * RB * (s / L - 0.34) / 0.1 : s < 0.86 * L ? RB : 0.74 * RB);
     let weit = 2; const lage = { p1: [X, Y, 0], m1: [X, Y, 0], v: [X, Y, 0] };
-    k.schild('Gitter', [X, Y - HOCH / 2 + 0.3, 1.4], { dx: -38, dy: 34 }); k.schild('Objektiv', () => [X + weit + 2.2, Y + RB, 0], { dx: 0, dy: -30 });
-    k.schild('Brennebene', () => [X + weit + xB, Y - 1.8, 0], { dx: 0, dy: 44, handy: false }); const vorbei = k.schild('geht verloren', () => lage.v, { dx: -44, dy: -62, handy: false });
+    k.schild(sag('Gitter', 'Grating'), [X, Y - HOCH / 2 + 0.3, 1.4], { dx: -38, dy: 34 }); k.schild(sag('Objektiv', 'Objective'), () => [X + weit + 2.2, Y + RB, 0], { dx: 0, dy: -30 });
+    k.schild(sag('Brennebene', 'Back focal plane'), () => [X + weit + xB, Y - 1.8, 0], { dx: 0, dy: 44, handy: false }); const vorbei = k.schild(sag('geht verloren', 'lost'), () => lage.v, { dx: -44, dy: -62, handy: false });
     const s1 = k.schild('+1', () => lage.p1, { dx: 0, dy: -20, klein: true, linie: false }), s2 = k.schild('−1', () => lage.m1, { dx: 0, dy: 20, klein: true, linie: false, handy: false });
     k.griff('na', () => [X + weit + 1.6, Y - RB, 0.6], { richtung: [-1, 0, 0], proEinheit: 0.2 });
     const matrix = new THREE.Matrix4();

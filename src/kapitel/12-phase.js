@@ -1,5 +1,6 @@
 // Phasenkontrast nach Zernike: aus einem Phasenschub wird Helligkeit
 import { phasenschub, phasenkontrast, grad, klemm, fest } from '../physik.js';
+import { sag } from '../sprache.js';
 import { zeile } from '../satz.js';
 
 const NM = 550, NMED = 1.335, TR = 0.25, TAU = Math.sqrt(TR); // TR: Intensitätstransmission des Phasenrings
@@ -23,20 +24,20 @@ export default {
     antworten: [{ t: 'Die Zelle ist dort dünner als nebenan' }, { t: 'Das verrät das Bild allein nicht', richtig: true }, { t: 'Die Zelle schluckt dort weniger Licht' }],
     warum: '**Das Bild allein verrät es nicht.** Mit wachsendem Phasenschub wird die Zelle erst dunkler, bei 27° am dunkelsten, danach wieder heller. Ab 53° überstrahlt sie den Untergrund, der Kontrast kehrt sich um. Dazu kommt der Halo, den der Ring erzeugt. Phasenkontrast zeigt Formen, aber keine Karte der Dicke.',
   },
-  abb: 'Durchgezogen das direkte Licht *S*, gestrichelt das gebeugte *D*. Die Karte addiert beide als Zeiger: Die Länge von *P* gibt die Helligkeit.',
+  abb: 'Durchgezogen das direkte Licht *S*, gestrichelt das gebeugte *D*. Die Karte addiert beide als Zeiger: Helligkeit ist die Länge von *P* im Quadrat.',
   regler: [
     { id: 'ring', name: 'Phasenring', art: 'wahl', wahl: [['aus', 'ohne'], ['an', 'mit']], wert: 'aus' },
     { id: 'd', name: 'Dicke *d*', min: 0.5, max: 5, schritt: 0.1, wert: 1.2, einheit: 'µm', stellen: 1 },
     { id: 'n', name: 'Brechzahl *n*', min: 1.34, max: 1.38, schritt: 0.001, wert: 1.36, stellen: 3 },
   ],
   werte: (p) => [
-    { name: 'Phasenschub *φ*', wert: fest(grad(phi(p)), 0), einheit: '°' },
-    { name: 'Zelle : Untergrund', wert: fest(verhaeltnis(p) * 100, verhaeltnis(p) < 0.1 ? 1 : 0), einheit: '%' },
-    { name: 'Kontrast', wert: fest(Math.abs(verhaeltnis(p) - 1) / (verhaeltnis(p) + 1) * 100, 0), einheit: '%' },
+    { name: sag('Phasenschub *φ*', 'Phase shift *φ*'), wert: fest(grad(phi(p)), 0), einheit: '°' },
+    { name: sag('Zelle : Untergrund', 'Cell : background'), wert: fest(verhaeltnis(p) * 100, verhaeltnis(p) < 0.1 ? 1 : 0), einheit: '%' },
+    { name: sag('Kontrast', 'Contrast'), wert: fest(Math.abs(verhaeltnis(p) - 1) / (verhaeltnis(p) + 1) * 100, 0), einheit: '%' },
   ],
   rechnung: (p) => { const w = fest(grad(phi(p)), 1); return [
-    `*φ* = 360° · (${fest(p.n, 3)} − 1,335) · ${fest(p.d, 1)} µm / 0,55 µm = ${w}°`,
-    mit(p) ? `*I*_Zelle_ = 0,25 + 2 · (1 − cos ${w}°) − sin ${w}° = ${fest(iZelle(p), 3)}` : '*I*_Zelle_ = |1 + (e^i*φ*^ − 1)|² = 1, wie der Untergrund',
+    `*φ* = 360° · (${fest(p.n, 3)} − ${fest(NMED, 3)}) · ${fest(p.d, 1)} µm / ${fest(NM / 1000, 2)} µm = ${w}°`,
+    mit(p) ? `${sag('*I*_Zelle_ = 0,25', '*I*_cell_ = 0.25')} + 2 · (1 − cos ${w}°) − sin ${w}° = ${fest(iZelle(p), 3)}` : sag('*I*_Zelle_ = |1 + (e^i*φ*^ − 1)|² = 1, wie der Untergrund', '*I*_cell_ = |1 + (e^i*φ*^ − 1)|² = 1, like the background'),
   ]; },
   aufgabe: { text: 'Setze den Ring ein und mache die Zelle so dunkel, dass sie unter 6 % des Untergrunds kommt.', geschafft: (p) => mit(p) && verhaeltnis(p) < 0.06, lob: 'Bei *φ* ≈ 27° löscht das gebeugte Licht das geschwächte direkte fast aus. Dunkler wird eine durchsichtige Zelle mit diesem Ring nicht.' },
   demo: [
@@ -50,6 +51,32 @@ export default {
     { titel: 'Nikon MicroscopyU: Introduction to Phase Contrast Microscopy', url: 'https://www.microscopyu.com/techniques/phase-contrast/introduction-to-phase-contrast-microscopy' },
     { titel: 'Frits Zernike: How I Discovered Phase Contrast (Nobelvortrag 1953)', url: 'https://www.nobelprize.org/prizes/physics/1953/zernike/lecture/' },
   ],
+  en: {
+    titel: 'Phase contrast',
+    text: 'A living cell absorbs hardly any light, it only slows it down. Behind the cell the wave lags by the phase shift *φ*, and no camera can see that. So Frits Zernike separated the direct light from the diffracted light. A ring in the objective shifts and weakens only the direct light. When the two meet again in the image, phase turns into brightness.',
+    formelText: '*n* refractive index of the cell, *n*_m_ = 1.335 medium, *d* thickness of the cell, *λ* = 550 nm wavelength in vacuum',
+    begriffe: [
+      ['Direct light', 'Passes undisturbed through the sample and, in the objective, only through the ring.'],
+      ['Diffracted light', 'Deflected by the cell. It fills the objective and misses the ring almost entirely.'],
+      ['Phase ring', 'Advances the direct light by *λ*/4 and cuts its intensity to 25 %, so *S* is half as long.'],
+    ],
+    grenze: 'The readings hold for a small cell and perfectly separated light. Real rings also catch light diffracted at small angles. The bright halo from this is calculated only at the edge. With the ring, the exposure is four times as long. Angles and lengths are distorted.',
+    frage: {
+      text: 'In a phase contrast image, one part of the cell is brighter than its surroundings. What is the reason?',
+      antworten: ['The cell is thinner there than nearby', 'The image alone does not tell you', 'The cell absorbs less light there'],
+      warum: '**The image alone does not tell you.** As the phase shift grows, the cell first gets darker, is darkest at 27° and then brightens again. Above 53° it outshines the background and the contrast is reversed. On top of this comes the halo produced by the ring. Phase contrast shows shapes, but it is not a map of thickness.',
+    },
+    abb: 'Solid: the direct light *S*. Dashed: the diffracted light *D*. The card adds them as phasors: brightness is the length of *P* squared.',
+    regler: { ring: { name: 'Phase ring', wahl: { aus: 'without', an: 'with' } }, d: { name: 'Thickness *d*' }, n: { name: 'Refractive index *n*' } },
+    aufgabe: { text: 'Insert the ring and make the cell so dark that it falls below 6 % of the background.', lob: 'At *φ* ≈ 27° the diffracted light almost cancels the weakened direct light. With this ring, a transparent cell cannot get any darker.' },
+    demo: [
+      'The cell slows the light but absorbs none. *S* and *P* are equally long: there is nothing to see in the image.',
+      'The ring turns *S* by 90° and shortens it. Now *S* and *D* oppose each other, and the cell goes dark.',
+      'Thicker: *P* is as long as *S* again. The centre is as bright as the background, only the thin edge stays dark.',
+      'Thicker still, and the contrast is reversed. Bright does not mean thin here.',
+    ],
+    quellen: ['Nikon MicroscopyU: Introduction to Phase Contrast Microscopy', 'Frits Zernike: How I Discovered Phase Contrast (Nobel Lecture 1953)'],
+  },
   szene(k, p) {
     // Achse waagerecht auf Höhe Y. Ringblende in der Brennebene des Kondensors, Phasenring in der hinteren Brennebene des Objektivs, alles dünne Linsen
     const { t, l, b } = k, Y = 2.75, xR = -9.2, xK = -6.6, xP = -4, xO = -1.3, xI = 8.8, HR = 1.2, fK = xK - xR, G = xO - xP, B = xI - xO, fO = 1 / (1 / G + 1 / B), xB = xO + fO, s0 = HR / fK, rRing = s0 * fO, rL = 2.15;
@@ -112,16 +139,16 @@ export default {
       const by = H - 46, m = 58, bx = [W - 164, W - 44], werte = [S.a * S.a, pl * pl];
       g.strokeStyle = stil.tusche; g.lineWidth = 2.5; g.beginPath(); g.moveTo(W - 226, by); g.lineTo(W - 10, by); g.stroke();
       werte.forEach((w, i) => { const h = Math.min(w * m, by - 38); g.fillStyle = farb; g.fillRect(bx[i] - 29, by - h, 58, h); g.strokeRect(bx[i] - 29, by - h, 58, h); wort(fest(w, 2), bx[i], by - h - 10, stil.tusche, '27px'); });
-      wort('Untergrund', bx[0], by + 32, stil.tusche, '26px'); wort('Zelle', bx[1], by + 32, stil.tusche, '26px');
-      const satz = pl < S.a * 0.93 ? '*P* endet im Kreis: dunkler' : pl > S.a * 1.07 ? '*P* ragt hinaus: heller' : '*P* auf dem Kreis: gleich hell';
-      g.fillStyle = stil.tusche; g.textAlign = 'left'; const sb = zeile(g, satz, 14, H - 14, 27); if (U > RS * 1.03) wort(`Maßstab ${fest(U / RS, 1).replace(',0', '')}×`, 14 + sb + 24, H - 14, stil.tusche, '22px', 'left');
+      wort(sag('Untergrund', 'Background'), bx[0], by + 32, stil.tusche, '26px'); wort(sag('Zelle', 'Cell'), bx[1], by + 32, stil.tusche, '26px');
+      const satz = pl < S.a * 0.93 ? sag('*P* endet im Kreis: dunkler', '*P* inside the circle: darker') : pl > S.a * 1.07 ? sag('*P* ragt hinaus: heller', '*P* outside the circle: brighter') : sag('*P* auf dem Kreis: gleich hell', '*P* on the circle: equally bright');
+      g.fillStyle = stil.tusche; g.textAlign = 'left'; const sb = zeile(g, satz, 14, H - 14, 27); if (U > RS * 1.03) wort(`${sag('Maßstab', 'Scale')} ${fest(U / RS, 1).replace(/[,.]0$/, '')}×`, 14 + sb + 24, H - 14, stil.tusche, '22px', 'left');
     }));
     karte.material.fog = false; karte.position.set(-4.6, 5.25, -4.6); karte.rotation.x = -0.35; for (const x of [-9, -0.2]) setze(t.zylinder(0.07, 0.07, 3.06), x, 1.53, -3.86); // Stützen enden an der Unterkante
 
-    k.schild('Ringblende', vorn([xR, Y - rL * 0.8, 1.2]), { dx: 6, dy: 44 }); k.schild('Zelle', vorn(() => [xP + 0.3, Y - 0.6, 0.6]), { dx: -34, dy: 78 });
-    k.schild('Objektiv', vorn([xO, Y - rL * 0.9, 1.2]), { dx: 6, dy: 50, handy: false });
-    const rs = k.schild('Phasenring', vorn([xB, Y - rRing * 0.75, rRing * 0.7]), { dx: 86, dy: 66 }), bs = k.schild('Bild', vorn([5 + rb * 0.75, 4.3 + rb * 0.7, -4.8]), { dx: 40, dy: -22 });
-    k.schild('Bildebene', vorn([xI, Y - rb * 0.85, 1.2]), { dx: -30, dy: 40, handy: false });
+    k.schild(sag('Ringblende', 'Condenser annulus'), vorn([xR, Y - rL * 0.8, 1.2]), { dx: 6, dy: 44 }); k.schild(sag('Zelle', 'Cell'), vorn(() => [xP + 0.3, Y - 0.6, 0.6]), { dx: -34, dy: 78 });
+    k.schild(sag('Objektiv', 'Objective'), vorn([xO, Y - rL * 0.9, 1.2]), { dx: 6, dy: 50, handy: false });
+    const rs = k.schild(sag('Phasenring', 'Phase ring'), vorn([xB, Y - rRing * 0.75, rRing * 0.7]), { dx: 86, dy: 66 }), bs = k.schild(sag('Bild', 'Image'), vorn([5 + rb * 0.75, 4.3 + rb * 0.7, -4.8]), { dx: 40, dy: -22 });
+    k.schild(sag('Bildebene', 'Image plane'), vorn([xI, Y - rb * 0.85, 1.2]), { dx: -30, dy: 40, handy: false });
     k.griff('d', vorn(() => [xP + 0.2 + p.d * 0.18, Y + 1.2, -0.7]), { richtung: [1, 0, 0], proEinheit: 4 });
 
     function felder(p) {
@@ -133,15 +160,15 @@ export default {
     function male() {
       const S = zeigerS(), q = an * an * (3 - 2 * an), hell = 0.5 / (S.a * S.a), h = 0.6;
       bild.male((u, v, i, j) => { const o = j * NB + i, g = h * (1 - profil[o]) ** 3, tr = g * Tre[o], ti = g * Tim[o], re = S.x * (1 + tr) - S.y * ti + Dre[o] - tr, im = S.y * (1 + tr) + S.x * ti + Dim[o] - ti; return hell * (re * re + im * im); }, { nm: NM });
-      nachRing.alpha = (S.a * S.a) ** (1 / 2.2); mantelNach.alpha = 0.3 * nachRing.alpha; ring.visible = an > 0.5; rs.text = an > 0.5 ? 'Phasenring' : 'Platte ohne Ring'; karte.neu();
+      nachRing.alpha = (S.a * S.a) ** (1 / 2.2); mantelNach.alpha = 0.3 * nachRing.alpha; ring.visible = an > 0.5; rs.text = an > 0.5 ? sag('Phasenring', 'Phase ring') : sag('Platte ohne Ring', 'Plate without ring'); karte.neu();
     }
     return {
       neu(_p, id) {
         ziel = mit(p) ? 1 : 0; if (id === null) an = ziel;
         zelle.scale.y = 0.1 + 0.13 * p.d; const D2 = 2 * (1 - Math.cos(phi(p))); gebeugt.alpha = klemm(D2, 0, 1) ** (1 / 2.2); fuelle.alpha = 0.16 * gebeugt.alpha;
-        bs.text = mit(p) || an > 0.5 ? 'Bild' : 'Bild: nichts zu sehen'; if (id !== 'ring') felder(p); male();
+        bs.text = mit(p) || an > 0.5 ? sag('Bild', 'Image') : sag('Bild: nichts zu sehen', 'Image: nothing to see'); if (id !== 'ring') felder(p); male();
       },
-      bild(zeit, dt) { if (an !== ziel) { an = ziel > an ? Math.min(1, an + dt / 1.1) : Math.max(0, an - dt / 1.1); bs.text = ziel ? 'Bild' : 'Bild: nichts zu sehen'; male(); } },
+      bild(zeit, dt) { if (an !== ziel) { an = ziel > an ? Math.min(1, an + dt / 1.1) : Math.max(0, an - dt / 1.1); bs.text = ziel ? sag('Bild', 'Image') : sag('Bild: nichts zu sehen', 'Image: nothing to see'); male(); } },
     };
   },
 };

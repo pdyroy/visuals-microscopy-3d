@@ -1,5 +1,6 @@
 // Schärfentiefe: die Punktbildfunktion längs der optischen Achse, die Sanduhr aus Licht
 import { besselJ, axialNullstelle, klemm, fest } from '../physik.js';
+import { sag } from '../sprache.js';
 
 const NM = 520, N = { luft: 1.0, wasser: 1.333, oel: 1.518 }, MAX = { luft: 0.95, wasser: 1.25, oel: 1.4 };
 const na = (p) => Math.min(p.na, MAX[p.medium]);
@@ -56,11 +57,11 @@ export default {
   werte: (p) => [
     { name: 'axial Δ*z*', wert: fest(laengs(p), 2), einheit: 'µm' },
     { name: 'lateral Δ*r*', wert: fest(quer(p), 2), einheit: 'µm' },
-    { name: 'Länge zu Breite', wert: `${fest(laengs(p) / quer(p), 1)} : 1` },
+    { name: sag('Länge zu Breite', 'Length to width'), wert: `${fest(laengs(p) / quer(p), 1)} : 1` },
   ],
   rechnung: (p) => [
-    `Δ*z* = 2 · ${fest(N[p.medium], 3)} · 0,52 µm / ${fest(na(p), 2)}^2^ = ${fest(laengs(p), 2)} µm`,
-    `Δ*r* = 0,61 · 0,52 µm / ${fest(na(p), 2)} = ${fest(quer(p), 2)} µm`,
+    `Δ*z* = 2 · ${fest(N[p.medium], 3)} · ${sag('0,52', '0.52')} µm / ${fest(na(p), 2)}^2^ = ${fest(laengs(p), 2)} µm`,
+    `Δ*r* = ${sag('0,61 · 0,52', '0.61 · 0.52')} µm / ${fest(na(p), 2)} = ${fest(quer(p), 2)} µm`,
   ],
   aufgabe: { text: 'Verschiebe die Schärfeebene, bis die Mitte im Kamerabild zum ersten Mal dunkel wird.', geschafft: (p) => Math.abs(Math.abs(p.z) / laengs(p) - 1) < 0.05, lob: 'Das ist Δ*z*. Hier löschen sich auf der Achse die Wellen aus der inneren und der äußeren Hälfte der Öffnung gegenseitig aus.' },
   demo: [
@@ -76,6 +77,33 @@ export default {
     { titel: 'Nikon: Microscopy Resolution Calculator', url: 'https://www.microscope.healthcare.nikon.com/microtools/resolution-calculator/' },
     { titel: 'Fluorescence Microscopy: a statistics-optics perspective, arXiv 2304.01456', url: 'https://arxiv.org/pdf/2304.01456' },
   ],
+  en: {
+    titel: 'Depth of field',
+    text: 'An objective does not focus light to a single point. The light narrows and widens again like an hourglass, and its waist is much longer than it is wide. If you shift the plane of focus, the camera shows the cross-section at that position. Out-of-focus light does not disappear, it only spreads over larger rings.',
+    formel: 'Δ*z* = 2 *n* *λ* / *NA*^2^     Δ*r* = 0.61 *λ* / *NA*',
+    formelText: 'Δ*z*, Δ*r* distance from the centre to the first dark spot, along and across the axis; *n* refractive index, *NA* numerical aperture, *λ* = 520 nm in vacuum',
+    begriffe: [
+      ['Point spread function', 'The image of a single point in all three dimensions, PSF for short.'],
+      ['Axial, lateral', 'Axial means along the optical axis, that is, in depth. Lateral means sideways.'],
+      ['Depth of field', 'Thickness of the layer that looks sharp: about *n* *λ* / *NA*^2^, half as much as Δ*z*.'],
+    ],
+    grenze: 'This is calculated for rays close to the axis. At high *NA* this makes the cone on the board too slim and Δ*z* too large: in oil at *NA* 1.4 a more exact value is 0.56, not 0.81 µm. Brightness is shown as its square root, the objective in front is not to scale.',
+    frage: {
+      text: 'You switch from *NA* 0.4 to *NA* 0.8, both in air. What happens to the length of the waist?',
+      antworten: ['It stays the same, only the width shrinks', 'It halves, just like the width', 'It shrinks to a quarter'],
+      warum: '**To a quarter.** In depth the *NA* enters squared, sideways only to the first power. Δ*z* goes from 6.5 µm to 1.6 µm, Δ*r* from 0.79 µm to 0.40 µm. Without the small-angle approximation it is even almost a fifth. Still, every objective resolves finer detail sideways than in depth. The laser chapters from 15 on tackle this.',
+    },
+    abb: 'In front an objective focuses light, behind it the focus is magnified 15,000×. Shift the plane of focus and watch the camera image.',
+    regler: { z: { name: 'Plane of focus *z*' }, medium: { name: 'Medium', wahl: { luft: 'Air', wasser: 'Water', oel: 'Oil' } }, na: { name: 'Aperture *NA*' } },
+    aufgabe: { text: 'Shift the plane of focus until the centre of the camera image turns dark for the first time.', lob: 'That is Δ*z*. Here, on the axis, the waves from the inner and the outer half of the aperture cancel each other out.' },
+    demo: [
+      'At *NA* 0.6 the waist is a long thread: Δ*r* is 0.5 µm, Δ*z* almost 4 µm.',
+      'Twice the *NA*: the width halves, the length shrinks to a quarter.',
+      'The plane of focus leaves the waist. The light spreads over rings, but none of it is lost.',
+      'At the distance Δ*z* the centre turns dark. Here the waves on the axis cancel out.',
+      'With oil and *NA* 1.4 the spot is at its smallest. It always stays longer than it is wide.',
+    ],
+  },
   szene(k, p) {
     const { t, l, b } = k, S = 1.5, ZF = 4, RF = 1.5; // Längsschnitt: 1,5 cm je µm, ±4 µm längs, ±1,5 µm quer
     const B = 2 * ZF * S, H = 2 * RF * S, L = 1.3, R = 1.3, U = 0.95, O = 0.95, BK = B + L + R, HK = H + U + O, X = -9.95 + BK / 2, XM = 9.8 - H / 2, Y0 = 0.8, Z0 = -1.5, NEIG = -0.35, mitte = X + (L - R) / 2;
@@ -119,8 +147,8 @@ export default {
     const M = k.handy ? 40 : 70, ph = k.zeige(l.photonen(M, { nm: NM, px: 7 })), teil = Array.from({ length: M }, (_, i) => ({ s: i / M, r: Math.sqrt(k.zufall()), w: k.zufall() * 6.283 }));
     let w = 2, tan = 0.5, rw = 1, xe = 3;
 
-    k.schild('Schärfeebene', () => auf(mitte + p.z * S, HK + 0.1), { dx: 0, dy: -16, linie: false }); k.schild('Kamerabild', auf(XM, U + H + 0.1), { dx: 0, dy: -20, linie: false });
-    k.schild('Objektiv', () => [F - w - 2.6, Y - 1.2, Z + 0.6], { dx: -90, dy: 26, handy: false }); k.schild('Fokus', [F, Y - 0.3, Z], { dx: 30, dy: 52 });
+    k.schild(sag('Schärfeebene', 'Plane of focus'), () => auf(mitte + p.z * S, HK + 0.1), { dx: 0, dy: -16, linie: false }); k.schild(sag('Kamerabild', 'Camera image'), auf(XM, U + H + 0.1), { dx: 0, dy: -20, linie: false });
+    k.schild(sag('Objektiv', 'Objective'), () => [F - w - 2.6, Y - 1.2, Z + 0.6], { dx: -90, dy: 26, handy: false }); k.schild(sag('Fokus', 'Focus'), [F, Y - 0.3, Z], { dx: 30, dy: 52 });
     k.griff('z', () => auf(mitte + p.z * S, -0.4, 0.35), { richtung: [1, 0, 0], proEinheit: 1 / S });
     /** Malt die Wurzel der Helligkeit. Beide Bilder sind spiegelgleich, darum wird nur ein Viertel gerechnet. x und y von 0 bis 1 */
     const male = (ziel, nx, ny, fn) => {

@@ -1,5 +1,6 @@
 // Hellfeld und Dunkelfeld: Absorption gegen Streuung, vom selben Präparat
 import { airy, klemm, mische, zahl, fest } from '../physik.js';
+import { sag } from '../sprache.js';
 
 const NM = 550, INNEN = 0.8, AUSSEN = 0.95, STREU = 0.02, FELD = 11; // Hohlkegel eines trockenen Dunkelfeldkondensors; FELD: Radius des Bildfelds in µm
 const T = (p) => 10 ** -p.A, dunkel = (p) => p.verfahren === 'dunkel';
@@ -45,15 +46,15 @@ export default {
     { id: 'NA', name: 'Objektiv *NA*_Obj_', min: 0.25, max: 0.95, schritt: 0.01, wert: 0.4, stellen: 2 },
   ],
   werte: (p) => [
-    { name: 'Transmission *T*', wert: proz(T(p)), einheit: '%' },
-    { name: 'Untergrund', wert: proz(untergrund(p)), einheit: '%' },
-    { name: 'Partikelkontrast', wert: proz(partikel(p)), einheit: '%' },
+    { name: sag('Transmission *T*', 'Transmittance *T*'), wert: proz(T(p)), einheit: '%' },
+    { name: sag('Untergrund', 'Background'), wert: proz(untergrund(p)), einheit: '%' },
+    { name: sag('Partikelkontrast', 'Particle contrast'), wert: proz(partikel(p)), einheit: '%' },
   ],
   rechnung: (p) => [
     `*T* = 10^−${fest(p.A, 2)}^ = ${zahl(T(p), 3)}`,
-    !dunkel(p) ? `Zellkontrast = (1 − ${zahl(T(p), 3)}) / (1 + ${zahl(T(p), 3)}) = ${fest((1 - T(p)) / (1 + T(p)) * 100, 0)} %`
-      : p.NA <= INNEN ? `*NA*_Obj_ = ${fest(p.NA, 2)}, *NA*_innen_ = 0,80: kein direktes Licht`
-        : `Untergrund = (${fest(p.NA, 2)}² − 0,80²) / (0,95² − 0,80²) = ${proz(untergrund(p))} %`,
+    !dunkel(p) ? `${sag('Zellkontrast', 'Cell contrast')} = (1 − ${zahl(T(p), 3)}) / (1 + ${zahl(T(p), 3)}) = ${fest((1 - T(p)) / (1 + T(p)) * 100, 0)} %`
+      : p.NA <= INNEN ? sag(`*NA*_Obj_ = ${fest(p.NA, 2)}, *NA*_innen_ = 0,80: kein direktes Licht`, `*NA*_obj_ = ${fest(p.NA, 2)}, *NA*_inner_ = 0.80: no direct light`)
+        : `${sag('Untergrund', 'Background')} = (${fest(p.NA, 2)}² − ${fest(INNEN, 2)}²) / (${fest(AUSSEN, 2)}² − ${fest(INNEN, 2)}²) = ${proz(untergrund(p))} %`,
   ],
   aufgabe: { text: 'Stelle ein Dunkelfeldbild ein, das so fein wie möglich auflöst und trotzdem schwarzen Grund hat.', geschafft: (p) => dunkel(p) && p.NA > 0.765 && p.NA < 0.8005, lob: 'Knapp unter *NA* 0,80 streift das Objektiv den Hohlkegel. In der Praxis lässt man etwas Reserve, weil Staub und Reflexe den Grund aufhellen.' },
   demo: [
@@ -68,6 +69,33 @@ export default {
     { titel: 'Evident Scientific: Darkfield Illumination', url: 'https://evidentscientific.com/en/microscope-resource/knowledge-hub/techniques/darkfield' },
     { titel: 'Evident Scientific: Substage Condensers', url: 'https://evidentscientific.com/en/microscope-resource/knowledge-hub/anatomy/condensers' },
   ],
+  en: {
+    titel: 'Bright and dark field',
+    text: 'In **bright field** the light passes through the sample into the objective. Stained areas absorb part of it and look dark. In **dark field** an opaque disk covers the centre of the condenser. The direct light now arrives at such a slant that it misses the objective. Only what the sample scatters gets in. Even tiny colourless particles then shine on a black background.',
+    formel: '*T* = 10^−*A*^     *NA*_obj_ < *NA*_inner_',
+    formelText: '*T* transmittance, *A* = *ε* · *c* · *d* absorbance from dye, concentration and thickness, *NA*_inner_ inner edge of the hollow cone',
+    begriffe: [
+      ['Absorbance', '*A* = 0.3 lets half the light through, *A* = 1 only a tenth.'],
+      ['Hollow cone', 'Light from all directions around the axis, but none close to it.'],
+      ['Contrast', '(*I*_max_ − *I*_min_) / (*I*_max_ + *I*_min_). On a black background it is 100 %.'],
+    ],
+    grenze: 'Assumed: a particle scatters 2 % of the light on its diffraction disk. It takes plastic beads of around 300 nm to do that, at 100 nm it is about 0.01 %. The angles are right, sample and scattered light are enlarged, tube lens and camera are left out.',
+    frage: {
+      text: 'In dark field, 50 nm particles shine as bright dots. What does such a dot tell you?',
+      antworten: ['That something there scatters light', 'How large the particle really is', 'That dark field resolves finer detail than bright field'],
+      warum: '**That something there scatters light.** Below the resolution limit every particle becomes a diffraction disk of the same size, whether it measures 50 or 100 nm, like a star in the night sky. Only the brightness gives a hint: for the same material, 100 nm scatters about 64 times as much as 50 nm. Two particles close together merge into one spot.',
+    },
+    abb: 'Switch over and follow where the direct light goes. Only a section of the hollow cone is drawn. At the back you see what arrives in the image.',
+    regler: { verfahren: { name: 'Method', wahl: { hell: 'Bright field', dunkel: 'Dark field' } }, A: { name: 'Absorbance *A*' }, NA: { name: 'Objective *NA*_obj_' } },
+    aufgabe: { text: 'Set up a dark field image that resolves as finely as possible and still has a black background.', lob: 'Just below *NA* 0.80 the objective grazes the hollow cone. In practice you leave some margin, because dust and reflections brighten the background.' },
+    demo: [
+      'Bright field: the light passes through the cell into the objective. More dye absorbs more of it.',
+      'Without dye the cell almost vanishes. The colourless particles around it were never visible.',
+      'A disk covers the centre. The direct light misses the objective, only scattered light gets in.',
+      'Higher *NA*, smaller diffraction disks: at the lower right, two closely spaced particles separate.',
+      'Above *NA* 0.80 the hollow cone enters the objective. The black background is gone.',
+    ],
+  },
   szene(k, p) {
     // Achse waagerecht auf Höhe Y, Probe bei x = X, Licht von links. Strahlen liegen in einer Ebene, die um KIPP nach hinten geneigt ist
     const { t, l, b } = k, Y = 3.3, X = -3.4, R = 1, RP = 1.05, KIPP = 40 * Math.PI / 180, cy = Math.cos(KIPP), cz = -Math.sin(KIPP), LINKS = -10.3, RECHTS = 10;
@@ -120,10 +148,10 @@ export default {
     let naBild = 0, an = dunkel(p) ? 1 : 0, ziel = an, weit = 1.8;
 
     const s = {
-      blende: k.schild('Zentralblende', vorn(() => [X - 6.15, scheibe.position.y + hI * 0.75, scheibe.position.z - 0.6]), { dx: 10, dy: -52 }),
-      kond: k.schild('Kondensor', vorn([X - 2.4, Y + 1.5, -1.3]), { dx: 20, dy: -56, handy: false }), probe: k.schild('Probe', vorn([X + 0.02, Y + 2.2, 0]), { dx: 0, dy: -14, linie: false }),
-      direkt: k.schild('direktes Licht', vorn(() => s.ort), { dx: 54, dy: -34 }), streu: k.schild('gestreutes Licht', vorn(() => s.streuOrt), { dx: 34, dy: 88 }),
-      bild: k.schild('Bild der Probe', vorn([7 - rb * 0.72, BY + rb * 0.7, -4.8]), { dx: -34, dy: -20 }), ort: [X, Y, 0], streuOrt: [X, Y, 0],
+      blende: k.schild(sag('Zentralblende', 'Central stop'), vorn(() => [X - 6.15, scheibe.position.y + hI * 0.75, scheibe.position.z - 0.6]), { dx: 10, dy: -52 }),
+      kond: k.schild(sag('Kondensor', 'Condenser'), vorn([X - 2.4, Y + 1.5, -1.3]), { dx: 20, dy: -56, handy: false }), probe: k.schild(sag('Probe', 'Sample'), vorn([X + 0.02, Y + 2.2, 0]), { dx: 0, dy: -14, linie: false }),
+      direkt: k.schild(sag('direktes Licht', 'direct light'), vorn(() => s.ort), { dx: 54, dy: -34 }), streu: k.schild(sag('gestreutes Licht', 'scattered light'), vorn(() => s.streuOrt), { dx: 34, dy: 88 }),
+      bild: k.schild(sag('Bild der Probe', 'Image of the sample'), vorn([7 - rb * 0.72, BY + rb * 0.7, -4.8]), { dx: -34, dy: -20 }), ort: [X, Y, 0], streuOrt: [X, Y, 0],
     };
     k.griff('NA', vorn(() => [X + weit + 1.5, Y - 0.8, 1.25]), { richtung: [-1, 0, 0], proEinheit: 0.3 });
 

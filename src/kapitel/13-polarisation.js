@@ -1,5 +1,6 @@
 // Polarisation und Differentialinterferenzkontrast: zwei Schwingungsrichtungen, ein Gangunterschied, gekreuzte Polarisatoren
 import { gekreuztePolarisatoren, malus, dic, rad, fest, klemm } from '../physik.js';
+import { sag } from '../sprache.js';
 
 const LAM = 550, DN = 0.009, SCHER = 0.2; // Wellenlänge in nm, Doppelbrechung von Quarz, Scherung in µm
 /* ---------- Kristalle auf dem Objektträger ---------- */
@@ -55,18 +56,18 @@ export default {
     { id: 'gamma', name: 'Verzögerung *Γ*', min: 0, max: 550, schritt: 5, wert: 140, einheit: 'nm' },
   ],
   werte: (p) => (p.verfahren === 'pol' ? [
-    { name: 'Helligkeit *I*/*I*_0_', wert: pz(hell(p)), einheit: '%' },
-    { name: '*Γ* im Kristall', wert: fest(p.gamma, 0), einheit: 'nm' },
-    { name: 'langsamer Anteil', wert: pz(malus(rad(p.theta))), einheit: '%' },
+    { name: sag('Helligkeit *I*/*I*_0_', 'Brightness *I*/*I*_0_'), wert: pz(hell(p)), einheit: '%' },
+    { name: sag('*Γ* im Kristall', '*Γ* in the crystal'), wert: fest(p.gamma, 0), einheit: 'nm' },
+    { name: sag('langsamer Anteil', 'Slow component'), wert: pz(malus(rad(p.theta))), einheit: '%' },
   ] : [
-    { name: 'Helligkeit Mitte', wert: pz(hell(p), 1), einheit: '%' },
-    { name: '*Γ* durch die Zelle', wert: fest(flanke(p), 1), einheit: 'nm' },
-    { name: 'Untergrund', wert: pz(dic(0, phase(p.gamma)), 1), einheit: '%' },
+    { name: sag('Helligkeit Mitte', 'Centre brightness'), wert: pz(hell(p), 1), einheit: '%' },
+    { name: sag('*Γ* durch die Zelle', '*Γ* from the cell'), wert: fest(flanke(p), 1), einheit: 'nm' },
+    { name: sag('Untergrund', 'Background'), wert: pz(dic(0, phase(p.gamma)), 1), einheit: '%' },
   ]),
   rechnung: (p) => { const s = flanke(p); return p.verfahren === 'pol'
-    ? [`*Γ* = Δ*n* · *d* = 0,009 · ${fest(p.gamma / DN / 1000, 1)} µm = ${p.gamma.toFixed(0)} nm`,
+    ? [`*Γ* = Δ*n* · *d* = ${fest(DN, 3)} · ${fest(p.gamma / DN / 1000, 1)} µm = ${p.gamma.toFixed(0)} nm`,
       `*I*/*I*_0_ = sin²(${fest(2 * p.theta, 0)}°) · sin²(180° · ${p.gamma.toFixed(0)}/550) = ${pz(hell(p))} %`]
-    : [`*Γ*_Zelle_ = Steigung · Versatz = ${fest(s / SCHER, 1)} nm/µm · 0,2 µm = ${fest(s, 1)} nm`,
+    : [`${sag('*Γ*_Zelle_ = Steigung · Versatz', '*Γ*_cell_ = slope · shear')} = ${fest(s / SCHER, 1)} nm/µm · ${fest(SCHER, 1)} µm = ${fest(s, 1)} nm`,
       `*I*/*I*_0_ = sin²(180° · (${p.gamma.toFixed(0)} ${s < -0.05 ? '−' : '+'} ${fest(Math.abs(s), 1)})/550) = ${pz(hell(p), 1)} %`]; },
   aufgabe: { text: 'Polarisation: Bringe mehr als 99 % des Lichts durch den gekreuzten Analysator.', geschafft: (p) => p.verfahren === 'pol' && hell(p) > 0.99, lob: 'Geschafft: *Γ* ist eine halbe Wellenlänge, die Achse liegt 45° schräg zum Polarisator. So eine Platte dreht die Schwingung um 90°, genau in die Richtung des Analysators.' },
   demo: [
@@ -82,6 +83,32 @@ export default {
     { titel: 'Evident: Fundamental Concepts in DIC Microscopy', url: 'https://evidentscientific.com/en/microscope-resource/knowledge-hub/techniques/dic/dicintro' },
     { titel: 'Optical Microscopy of Soft Matter Systems (arXiv 1108.3287)', url: 'https://arxiv.org/pdf/1108.3287' },
   ],
+  en: {
+    titel: 'Polarisation and DIC',
+    text: 'A polariser lets through only light that vibrates in one direction. A second one, turned by 90°, blocks it completely. A crystal in between splits the wave into two components and slows one of them more: the crystal looks bright. Differential interference contrast (DIC) uses this for cells: the image shows how differently two closely spaced rays are slowed.',
+    formelText: '*θ* angle between crystal axis and polariser, *Γ* = Δ*n* · *d* retardance: how far the slow component lags behind. *I*_0_ light behind the polariser',
+    begriffe: [
+      ['Birefringence', 'Two directions of vibration, two refractive indices. In quartz they differ by Δ*n* = 0.009.'],
+      ['Nomarski prism', 'Splits a ray into two, offset along the shear direction. A second prism recombines them.'],
+      ['Bias', 'Retardance that you add in DIC by shifting the second prism.'],
+    ],
+    grenze: 'Calculated for 550 nm and ideal polarisers. White light would give colours. The scales are mixed: up to 170 wavelengths fit into the crystal, the DIC rays are only 0.2 µm apart. The DIC image is exposed for the same background, its contrast enhanced.',
+    frage: {
+      text: 'In the DIC image the nucleus looks like a hill lit from one side. What does the shadow show?',
+      antworten: ['How far the nucleus rises out of the cell', 'Where the optical path length rises or falls', 'Oblique light that the nucleus blocks'],
+      warum: '**The slope of the optical path length.** Where thickness or refractive index increases along the shear direction, it gets bright, on the opposite side dark. A flat nucleus with a higher refractive index also looks like a hill. In DIC, raise *Γ* from 50 to 500 nm, which acts like −50 nm for 550 nm light: the hill becomes a hollow, although the cell stays the same.',
+    },
+    abb: 'The wave runs through crossed polarisers to the camera. Rotate the sample and change *Γ*. In DIC, *Γ* is the bias at the second prism.',
+    regler: { verfahren: { name: 'Method', wahl: { pol: 'Polarisation', dic: 'DIC' } }, theta: { name: 'Sample rotation *θ*' }, gamma: { name: 'Retardance *Γ*' } },
+    aufgabe: { text: 'Polarisation: get more than 99 % of the light through the crossed analyser.', lob: 'Done: *Γ* is half a wavelength, and the axis lies at 45° to the polariser. Such a plate turns the vibration by 90°, exactly into the direction of the analyser.' },
+    demo: [
+      'If the crystal axis lies exactly along the polariser, the wave stays as it is. The analyser blocks it.',
+      'Once rotated, the crystal splits the wave into two components. One lags behind, and light gets past the analyser.',
+      'At one full wavelength everything fits together again. The large crystal goes dark, only its thin edge glows.',
+      'DIC: a prism turns one ray into two. The cell slows one of them more, and the image shows the difference.',
+      'For 550 nm light, 500 nm acts like −50 nm: hills become hollows. The relief shows slopes, not heights.',
+    ],
+  },
   szene(k, p) {
     // Die Achse läuft schräg über die Seite, damit man auf die Scheiben schauen kann. In der Gruppe g:
     // s entlang der Achse, y nach oben, q quer (zum Betrachter). Schwingungsrichtung w: Grad von y nach hinten gekippt.
@@ -153,10 +180,10 @@ export default {
 
     /* ---- Schilder ---- */
     const s = {
-      p: k.schild('Polarisator', ort(ST.pol, Y + 2.1, 0), { dx: -10, dy: -26 }), pr: k.schild('Prisma 1, teilt', ort(ST.p1, Y + 1.5, 0), { dx: 0, dy: -44, handy: false }),
-      pv: k.schild('Prisma 2, vereint', () => ort(ST.p2, prisma2.position.y + 1.5, 0), { dx: -26, dy: -32, handy: false }),
-      o: k.schild('Kristall', ort(ST.probe, Y + 1.72, 1.72), { dx: -44, dy: -52 }), m: k.schild('', () => mass.ort, { dx: 0, dy: 42 }),
-      a: k.schild('Analysator, gekreuzt', ort(ST.ana, Y - 2, 0), { dx: -86, dy: 60 }), b: k.schild('Kamerabild', [7.1, 4.95, -5.2], { dx: 0, dy: -14, linie: false }),
+      p: k.schild(sag('Polarisator', 'Polariser'), ort(ST.pol, Y + 2.1, 0), { dx: -10, dy: -26 }), pr: k.schild(sag('Prisma 1, teilt', 'Prism 1, splits'), ort(ST.p1, Y + 1.5, 0), { dx: 0, dy: -44, handy: false }),
+      pv: k.schild(sag('Prisma 2, vereint', 'Prism 2, recombines'), () => ort(ST.p2, prisma2.position.y + 1.5, 0), { dx: -26, dy: -32, handy: false }),
+      o: k.schild(sag('Kristall', 'Crystal'), ort(ST.probe, Y + 1.72, 1.72), { dx: -44, dy: -52 }), m: k.schild('', () => mass.ort, { dx: 0, dy: 42 }),
+      a: k.schild(sag('Analysator, gekreuzt', 'Analyser, crossed'), ort(ST.ana, Y - 2, 0), { dx: -86, dy: 60 }), b: k.schild(sag('Kamerabild', 'Camera image'), [7.1, 4.95, -5.2], { dx: 0, dy: -14, linie: false }),
     };
     const mass = { ort: ort(2, Y - 1.7, 0), pfeil: rein(t.pfeil([0, 0, 0], [1, 0, 0], { px: 1.8, doppelt: true, spitze: 0.2 })), lote: rein(t.striche([[[0, 0, 0], [0, 1, 0]], [[0, 0, 0], [0, 1, 0]]], { px: 1, strich: 0.16 })) };
     k.griff('theta', () => { const w = rad(p.theta) + 0.5; return ort(ST.probe, Y + Math.cos(w) * 2.5, Math.sin(w) * 2.5); }, { richtung: [0, -1, 0], proEinheit: 28 });
@@ -168,7 +195,7 @@ export default {
         tisch.rotation.x = th; steine.visible = pol; flach.visible = dicTeile.visible = !pol; const hub = 0.8 * p.gamma / LAM; prisma2.position.y = Y + hub; fuss2.scale.y = Y - 1.66 + hub; fuss2.position.y = 0.16 + fuss2.scale.y / 2; // mittig ist der Bias null
         for (const [o, h, d] of scheiben) { const e = Math.max(0.05, 1.25 * p.gamma / LAM * d); o.scale.z = e; h.position.x = 0.04 + e / 2; }
         achse.position.x = 0.1 + 1.25 * p.gamma / LAM;
-        s.pr.sichtbar = s.pv.sichtbar = !pol; s.o.text = pol ? 'Kristall' : 'Zelle'; aus.alpha = 0.85 * Math.sqrt(hell(p));
+        s.pr.sichtbar = s.pv.sichtbar = !pol; s.o.text = pol ? sag('Kristall', 'Crystal') : sag('Zelle', 'Cell'); aus.alpha = 0.85 * Math.sqrt(hell(p));
         const u = 11, faden = (q, y) => (Math.min(Math.abs(q + y), Math.abs(q - y)) < 0.09 && Math.hypot(q, y) > 1.1 ? 0.1 : 0);
         if (pol) {
           const alle = KRISTALLE.map(([q0, y0, len, br, w, d]) => ({ q0, y0, len, br, d, dy: Math.cos(rad(45 - w)), dq: -Math.sin(rad(45 - w)), hell: Math.sin(2 * (th + rad(w))) ** 2 }));
@@ -221,7 +248,7 @@ function maleKarte(c, B, H, stil, p) {
   c.font = `${px}px "STIX Buch", serif`; const linie = (f, n = 120) => { c.beginPath(); for (let i = 0; i <= n; i++) { const q = i / n; c[i ? 'lineTo' : 'moveTo'](x0 + (x1 - x0) * q, f(q)); } };
   if (p.verfahren === 'pol') {
     const y0 = H * 0.82, y1 = H * 0.26, X = (g) => x0 + (x1 - x0) * g / 180, I = (g) => gekreuztePolarisatoren(rad(g), DN, p.gamma / DN / 1000, LAM);
-    text('Helligkeit beim Drehen', x0, px * 1.35); c.strokeStyle = stil.blass; c.lineWidth = 2; for (const g of [0, 45, 90, 135, 180]) { c.beginPath(); c.moveTo(X(g), y1); c.lineTo(X(g), y0); c.stroke(); text(g + '°', X(g), H * 0.82 + px * 1.1, g === 0 ? 'left' : g === 180 ? 'right' : 'center'); }
+    text(sag('Helligkeit beim Drehen', 'Brightness as you rotate'), x0, px * 1.35); c.strokeStyle = stil.blass; c.lineWidth = 2; for (const g of [0, 45, 90, 135, 180]) { c.beginPath(); c.moveTo(X(g), y1); c.lineTo(X(g), y0); c.stroke(); text(g + '°', X(g), H * 0.82 + px * 1.1, g === 0 ? 'left' : g === 180 ? 'right' : 'center'); }
     c.strokeStyle = stil.tusche; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke();
     c.strokeStyle = stil.blass; c.lineWidth = 2; c.setLineDash([10, 8]); c.beginPath(); c.moveTo(x0, y1); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]); text('100 %', x1, y1 - px * 0.3, 'right');
     linie((q) => y0 - (y0 - y1) * I(q * 180)); c.lineTo(x1, y0); c.lineTo(x0, y0); c.globalAlpha = 0.22; c.fillStyle = stil.licht(LAM); c.fill(); c.globalAlpha = 1;
@@ -231,8 +258,8 @@ function maleKarte(c, B, H, stil, p) {
     const u = 11, th = rad(p.theta), y0 = H * 0.47, y2 = H * 0.95, hoch = H * 0.24, hI = H * 0.27, I = (q) => dic(phase(unterschied(0, (q * 2 - 1) * u, th)), phase(p.gamma));
     const f = (q) => y0 - hoch * wegGedreht(0, (q * 2 - 1) * u, th) / 200;
     linie(f); c.lineTo(x1, y0); c.lineTo(x0, y0); c.closePath(); c.globalAlpha = 0.18; c.fillStyle = stil.tusche; c.fill(); c.globalAlpha = 1; c.strokeStyle = stil.tusche; c.lineWidth = 3.5; c.stroke();
-    text('optischer Weg', x0, px * 1.3); text('Mitte', (x0 + x1) / 2 + px * 0.25, px * 1.3); const ziel = belichtung(p), J = (q) => y2 - hI * klemm(I(q) * ziel, 0, 1); // Maßstab wie im Kamerabild, gestrichelt der Untergrund
+    text(sag('optischer Weg', 'Optical path'), x0, px * 1.3); text(sag('Mitte', 'Centre'), (x0 + x1) / 2 + px * 0.25, px * 1.3); const ziel = belichtung(p), J = (q) => y2 - hI * klemm(I(q) * ziel, 0, 1); // Maßstab wie im Kamerabild, gestrichelt der Untergrund
     c.strokeStyle = stil.blass; c.lineWidth = 2; c.setLineDash([10, 8]); c.beginPath(); c.moveTo(x0, J(0)); c.lineTo(x1, J(0)); c.moveTo((x0 + x1) / 2, H * 0.06); c.lineTo((x0 + x1) / 2, y2); c.stroke(); c.setLineDash([]);
-    linie(J); c.strokeStyle = stil.licht(LAM); c.lineWidth = 6; c.stroke(); text('Helligkeit', x0, y0 + px * 1.15);
+    linie(J); c.strokeStyle = stil.licht(LAM); c.lineWidth = 6; c.stroke(); text(sag('Helligkeit', 'Brightness'), x0, y0 + px * 1.15);
   }
 }

@@ -1,5 +1,6 @@
 // Kamera: Pixel tasten das Bild ab, Photonen kommen zufällig an
 import { pixelObjekt, nyquistPixel, abbeGrenze, snr, psfLateral, poisson, zufall, klemm, fest, zahl } from '../physik.js';
+import { sag } from '../sprache.js';
 
 const NM = 550, NA = 1.4, PIX = 6.5; // Pixelkante in µm, üblich bei sCMOS
 const FELD = [2600, 1080], NX = 130, NY = 54, ZELLE = FELD[0] / NX; // gezeigtes Feld der Probe in nm, feines Rechengitter 20 nm
@@ -39,12 +40,12 @@ export default {
     { id: 'r', name: 'Ausleserauschen *σ*', art: 'wahl', wahl: [[0.3, '0,3 e^−^'], [1.6, '1,6 e^−^'], [6, '6 e^−^']], wert: 1.6 },
   ],
   werte: (p) => [
-    { name: 'Pixel in der Probe', wert: fest(kante(p), 0), einheit: 'nm' },
-    { name: 'Pixel je Periode *d*', wert: fest(abbeGrenze(NM, NA) / kante(p), 2), einheit: passt(p) ? 'reicht' : 'zu wenig' },
-    { name: '*SNR* hellstes Pixel', wert: snrText(p) },
+    { name: sag('Pixel in der Probe', 'Pixel in sample'), wert: fest(kante(p), 0), einheit: 'nm' },
+    { name: sag('Pixel je Periode *d*', 'Pixels per period *d*'), wert: fest(abbeGrenze(NM, NA) / kante(p), 2), einheit: passt(p) ? sag('reicht', 'enough') : sag('zu wenig', 'too few') },
+    { name: sag('*SNR* hellstes Pixel', '*SNR* brightest pixel'), wert: snrText(p) },
   ],
   rechnung: (p) => [
-    `*p*/*M* = 6500 nm / ${Math.round(p.M)} = ${fest(kante(p), 1)} nm, erlaubt sind ${fest(nyquistPixel(NM, NA), 1)} nm`,
+    `*p*/*M* = 6500 nm / ${Math.round(p.M)} = ${fest(kante(p), 1)} nm, ${sag('erlaubt sind', 'the limit is')} ${fest(nyquistPixel(NM, NA), 1)} nm`,
     `*SNR* = ${Math.round(p.n)} / √(${Math.round(p.n)} + ${fest(p.r, 1)}^2^) = ${snrText(p)}`,
   ],
   aufgabe: {
@@ -63,6 +64,31 @@ export default {
     { titel: 'Hamamatsu: Calculating SNR', url: 'https://camera.hamamatsu.com/us/en/learn/technical_information/thechnical_guide/calculating_snr.html' },
     { titel: 'Nikon MicroscopyU: Optical System and Detector Requirements', url: 'https://www.microscopyu.com/techniques/fluorescence/optical-system-and-detector-requirements' },
   ],
+  en: {
+    titel: 'The camera',
+    text: 'A camera chip is a grid of buckets for photons. Each bucket, or pixel, counts only how much light lands in it, not where. If the buckets are too large, details vanish that the objective has already resolved. And because photons arrive one by one and at random, every count fluctuates. Even a perfect camera has this shot noise.',
+    formelText: '*N* photons counted, *σ* read noise, *p* pixel size (6.5 µm), *M* magnification, *d* = *λ*/(2 *NA*) finest period',
+    begriffe: [
+      ['Nyquist', 'At least two pixels must fall on the finest period of the image.'],
+      ['*SNR*', 'Signal-to-noise ratio: signal divided by its fluctuation from exposure to exposure.'],
+      ['Read noise', 'Error of the electronics when counting, in electrons. Every exposure adds it again.'],
+    ],
+    grenze: '*N* counts detected photons, at best 80 to 95 % of those that arrive. Background and dark current are left out. The slider holds *N* fixed: in the same light, a pixel gets only a quarter of the photons after you double the magnification.',
+    frage: {
+      text: 'You expose four times as long, and each pixel counts four times as many photons. What happens to the *SNR*?',
+      antworten: ['It stays the same, since the noise grows too', 'It goes up fourfold', 'It doubles'],
+      warum: '**It doubles.** The signal grows fourfold, but shot noise grows only with the square root, so it doubles. To raise the *SNR* tenfold you need a hundred times as many photons. Only in very low light, when read noise dominates, does it rise faster.',
+    },
+    abb: 'Filament bundle at *NA* 1.4 and 550 nm. The brightest pixel counts *N* photons on average. Column height with auto contrast, photon rain thinned out.',
+    regler: { M: { name: 'Magnification *M*' }, n: { name: 'Photons *N*' }, r: { name: 'Read noise *σ*', wahl: { 0.3: '0.3 e^−^', 1.6: '1.6 e^−^', 6: '6 e^−^' } } },
+    aufgabe: { text: 'Sample finely enough (at least 2 pixels per period) and reach an *SNR* of 20 in the brightest pixel.', lob: 'Done. From about 67×, every detail *NA* 1.4 delivers is sampled. More magnification shows nothing new, it only spreads the light over more pixels.' },
+    demo: [
+      'Large pixels in the sample: the fork vanishes in coarse steps, although the optics resolve it.',
+      'More magnification puts more pixels on the same spot. From two pixels per period on, everything is there.',
+      'Four photons in the brightest pixel, almost no read noise. Even so, chance decides which column is tall.',
+      'A hundred times more photons, ten times better *SNR*. The image becomes smooth.',
+    ],
+  },
   szene(k, p) {
     // Chip flach auf dem Papier, Mitte (0, YC, ZC), Kanten CB x CT. Dahinter zwei Schirme mit demselben Feld der Probe
     const { t, l, b, THREE } = k, CB = 12.2, CT = CB * FELD[1] / FELD[0], ZC = 0.1, YC = 0.5, HMAX = 2.3, F = CB / FELD[0];
@@ -109,8 +135,8 @@ export default {
     const MP = 200, regen = k.zeige(l.photonen(MP, { nm: NM, px: 7 })), spur = k.zeige(l.strahlen(Array.from({ length: MP }, () => [[0, 0, 0], [0, 0, 0]]), { nm: NM, px: 1.4, alpha: 0.5 })), tropfen = Array.from({ length: MP }, () => ({ x: 0, z: 0, s: k.zufall() }));
     const wuerfle = (q) => { for (let v = 0; v < 60; v++) { const i = Math.floor(k.zufall() * NX), j = Math.floor(k.zufall() * NY); if (k.zufall() < I[j * NX + i]) { q.x = (i + 0.5) * ZELLE; q.z = (j + 0.5) * ZELLE; return; } } };
     tropfen.forEach(wuerfle);
-    k.schild('Bild der Optik', [-4.5, 0.66, -4.12], { dx: 0, dy: 13, linie: false }); k.schild('Bild der Kamera', [4.5, 0.66, -4.12], { dx: 0, dy: 13, linie: false });
-    const sm = k.schild('', () => massOrt, { dx: 0, dy: 29 }); k.schild('Photonen', [-CB / 2 + 1.35, 3.2, ZC], { dx: -112, dy: 4, handy: false });
+    k.schild(sag('Bild der Optik', 'Optical image'), [-4.5, 0.66, -4.12], { dx: 0, dy: 13, linie: false }); k.schild(sag('Bild der Kamera', 'Camera image'), [4.5, 0.66, -4.12], { dx: 0, dy: 13, linie: false });
+    const sm = k.schild('', () => massOrt, { dx: 0, dy: 29 }); k.schild(sag('Photonen', 'Photons'), [-CB / 2 + 1.35, 3.2, ZC], { dx: -112, dy: 4, handy: false });
     return {
       neu(q) {
         a = kante(q); nx = Math.ceil(FELD[0] / a - 1e-6); ny = Math.ceil(FELD[1] / a - 1e-6); x0 = (FELD[0] - nx * a) / 2; y0 = (FELD[1] - ny * a) / 2; const z = a / ZELLE;
@@ -118,7 +144,7 @@ export default {
         const hoch = Math.max(...mu); mu = mu.map((m) => m * q.n / hoch); // Ein Pixel mittelt über seine Fläche. N soll im hellsten wirklich ankommen
         voll = q.n + 2 * Math.sqrt(q.n + q.r * q.r); // Kontrast wie bei einer Kamera nachgestellt: N plus zwei Standardabweichungen
         rnd = zufall(7); zahlen = mu.map((m) => poisson(m, rnd)); lies(q); ist = ziel.slice(); uhr = 0; stufe = STUFEN; unruhig = false; const m = Math.floor(nx / 2); muster = (ny - 1) * nx + m; zeichne();
-        massOrt[0] = (x0 + (m + 0.5) * a) * F - CB / 2; massOrt[1] = U0; massOrt[2] = ZC + CT / 2; sm.text = `ein Pixel: ${fest(a, 0)} nm in der Probe`;
+        massOrt[0] = (x0 + (m + 0.5) * a) * F - CB / 2; massOrt[1] = U0; massOrt[2] = ZC + CT / 2; sm.text = `${sag('ein Pixel', 'one pixel')}: ${fest(a, 0)} nm ${sag('in der Probe', 'in the sample')}`;
       },
       bild(zeit, dt, q) {
         // Ablauf: Das ausgelesene Bild steht PAUSE Sekunden, dann läuft eine neue Belichtung in STUFEN gleichen Schritten, am Ende wird ausgelesen
