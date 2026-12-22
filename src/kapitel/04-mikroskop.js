@@ -15,41 +15,41 @@ const halbbreite = (x, l = ALGE.l, b = ALGE.b) => b / 2 * Math.max(0, 1 - (2 * x
 
 export default {
   id: 'mikroskop', titel: 'Das Mikroskop',
-  text: 'Die Probe liegt genau in der Brennebene des Objektivs. Von jedem ihrer Punkte kommt deshalb ein *paralleles* Bündel heraus. Erst die Tubuslinse sammelt jedes Bündel wieder in einem Punkt: Es entsteht das Zwischenbild, und das Okular zeigt es wie eine Lupe. Im Raum dazwischen haben Filter und Spiegel Platz, denn seine Länge ändert am Bild nichts.',
+  text: 'Die Probe liegt genau in der Brennebene des Objektivs. Von jedem ihrer Punkte kommt deshalb ein *paralleles* Bündel heraus. Erst die Tubuslinse sammelt jedes Bündel in einem Punkt: Es entsteht das Zwischenbild, und das Okular zeigt es wie eine Lupe. Zwischen Objektiv und Tubuslinse ist Platz für Filter und Spiegel, denn die Länge dieser Strecke ändert am Bild nichts.',
   formel: '*M* = *f*_Tubus_ / *f*_Obj_ · *M*_Ok_',
   formelText: '*f*_Tubus_ Brennweite der Tubuslinse, hier 200 mm; *f*_Obj_ Brennweite des Objektivs; *M*_Ok_ Vergrößerung des Okulars',
   begriffe: [
     ['Unendlichraum', 'Strecke zwischen Objektiv und Tubuslinse. Hier ist jedes Bündel in sich parallel.'],
-    ['Sehfeldzahl', 'Durchmesser der Blende im Zwischenbild, hier 22 mm. Geteilt durch 40 bleiben 0,55 mm Probe.'],
-    ['leere Vergrößerung', 'Mehr als etwa 1000 · *NA*. Alles wird größer, nichts wird neu sichtbar.'],
+    ['Sehfeldzahl', 'Durchmesser der Blende im Zwischenbild, hier 22\u00a0mm. Geteilt durch 40 bleiben 0,55\u00a0mm Probe.'],
+    ['förderliche Vergrößerung', '500 bis 1000 · *NA*. Darunter gehen Details verloren, darüber ist sie leer: nur größer.'],
   ],
-  grenze: 'Längs im Maßstab 1 : 3, quer viermal so stark gestreckt, sonst sähe man die Winkel kaum. Zu lang darf der Unendlichraum nicht sein: Schräge Bündel gehen am Rand verloren. Echte Okulare mit 20× haben eine kleinere Sehfeldzahl als 22.',
+  grenze: 'Längs im Maßstab 1 : 3, quer viermal so stark gestreckt, sonst sähe man die Winkel kaum. Das Auge ist nicht im Maßstab. In einem zu langen Unendlichraum gehen schräge Bündel am Rand verloren. Echte Okulare mit 20× haben eine kleinere Sehfeldzahl als 22.',
   frage: {
     text: 'Dein Objektiv 40×/0,65 zeigt zwei Punkte als einen Fleck. Du wechselst von Okular 10× auf 20×. Was siehst du?',
     antworten: [{ t: 'Einen doppelt so großen Fleck', richtig: true }, { t: 'Zwei getrennte Punkte' }, { t: 'Zwei Punkte, aber nur bei hellerem Licht' }],
     warum: '**Nur einen größeren Fleck.** Was das Objektiv nicht trennt, fehlt schon im Zwischenbild, und das Okular kann nur vergrößern, was dort liegt. Die Grenze setzen *NA* und Wellenlänge. Mit 40 · 20 = 800 liegst du hier über 1000 · 0,65 = 650. Das ist leere Vergrößerung.',
   },
-  abb: 'Strahlengang im Schnitt: orange die Mitte des Sehfelds, blau der Rand. Dahinter der Blick ins Okular und ein Stück Netzhaut, je Punkt eine Bogenminute.',
+  abb: 'Im Schnitt: orange die Feldmitte, blau ein Punkt nahe dem Rand. Dahinter der Blick ins Okular und ein Stück Netzhaut, je Punkt eine Bogenminute.',
   regler: [
     { id: 'objektiv', name: 'Objektiv', art: 'wahl', wahl: [['x4', '4×'], ['x10', '10×'], ['x40', '40×'], ['x100', '100×']], wert: 'x40' },
     { id: 'okular', name: 'Okular', min: 5, max: 20, schritt: 0.5, wert: 10, stellen: 1, format: (v) => `${zahl(v)}×` },
     { id: 'raum', name: 'Unendlichraum', min: 40, max: 160, schritt: 1, wert: 120, einheit: 'mm' },
   ],
   werte: (p) => [
-    { name: 'Gesamtvergrößerung', wert: `${zahl(gesamt(p))}×` },
+    { name: 'Vergrößerung', wert: `${zahl(gesamt(p))}×` },
     { name: 'Sehfeld', wert: fest(sehfeld(SFZ, OBJ[p.objektiv].M) * 1000, 0), einheit: 'µm' },
-    { name: 'Vergrößerung ist', wert: urteil(p) },
+    { name: 'Urteil', wert: urteil(p) },
   ],
   rechnung: (p) => { const o = OBJ[p.objektiv]; return [
     `*M* = 200 mm / ${zahl(objektivBrennweite(F_TUBUS, o.M))} mm · ${zahl(p.okular)} = ${o.M} · ${zahl(p.okular)} = ${zahl(gesamt(p), 4)}`,
     `förderlich: 500 · ${zahl(o.NA)} bis 1000 · ${zahl(o.NA)} = ${zahl(500 * o.NA)} bis ${zahl(1000 * o.NA, 4)}`,
   ]; },
-  aufgabe: { text: 'Finde die stärkste Vergrößerung, die gerade noch nicht leer ist.', geschafft: (p) => gesamt(p) >= 1200 && gesamt(p) <= 1250, lob: 'Mehr als etwa 1250× lohnt mit *NA* 1,25 nicht. Höher kommst du nur mit größerer *NA*, und die endet in Öl bei knapp 1,5.' },
+  aufgabe: { text: 'Finde die stärkste Vergrößerung, die gerade noch nicht leer ist.', geschafft: (p) => Math.abs(gesamt(p) - 1250) < 1, lob: 'Mehr als 1000 · 1,25 = 1250× lohnt mit dieser *NA* nicht. Höher kommst du nur mit größerer *NA*, und die endet in normalem Öl bei 1,5.' },
   demo: [
-    { text: 'Hinter dem Objektiv ist jedes Bündel parallel. Das blaue vom Rand des Sehfelds läuft schräg, das orange geradeaus.', dauer: 6, p: { objektiv: 'x10', okular: 10, raum: 70 } },
+    { text: 'Hinter dem Objektiv ist jedes Bündel parallel. Das blaue von nahe dem Rand läuft schräg, das orange geradeaus.', dauer: 6, p: { objektiv: 'x10', okular: 10, raum: 70 } },
     { text: 'Zieht man den Tubus aus, bleibt das Bild gleich. Nur das schräge Bündel trifft die Tubuslinse weiter außen.', dauer: 6, p: { raum: 160 }, kamera: { drehung: -26, hoehe: 26 } },
     { text: 'Vierfach stärkeres Objektiv, gleich großes Zwischenbild: Es zeigt von der Probe nur noch ein Viertel des Durchmessers.', dauer: 6, p: { objektiv: 'x40', raum: 120 }, kamera: { drehung: -8, hoehe: 40 } },
-    { text: 'Ein stärkeres Okular macht aus denselben Poren nur größere, flaue Flecken. Diese Vergrößerung ist leer.', dauer: 7, p: { okular: 20 }, kamera: { drehung: 0, hoehe: 40, breite: 15, mitte: 1.2 } },
+    { text: 'Ein stärkeres Okular macht aus denselben Poren nur größere, flaue Flecken. Diese Vergrößerung ist leer.', dauer: 7, p: { okular: 20 }, kamera: { drehung: 0, hoehe: 44 } },
   ],
   kamera: { hoehe: 40, drehung: -10, oben: 9 },
   quellen: [
@@ -95,12 +95,12 @@ export default {
     const huelle = rohr(1.98, 1.87, FT + 0.35); huelle.position.x = -0.3; tubus.add(huelle);
     const tl = t.linse(3.5, 7, 7, { px: 1.8 }); tubus.add(tl, t.ring(1.78, 0.07, { achse: 'x' }));
     const blende = t.drehkoerper([[BLENDE, -0.05], [1.88, -0.05], [1.88, 0.05], [BLENDE, 0.05], [BLENDE, -0.05]], { achse: 'x' }); blende.position.x = FT; tubus.add(blende);
-    const okular = t.gruppe(), okLinse = t.linse(3.1, 6, 6, { px: 1.6, randdicke: 0.1 }), okRohr = rohr(1.72, 1.6, 1); okular.add(okLinse, t.ring(1.62, 0.07, { achse: 'x' })); tubus.add(okular, okRohr); okRohr.position.x = FT + 0.05;
+    const okular = t.gruppe(), okLinse = t.linse(3.1, 9, 9, { px: 1.6, randdicke: 0.06 }), okRohr = rohr(1.72, 1.6, 1); okular.add(okLinse, t.ring(1.62, 0.07, { achse: 'x' })); tubus.add(okular, okRohr); okRohr.position.x = FT + 0.05;
     const fuss = b.fuss(Y - 2.06); fuss.position.set(FT * 0.5, -Y, 0); tubus.add(fuss);
-    const AUGE = 0.98, auge = b.auge({ achse: 'x', r: AUGE }); g.add(auge);
+    const KLEIN = 0.62, AUGE = 0.98 * KLEIN, auge = b.auge({ achse: 'x', r: 0.98 }); auge.scale.setScalar(KLEIN); g.add(auge); // klein genug, dass es auch bei 20× hinter das Okular passt
 
     /* Licht: je Bildpunkt ein durchgehender Körper und drei Strahlen */
-    const N = 9, leer = Array.from({ length: N }, (_, i) => [i, 0]), linie = U.map(() => Array.from({ length: N }, (_, i) => [i, 0, 0]));
+    const N = 8, leer = Array.from({ length: N }, (_, i) => [i, 0]), linie = U.map(() => Array.from({ length: N }, (_, i) => [i, 0, 0]));
     const punkte = [{ h: 0, nm: ORANGE }, { h: 0.8, nm: BLAU }].map((q) => {
       const vol = l.buendel(leer, { nm: q.nm, alpha: 0.42 }), st = l.strahlen(linie, { nm: q.nm, px: 2.3, fluss: 4, abstand: 1.7 }), a = l.glut(0.7, { nm: q.nm }), z = l.glut(0.75, { nm: q.nm }), n = l.glut(0.55, { nm: q.nm });
       g.add(vol, st, a, z, n); return { ...q, vol, st, a, z, n };
@@ -153,12 +153,12 @@ export default {
       zeile(c, `Blick ins Okular, ${fest(grad(winkel(p.okular)), 0)}° breit`, 0.3 * u, 0.6 * u, 0.43 * u);
       zeile(c, 'Bild auf der Netzhaut', nx, 0.6 * u, 0.43 * u, { ausrichtung: 'mitte' });
     }, { dichte: 76 }));
-    tafel.position.set(-0.4, 3.9, -3.55); tafel.rotation.x = -0.62;
-    for (const x of [-4.3, 3.5]) { const s = k.zeige(t.zylinder(0.12, 0.12, 2.5)); s.position.set(x, 1.25, -3); }
+    tafel.position.set(-0.4, 4.45, -3.55); tafel.rotation.x = -0.62;
+    for (const x of [-4.3, 3.5]) { const s = k.zeige(t.zylinder(0.12, 0.12, 3)); s.position.set(x, 1.5, -3); }
 
     const ort = { xT: 0, xO: 0, xA: 0 };
-    k.schild('Probe', [XP, Y + 1.2, Z0], { dx: -6, dy: -74 });
-    const so = k.schild('Objektiv', [XP + 1.6, Y + 1.0, Z0 - 0.6], { dx: -9, dy: -62 });
+    k.schild('Probe', [XP - 0.08, Y + 1.8, Z0 - 1.4], { dx: -4, dy: -26 });
+    const so = k.schild('Objektiv', [XP + 1.6, Y + 1.15, Z0 - 0.3], { dx: 4, dy: -42 });
     k.schild('Unendlichraum', () => [(XP + SCHULTER + ort.xT) / 2, Y - 1.4, Z0 + 0.6], { dx: 0, dy: 48 });
     k.schild('Tubuslinse', () => [ort.xT, Y - 1.5, Z0 + 0.6], { dx: 30, dy: 48, handy: false });
     k.schild('Zwischenbild', () => [ort.xT + FT, Y - 1.3, Z0], { dx: -30, dy: 44 });
@@ -170,7 +170,7 @@ export default {
         const o = OBJ[p.objektiv], f = objektivBrennweite(F_TUBUS, o.M) * SX, xH = XP + f, xB = XP + Math.max(2 * f, SCHULTER), xH2 = xB - f, fO = 250 / p.okular * SX;
         const xT = ort.xT = XP + SCHULTER + p.raum * SX, xZ = xT + FT, xO = ort.xO = xZ + fO;
         for (const [n, q] of Object.entries(objektive)) q.visible = n === p.objektiv;
-        so.text = `Objektiv ${o.M}×/${zahl(o.NA)}`;
+        so.text = k.handy ? 'Objektiv' : `Objektiv ${o.M}×/${zahl(o.NA)}`;
         auszug.scale.y = Math.max(0.1, xT - 0.05 - auszug.position.x); tubus.position.x = xT; okular.position.x = FT + fO; okLinse.children[0].scale.y = Math.sqrt(p.okular / 10); okRohr.scale.y = fO + 0.16;
         // Austrittspupille: Bild der hinteren Brennebene durch Tubuslinse und Okular. Dort sitzt die Iris des Auges
         const D = xT - xB, xE = xO + fO + (fO / FT) ** 2 * (FT - D), xA = ort.xA = xE - 0.42 * AUGE; auge.position.x = xA;
@@ -181,7 +181,7 @@ export default {
             return { p: [[XP, h], [xH, yH], [xH2, yH], [xT, yT], [xZ, yZ], [xO, yO], [xE, yO + m3 * (xE - xO)]], m3 };
           };
           // Netzhaut: der Hauptstrahl durch die Mitte der Iris trifft die Kugelwand, die Augenlinse lenkt alle dorthin
-          const mitte = spur(0), xc = xA + AUGE + 0.12, dx = xE - xc, a = 1 + mitte.m3 ** 2, s = (-dx + Math.sqrt(dx * dx - a * (dx * dx - AUGE * AUGE))) / a, ziel = [xE + s, mitte.m3 * s];
+          const mitte = spur(0), xc = xA + AUGE + 0.12 * KLEIN, dx = xE - xc, a = 1 + mitte.m3 ** 2, s = (-dx + Math.sqrt(dx * dx - a * (dx * dx - AUGE * AUGE))) / a, ziel = [xE + s, mitte.m3 * s];
           const sp = U.map((u) => [...spur(u).p, ziel]);
           q.st.setze(sp.map((w) => w.map(([x, y]) => [x, y, 0])));
           lege(q.vol, sp[1].map(([x, y], i) => [x, y, Math.max(0.012, Math.abs(sp[0][i][1] - y))]));

@@ -29,19 +29,19 @@ export default {
   id: 'koehler', titel: 'Köhlersche Beleuchtung',
   text: 'Die Lampe soll die Probe gleichmäßig beleuchten, ohne dass ihre Wendel im Bild erscheint. August Köhlers Trick von 1893: Die Wendel wird nicht in die Probe abgebildet, sondern in die Aperturblende des Kondensors. So bekommt jede Blende genau eine Aufgabe. Die Leuchtfeldblende bestimmt, *wo* Licht ankommt. Die Aperturblende bestimmt, aus welchen *Winkeln*.',
   formel: '*d* = *λ* / (*NA*_Obj_ + *NA*_Kond_)',
-  formelText: '*d* feinster Gitterabstand, der noch erscheint; *λ* Wellenlänge, hier 550 nm. Gilt, solange *NA*_Kond_ nicht größer ist als *NA*_Obj_',
+  formelText: '*d* kleinste Gitterperiode, die noch erscheint (zwei Punkte: Kapitel 6), *λ* hier 550 nm. Gilt, solange *NA*_Kond_ höchstens *NA*_Obj_ ist',
   begriffe: [
     ['konjugierte Ebenen', 'Sie werden scharf aufeinander abgebildet. Hier gibt es zwei Sätze davon.'],
     ['Leuchtfeldblende', 'Ihr Bild liegt in der Probe. Sie begrenzt den Lichtfleck und damit das Streulicht.'],
     ['Aperturblende', 'Sie sitzt in der vorderen Brennebene des Kondensors und stellt *NA*_Kond_ ein.'],
   ],
-  grenze: 'Dünne Linsen, eine Wellenlänge, schwacher Kontrast. Von der Probe siehst du nur 24 µm, und die Helligkeit ist gleich gehalten. „70 bis 80 %“ ist eine Erfahrungsregel und meint den Durchmesser der Pupille, nicht ihre Fläche. Der beste Wert hängt vom Präparat ab.',
+  grenze: 'Die Bank ist nicht im Maßstab, und das Feld ist auf 24 µm verkleinert, damit du die Rippen siehst. Echt sind es bei 40× rund 550 µm. „70 bis 80 %“ ist eine Faustregel für den Durchmesser in der Brennebene. Kontrast 100 % heißt: so viel, wie die Probe hat.',
   frage: {
     text: 'Das Bild ist dir zu hell. Du schließt die Aperturblende am Kondensor, bis es angenehm ist. Was passiert noch?',
     antworten: [{ t: 'Das beleuchtete Feld wird kleiner' }, { t: 'Feine Details verschwinden', richtig: true }, { t: 'Nichts, dafür ist die Blende da' }],
     warum: '**Feine Details verschwinden.** Die Aperturblende nimmt schräge Strahlen weg, *NA*_Kond_ sinkt und *d* wächst. Tückisch: Der Kontrast steigt, und um jede Kante liegen Beugungssäume. Das Bild wirkt knackig, zeigt aber weniger. Die Helligkeit stellst du an der Lampe ein oder mit einem Graufilter.',
   },
-  abb: 'Warme Farben bilden die Lampe ab, kalte das Feld. Wo die einen sich treffen, sind die anderen breit. Dahinter das Bild und die hintere Brennebene.',
+  abb: 'Warme Strahlen bilden die Lampe ab, kalte das Feld. Wo die einen sich treffen, sind die anderen breit. Dahinter das Bild und die hintere Brennebene.',
   regler: [
     { id: 'feld', name: 'Leuchtfeld / Sehfeld', min: 20, max: 150, schritt: 1, wert: 66, einheit: '%' },
     { id: 'apertur', name: 'Aperturblende *NA*', min: 0.05, max: 0.9, schritt: 0.01, wert: 0.3, stellen: 2 },
@@ -56,7 +56,7 @@ export default {
     `*NA*_Kond_ / *NA*_Obj_ = ${fest(p.apertur, 2)} / 0,65 = ${fest(sigma(p) * 100, 0)} %`,
     `*d* = 550 nm / (0,65 + ${fest(Math.min(p.apertur, NA_O), 2)}) = ${fest(abbeKondensor(NM, NA_O, p.apertur), 0)} nm`,
   ],
-  aufgabe: { text: 'Öffne die Aperturblende auf 70 bis 80 % der Objektivapertur und das Leuchtfeld knapp über das Sehfeld.', geschafft: (p) => sigma(p) >= 0.695 && sigma(p) <= 0.805 && p.feld >= 102 && p.feld <= 120, lob: 'So steht ein Mikroskop nach Köhler. Nach jedem Objektivwechsel stellst du beide Blenden neu ein, denn *NA*_Obj_ und Sehfeld ändern sich.' },
+  aufgabe: { text: 'Öffne die Aperturblende auf 70 bis 80 % (gestrichelte Kreise) und das Leuchtfeld knapp über das Sehfeld.', geschafft: (p) => sigma(p) >= 0.695 && sigma(p) <= 0.805 && p.feld >= 102 && p.feld <= 120, lob: 'So ist ein Mikroskop nach Köhler eingestellt. Nach jedem Objektivwechsel stellst du beide Blenden neu ein, denn *NA*_Obj_ und Sehfeld ändern sich.' },
   demo: [
     { text: 'Warm: Jeder Punkt der Wendel wird in die Aperturblende abgebildet und noch einmal hinter dem Objektiv.', dauer: 6, p: { ansicht: 'lampe', feld: 100, apertur: 0.5 } },
     { text: 'Kalt: Die Leuchtfeldblende erscheint scharf in der Probe und auf der Kamera. Die Wendel ist dort völlig verwischt.', dauer: 6, p: { ansicht: 'feld' }, kamera: { drehung: -24, hoehe: 32 } },
@@ -64,7 +64,7 @@ export default {
     { text: 'Aperturblende zu: Das Feld bleibt, aber die feinen Rippen in der Mitte verschwinden. Am Rand erscheinen Säume.', dauer: 7, p: { feld: 110, apertur: 0.08 }, kamera: { drehung: -6, hoehe: 42 } },
     { text: 'Richtig eingestellt: Kondensor bei drei Vierteln der Objektivapertur, Leuchtfeld knapp größer als das Sehfeld.', dauer: 6, p: { apertur: 0.49 } },
   ],
-  kamera: { hoehe: 40, drehung: -10, oben: 9 },
+  kamera: { hoehe: 40, drehung: -10, oben: 9.7 },
   quellen: [
     { titel: 'Evident: Köhler Illumination', url: 'https://evidentscientific.com/en/microscope-resource/knowledge-hub/anatomy/kohler' },
     { titel: 'Nikon MicroscopyU: Conjugate Planes in Optical Microscopy', url: 'https://www.microscopyu.com/microscopy-basics/conjugate-planes-in-optical-microscopy' },
@@ -149,24 +149,27 @@ export default {
       c.strokeStyle = stil.tusche; c.lineWidth = 0.035 * u; for (const x of [x1, x2]) { scheibe(x, r + 0.05 * u); c.stroke(); }
       c.fillStyle = stil.tusche;
       zeile(c, 'Blick auf die Probe', x1, 0.58 * u, 0.42 * u, { ausrichtung: 'mitte' });
-      zeile(c, `hintere Brennebene: **${fest(Math.min(1, s) * 100, 0)} %**`, 9.2 * u, 0.58 * u, 0.42 * u, { ausrichtung: 'rechts' });
+      zeile(c, `hintere Brennebene: **${s > 1 ? 'voll' : `${fest(s * 100, 0)} %`}**`, 9.2 * u, 0.58 * u, 0.42 * u, { ausrichtung: 'rechts' });
     }, { dichte: DICHTE }));
-    tafel.position.set(-1.6, 3.95, -3.6); tafel.rotation.x = -0.62;
-    for (const x of [-5.4, 2.2]) { const s = k.zeige(t.zylinder(0.12, 0.12, 2.5)); s.position.set(x, 1.25, -3); }
+    tafel.position.set(-1.6, 4.55, -3.6); tafel.rotation.x = -0.62;
+    for (const x of [-5.4, 2.2]) { const s = k.zeige(t.zylinder(0.12, 0.12, 3.1)); s.position.set(x, 1.55, -3); }
 
-    k.schild('Lampenwendel', [WENDEL, Y + 0.7, Z0], { dx: 6, dy: -58 });
+    k.schild(k.handy ? 'Lampe' : 'Lampenwendel', [WENDEL, Y + 0.7, Z0], { dx: 6, dy: -58 });
     k.schild('Leuchtfeldblende', [FELD, Y - 1.6, Z0 + 0.4], { dx: -14, dy: 52 });
     k.schild('Aperturblende', [APER, Y - 1.75, Z0 + 0.4], { dx: 0, dy: 50 });
     k.schild('Kondensor', [KOND + 0.2, Y - 2.3, Z0 + 0.4], { dx: 44, dy: 34, handy: false });
     k.schild('Probe', [PROBE, Y + 1.4, Z0 - 1.6], { dx: 62, dy: -42, handy: false });
     k.schild('hintere Brennebene', [PUPILLE, Y + 1.5, Z0], { dx: 34, dy: -56 });
-    k.griff('feld', () => [FELD, Y + rFeld(p) * 0.7, Z0 + rFeld(p) * 0.7], { richtung: [0, 1, 0], proEinheit: 100 * M_FELD / SEHFELD });
-    k.griff('apertur', () => [APER, Y + rAper(p) * 0.7, Z0 + rAper(p) * 0.7], { richtung: [0, 1, 0], proEinheit: 1 / F_C });
+    // Beide Blenden haben oben einen Hebel, damit die Griffe nicht auf den Öffnungen liegen. HUB: Weg des Griffs von ganz zu bis ganz offen
+    const HUB = 1.4, hebel = [['feld', FELD, 20, 130], ['apertur', APER, 0.05, 0.85]].map(([id, x, min, breit]) => {
+      const st = dazu(t.zylinder(0.07, 0.07, 1), x), hoch = () => 1.95 + (p[id] - min) / breit * HUB;
+      k.griff(id, () => [x, Y + hoch(), Z0], { richtung: [0, 1, 0], proEinheit: breit / HUB }); return () => { const h = hoch() - 1.45; st.scale.y = h; st.position.y = 1.45 + h / 2; };
+    });
 
     return {
       neu(p, id) {
         const rF = rFeld(p), rA = rAper(p), zu = R_PUPILLE / (F_O / F_C); // zu: größte Höhe in der Aperturblende, die noch durch die Pupille passt
-        iF.setze(rF); iA.setze(rA);
+        iF.setze(rF); iA.setze(rA); for (const h of hebel) h();
         for (const q of buendel) {
           const an = p.ansicht === q.art || (p.ansicht === 'beide' && !q.rand); q.vol.visible = q.st.visible = an; if (!an) continue;
           const lampe = q.art === 'lampe', f = (e) => (lampe ? strahl(e * rF, q.rand * rA) : strahl(q.rand * rF, e * rA));

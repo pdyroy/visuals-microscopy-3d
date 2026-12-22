@@ -7,11 +7,11 @@ const durch = (p) => (1 - aus(p).R) * 100, prozent = (d) => fest(d, d > 99.9 ? 2
 
 export default {
   id: 'brechung', titel: 'Brechung am Deckglas',
-  text: 'Trifft Licht schräg auf die Grenze zweier Stoffe, knickt es ab, weil es dort verschieden schnell läuft. Von Glas in Luft knickt es vom Lot weg, und ein Teil wird zurückgeworfen. Jenseits von 41° kommt gar nichts mehr heraus: Das Licht bleibt im Glas gefangen und fehlt dem Objektiv. Öl bricht fast wie Glas und lässt auch diese Strahlen hinaus.',
+  text: 'Trifft Licht schräg auf die Grenze zweier Stoffe, knickt es ab, weil es dort verschieden schnell läuft. Von Glas in Luft knickt es vom Lot weg, und ein Teil wird zurückgeworfen. Jenseits von 41° kommt gar nichts mehr heraus: Das Licht wird ganz zurückgeworfen und fehlt dem Objektiv. Öl bricht fast wie Glas und lässt auch diese Strahlen hinaus.',
   formel: '*n*_1_ · sin *θ*_1_ = *n*_2_ · sin *θ*_2_',
   formelText: '*n*_1_ Brechzahl des Glases, *n*_2_ Brechzahl des Stoffs darüber, *θ* Winkel zwischen Strahl und Lot',
   begriffe: [
-    ['Brechzahl', 'So viel langsamer läuft Licht im Stoff als im Vakuum: *n* = *c* / *v*.'],
+    ['Brechzahl', 'So viel langsamer läuft Licht im Stoff als im Vakuum: *n*\u00a0=\u00a0*c*\u00a0/\u00a0*v*.'],
     ['Lot', 'Senkrechte auf der Grenzfläche. Von ihr aus misst man alle Winkel, nicht von der Fläche.'],
     ['Grenzwinkel', 'sin *θ*_G_ = *n*_2_ / *n*_1_. Trifft Licht flacher auf, wird es total reflektiert.'],
   ],
@@ -23,7 +23,7 @@ export default {
   },
   abb: 'Deckglas, 200-fach vergrößert, mit einem Farbstoff darin. Schwache Strahlen sind kräftiger gezeichnet, als sie sind. Zieh das Lot zur Seite.',
   regler: [
-    { id: 'winkel', name: 'Einfallswinkel *θ*_1_', min: 0, max: 75, schritt: 0.5, wert: 30, einheit: '°', stellen: 1 },
+    { id: 'winkel', name: 'Einfallswinkel *θ*_1_', min: 0, max: 70, schritt: 0.5, wert: 30, einheit: '°', stellen: 1 },
     { id: 'medium', name: 'Über dem Glas', art: 'wahl', wahl: [['luft', 'Luft'], ['wasser', 'Wasser'], ['oel', 'Öl']], wert: 'luft' },
   ],
   werte: (p) => { const a = aus(p); return [
@@ -51,12 +51,13 @@ export default {
   szene(k, p) {
     // Alles liegt auf einer schrägen Tafel, damit die Winkel aus jeder Ansicht fast unverzerrt sind.
     // Koordinaten auf der Tafel: x nach rechts, y die Tafel hinauf, Grenzfläche bei y = 0
-    const { t, l } = k, A = 0.72, Y0 = 3.05, Z0 = 0.78, X0 = -4.2, H = 3, UNTEN = -3.45, OBEN = 3.7, LINSE = 0.75, RAND = 9.2, TIEF = 1.9, nm = 589;
+    // X0 und OBEN sind so gewählt, dass auch der flachste Strahl (70° in Öl) die Frontlinse noch in der Zeichnung trifft
+    const { t, l } = k, A = 0.72, Y0 = 3.05, Z0 = 0.35, X0 = -6, H = 3, UNTEN = -3.45, OBEN = 2.5, LINSE = 0.75, RAND = 9.2, TIEF = 1.9, nm = 589;
     const tafel = k.zeige(t.gruppe()); tafel.position.set(0, Y0, Z0); tafel.rotation.x = -A;
     const welt = (x, y, z = 0) => [x, Y0 + y * Math.cos(A) + z * Math.sin(A), Z0 - y * Math.sin(A) + z * Math.cos(A)];
     const setz = (o, x, y, z = 0) => { o.position.set(x, y, z); tafel.add(o); return o; }, block = (von, bis, o) => setz(t.quader(2 * RAND, bis - von, TIEF, { glas: true, px: 2, ...o }), 0, (von + bis) / 2);
     setz(t.quader(19.3, OBEN + LINSE - UNTEN + 0.7, 0.16, { schraffur: 0 }), 0, (OBEN + LINSE + UNTEN) / 2 + 0.1, -TIEF / 2 - 0.12); setz(t.quader(19.3, 0.24, TIEF + 0.5), 0, UNTEN - 0.16, 0.05);
-    for (const x of [-7, 7]) { const s = k.zeige(t.quader(0.36, 5.4, 0.36)); s.position.set(x, 2.5, -3.75); s.rotation.x = 0.41; }
+    for (const x of [-7, 7]) { const s = k.zeige(t.quader(0.36, 4.6, 0.36)); s.position.set(x, 2.14, -4.34); s.rotation.x = 0.41; }
     const glas = block(UNTEN, 0), wasser = block(0, OBEN, { px: 1.5, alpha: 0.17 }), eins = block(UNTEN, OBEN), naht = t.strich([[-RAND, 0, TIEF / 2 + 0.01], [RAND, 0, TIEF / 2 + 0.01]], { px: 1.2, strich: 0.4, alpha: 0.7 }); tafel.add(naht);
     // Frontlinse des Objektivs: in diesem Maßstab ein flaches Stück, das über den Rand hinausreicht
     block(OBEN + 0.02, OBEN + LINSE, { px: 2.4, alpha: 0.5 }); setz(t.kugel(0.13, { ton: 0.7, px: 1.2 }), X0, -H);
@@ -76,7 +77,7 @@ export default {
     const dick = { nm, px: k.handy ? 4 : 6 }, hin = l.strahl(leer, dick), raus = l.strahl(leer, dick), rein = l.strahl(leer, dick), quelle = l.glut(1.7, { nm }), treff = l.glut(1, { nm }); tafel.add(hin, raus, rein, quelle, treff); quelle.position.set(X0, -H, 0.02);
     // Lot und Winkelmesser wandern mit dem Auftreffpunkt
     const mess = t.gruppe(); tafel.add(mess); const bogen = (r) => { const s = t.strich(Array.from({ length: 13 }, () => [0, 0, 0]), { px: 1.7 }); s.r = r; mess.add(s); return s; };
-    mess.add(t.strich([[0, UNTEN, 0], [0, 3.1, 0]], { px: 1.5, strich: 0.36 }), t.strich(Array.from({ length: 56 }, (_, i) => [Math.sin(i / 28 * Math.PI) * 2.5, Math.cos(i / 28 * Math.PI) * 2.5, 0]), { px: 1, alpha: 0.4, geschlossen: true }), t.striche(Array.from({ length: 35 }, (_, i) => { const a = rad(i * 10 + 10), r = (i + 1) % 3 ? 2.34 : 2.2; return [[Math.sin(a) * r, Math.cos(a) * r, 0], [Math.sin(a) * 2.5, Math.cos(a) * 2.5, 0]]; }), { px: 1, alpha: 0.6 }));
+    mess.add(t.strich([[0, UNTEN - 0.65, 1.3], [0, UNTEN, 0], [0, OBEN, 0]], { px: 1.5, strich: 0.36 }), t.strich(Array.from({ length: 56 }, (_, i) => [Math.sin(i / 28 * Math.PI) * 2.5, Math.cos(i / 28 * Math.PI) * 2.5, 0]), { px: 1, alpha: 0.4, geschlossen: true }), t.striche(Array.from({ length: 35 }, (_, i) => { const a = rad(i * 10 + 10), r = (i + 1) % 3 ? 2.34 : 2.2; return [[Math.sin(a) * r, Math.cos(a) * r, 0], [Math.sin(a) * 2.5, Math.cos(a) * 2.5, 0]]; }), { px: 1, alpha: 0.6 }));
     const b1 = bogen(1.5), b2 = bogen(1.5), kreisbogen = (s, von, bis) => s.setze(Array.from({ length: 13 }, (_, i) => { const a = von + (bis - von) * i / 12; return [Math.sin(a) * s.r, Math.cos(a) * s.r, 0]; }));
     const M = 230, ph = l.photonen(M, { nm, px: 8 }); tafel.add(ph);
     const teil = Array.from({ length: M }, (_, i) => neuesPhoton({ hell: i % 5 === 0 }));
@@ -86,7 +87,7 @@ export default {
     k.schild('Farbstoff', welt(X0, -H, 0), { dx: -72, dy: 6, handy: false }); k.schild('Frontlinse des Objektivs', welt(5.6, OBEN + LINSE / 2, 0.9), { dy: 0, linie: false, handy: false });
     const s1 = k.schild('*θ*_1_', () => welt(xh - Math.sin(a1 / 2) * 1.95, -Math.cos(a1 / 2) * 1.95), { dy: 0, linie: false });
     const s2 = k.schild('*θ*_2_', () => { const a = a2 === null ? Math.PI - a1 / 2 : a2 / 2; return welt(xh + Math.sin(a) * 1.95, Math.cos(a) * 1.95); }, { dy: 0, linie: false });
-    k.griff('winkel', () => welt(xh, UNTEN - 0.1, 1.1), { richtung: [1, 0, 0], proEinheit: 9 });
+    k.griff('winkel', () => welt(xh, UNTEN - 0.65, 1.3), { richtung: [1, 0, 0], proEinheit: 9 });
 
     function neuesPhoton(q) { q.a = q.hell ? null : rad(156 * k.zufall() - 78); q.u = k.zufall(); q.t = k.zufall() * 4; return q; }
     return {
@@ -100,7 +101,7 @@ export default {
           const linien = (b, hoch) => [1, -1].map((v, j) => (da[j] && (a || !j) ? bahn(q[j], v * a, v * b, hoch, 0) : leer));
           w.rein.setze(linien(a, false)); w.rein.alpha = Math.sqrt(R) * 0.42; w.raus.alpha = b === null ? 0 : Math.sqrt(1 - R) * 0.42; if (b !== null) w.raus.setze(linien(b, true));
         });
-        mess.position.x = xh; kreisbogen(b1, Math.PI, Math.PI + a1); if (a2 === null) kreisbogen(b2, Math.PI - a1, Math.PI); else kreisbogen(b2, 0, a2); s2.text = a2 === null ? '*θ*_1_' : '*θ*_2_'; s1.sichtbar = s2.sichtbar = p.winkel > 4;
+        mess.position.x = xh; kreisbogen(b1, Math.PI, Math.PI + a1); if (a2 === null) kreisbogen(b2, Math.PI - a1, Math.PI); else kreisbogen(b2, 0, a2); s2.text = a2 === null ? '*θ*_1_' : '*θ*_2_'; s1.sichtbar = s2.sichtbar = p.winkel > (k.handy ? 15 : 4);
       },
       bild(t, dt, p) {
         // Jedes Photon läuft mit c/n und entscheidet sich an der Grenze zufällig: zurück mit Wahrscheinlichkeit R
