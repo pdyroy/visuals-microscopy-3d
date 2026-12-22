@@ -31,8 +31,8 @@ Idee und Format (3D-Buch mit Klappe, Vorhersagefrage und Vorführung) stammen vo
 [**Every Joule**](https://iamtechartist.com/every-joule/) von **Techartist**. Danke dafür.
 
 Code, Texte und Zeichnungen hier sind neu geschrieben, nichts davon ist aus Every Joule übernommen. Es besteht keine
-Verbindung zum Autor, und er hat dieses Projekt nicht geprüft oder empfohlen. Every Joule selbst ist © 2026 Techartist.
-Die MIT-Lizenz auf [seiner Lizenzseite](https://iamtechartist.com/license/) gilt für die Downloads unter „Assets“. Every Joule steht
+Verbindung zu Techartist, und das Projekt wurde dort weder geprüft noch empfohlen. Every Joule selbst ist © 2026 Techartist.
+Die MIT-Lizenz auf der [Lizenzseite dort](https://iamtechartist.com/license/) gilt für die Downloads unter „Assets“. Every Joule steht
 dort nicht (Stand 22. Dezember 2026) und trägt auch in seinem Repository keine offene Lizenz. Die Lizenzen unten gelten nur für dieses Projekt und geben keine Rechte an Every Joule.
 
 ## Lizenzen
