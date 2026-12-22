@@ -1,5 +1,6 @@
 // Phasenkontrast nach Zernike: aus einem Phasenschub wird Helligkeit
 import { phasenschub, phasenkontrast, grad, klemm, fest } from '../physik.js';
+import { zeile } from '../satz.js';
 
 const NM = 550, NMED = 1.335, TR = 0.25, TAU = Math.sqrt(TR); // TR: Intensitätstransmission des Phasenrings
 const phi = (p) => phasenschub(p.n - NMED, p.d, NM), mit = (p) => p.ring === 'an';
@@ -14,12 +15,12 @@ export default {
   begriffe: [
     ['Direktes Licht', 'Geht ungestört durch die Probe und im Objektiv nur durch den Ring.'],
     ['Gebeugtes Licht', 'Von der Zelle abgelenkt. Es füllt das Objektiv und verfehlt den Ring fast ganz.'],
-    ['Phasenring', 'Lässt das direkte Licht *λ*/4 voreilen und schwächt es auf 25 %.'],
+    ['Phasenring', 'Lässt das direkte Licht *λ*/4 voreilen. Seine Intensität fällt auf 25 %, *S* wird halb so lang.'],
   ],
-  grenze: 'Die Messwerte gelten für eine kleine Zelle und perfekt getrenntes Licht. Echte Ringe erfassen auch schwach gebeugtes Licht. So entsteht ein heller Halo, der nicht zur Probe gehört, hier vereinfacht nur am Rand gerechnet. Winkel und Längen sind nicht maßstäblich.',
+  grenze: 'Die Messwerte gelten für eine kleine Zelle und perfekt getrenntes Licht. Echte Ringe erfassen auch schwach gebeugtes Licht. Der helle Halo daraus ist nur am Rand gerechnet. Mit Ring ist das Bild viermal so lang belichtet. Winkel und Längen sind verzerrt.',
   frage: {
-    text: 'Im Phasenkontrastbild ist eine Stelle der Zelle heller als ihre Umgebung. Was folgt daraus?',
-    antworten: [{ t: 'Die Zelle ist dort dünner als nebenan' }, { t: 'Das Bild allein verrät es nicht', richtig: true }, { t: 'Die Zelle schluckt dort weniger Licht' }],
+    text: 'Im Phasenkontrastbild ist eine Stelle der Zelle heller als ihre Umgebung. Woran liegt das?',
+    antworten: [{ t: 'Die Zelle ist dort dünner als nebenan' }, { t: 'Das verrät das Bild allein nicht', richtig: true }, { t: 'Die Zelle schluckt dort weniger Licht' }],
     warum: '**Das Bild allein verrät es nicht.** Mit wachsendem Phasenschub wird die Zelle erst dunkler, bei 27° am dunkelsten, danach wieder heller. Ab 53° überstrahlt sie den Untergrund, der Kontrast kehrt sich um. Dazu kommt der Halo, den der Ring erzeugt. Phasenkontrast zeigt Formen, aber keine Karte der Dicke.',
   },
   abb: 'Durchgezogen das direkte Licht *S*, gestrichelt das gebeugte *D*. Die Karte addiert beide als Zeiger: Die Länge von *P* gibt die Helligkeit.',
@@ -30,7 +31,7 @@ export default {
   ],
   werte: (p) => [
     { name: 'Phasenschub *φ*', wert: fest(grad(phi(p)), 0), einheit: '°' },
-    { name: 'Zelle : Untergrund', wert: fest(verhaeltnis(p) * 100, 0), einheit: '%' },
+    { name: 'Zelle : Untergrund', wert: fest(verhaeltnis(p) * 100, verhaeltnis(p) < 0.1 ? 1 : 0), einheit: '%' },
     { name: 'Kontrast', wert: fest(Math.abs(verhaeltnis(p) - 1) / (verhaeltnis(p) + 1) * 100, 0), einheit: '%' },
   ],
   rechnung: (p) => { const w = fest(grad(phi(p)), 1); return [
@@ -41,7 +42,7 @@ export default {
   demo: [
     { text: 'Die Zelle bremst das Licht, schluckt aber keines. *S* und *P* sind gleich lang: Im Bild ist nichts zu sehen.', dauer: 6, p: { ring: 'aus', n: 1.36, d: 1.2 } },
     { text: 'Der Ring dreht *S* um 90° und verkürzt ihn. Jetzt zeigen *S* und *D* gegeneinander, die Zelle wird dunkel.', dauer: 7, p: { ring: 'an', d: 1.6 }, kamera: { hoehe: 34, drehung: -13 } },
-    { text: 'Eine dickere Zelle beugt mehr Licht. *P* wird wieder so lang wie *S*, die Mitte verschwindet.', dauer: 6, p: { d: 3.2 }, kamera: { hoehe: 34, drehung: 4 } },
+    { text: 'Dicker: *P* ist wieder so lang wie *S*. Die Mitte ist so hell wie der Untergrund, nur der dünne Rand bleibt dunkel.', dauer: 6, p: { d: 3.2 }, kamera: { hoehe: 34, drehung: 4 } },
     { text: 'Noch dicker, und der Kontrast kehrt sich um. Hell heißt hier nicht dünn.', dauer: 6, p: { d: 5 } },
   ],
   kamera: { hoehe: 32, drehung: -8, breite: 20.2, oben: 10 },
@@ -92,30 +93,30 @@ export default {
     let an = mit(p) ? 1 : 0, ziel = an;
     /** Zeiger des direkten Lichts: der Ring dreht ihn um bis zu 90° zurück und kürzt ihn auf die Wurzel seiner Transmission */
     const zeigerS = () => { const q = an * an * (3 - 2 * an), a = 1 + q * (TAU - 1), w = -q * Math.PI / 2; return { x: a * Math.cos(w), y: a * Math.sin(w), a }; };
-    const karte = k.zeige(l.karte(9.6, 4.6, (g, W, H, stil) => {
-      const f = phi(p), S = zeigerS(), D = { x: Math.cos(f) - 1, y: Math.sin(f) }, P = { x: S.x + D.x, y: S.y + D.y }, U = 134, x0 = 254, y0 = 152, farb = stil.licht(NM), px = (v) => [x0 + v.x * U, y0 - v.y * U];
+    const karte = k.zeige(l.karte(11.2, 4.6, (g, W, H, stil) => {
+      const f = phi(p), S = zeigerS(), D = { x: Math.cos(f) - 1, y: Math.sin(f) }, P = { x: S.x + D.x, y: S.y + D.y }, x0 = 352, y0 = 132, RS = 118, U = Math.min(RS / S.a, (x0 - 26) / Math.max(-P.x, 0.01)), farb = stil.licht(NM), px = (v) => [x0 + v.x * U, y0 - v.y * U];
       const pfeil = (a, z, dick, strich, farbe) => {
         const [ax, ay] = px(a), [bx, by] = px(z), L = Math.hypot(bx - ax, by - ay); if (L < 2) return; const ex = (bx - ax) / L, ey = (by - ay) / L, sp = Math.min(20, L * 0.6);
         g.strokeStyle = g.fillStyle = farbe; g.lineWidth = dick; g.setLineDash(strich ? [11, 9] : []); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx - ex * sp * 0.8, by - ey * sp * 0.8); g.stroke(); g.setLineDash([]);
         g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - ex * sp - ey * sp * 0.45, by - ey * sp + ex * sp * 0.45); g.lineTo(bx - ex * sp + ey * sp * 0.45, by - ey * sp - ex * sp * 0.45); g.fill();
       };
       const wort = (s, x, y, farbe = stil.tusche, art = '30px', richtung = 'center') => { g.fillStyle = farbe; g.font = `${art} "STIX Buch", serif`; g.textAlign = richtung; g.fillText(s, x, y); };
-      // Kreis mit dem Radius von S: endet P darauf, ist die Zelle so hell wie der Untergrund
-      g.strokeStyle = stil.blass; g.lineWidth = 2; g.beginPath(); g.moveTo(14, y0); g.lineTo(x0 + U + 12, y0); g.moveTo(x0, 12); g.lineTo(x0, H - 50); g.stroke();
+      // Kreis mit dem Radius von S: endet P darauf, ist die Zelle so hell wie der Untergrund. Er behält seine Größe, der Maßstab wächst mit und steht dabei
+      g.strokeStyle = stil.blass; g.lineWidth = 2; g.beginPath(); g.moveTo(14, y0); g.lineTo(x0 + RS + 6, y0); g.moveTo(x0, 10); g.lineTo(x0, H - 42); g.stroke();
       g.strokeStyle = farb; g.lineWidth = 2; g.setLineDash([5, 7]); g.beginPath(); g.arc(x0, y0, S.a * U, 0, 7); g.stroke(); g.setLineDash([]);
       const n = { x: 0, y: 0 }; pfeil(n, S, 7, false, farb); pfeil(S, P, 6, true, farb); pfeil(n, P, 6, false, stil.tusche);
       const pl = Math.hypot(P.x, P.y), quer = an > 0.5, [sx, sy] = px({ x: S.x * 0.55, y: S.y * 0.55 }), [qx, qy] = px({ x: S.x + D.x / 2, y: S.y + D.y / 2 }), [zx, zy] = px(P);
       wort('S', sx + (quer ? 24 : 0), sy + (quer ? 10 : 32), farb, 'italic 34px'); if (Math.hypot(D.x, D.y) > 0.12) wort('D', qx + (quer ? -26 : 28), qy + (quer ? 8 : 4), farb, 'italic 34px');
-      if (pl > 0.35) wort('P', zx - 26, zy + (zy < 40 ? 30 : -8), stil.tusche, 'italic 34px'); else wort('P ≈ 0', x0 - S.a * U - 14, y0 - 12, stil.tusche, 'italic 32px', 'right');
+      wort('P', Math.max(zx - 26, 24), zy + (zy < 40 ? 30 : zx < 50 ? -16 : -8), stil.tusche, 'italic 34px');
       // Balken: Quadrat der Zeigerlängen
-      const by = H - 46, m = 58, bx = [W - 146, W - 46], werte = [S.a * S.a, pl * pl];
-      g.strokeStyle = stil.tusche; g.lineWidth = 2.5; g.beginPath(); g.moveTo(W - 200, by); g.lineTo(W - 10, by); g.stroke();
+      const by = H - 46, m = 58, bx = [W - 164, W - 44], werte = [S.a * S.a, pl * pl];
+      g.strokeStyle = stil.tusche; g.lineWidth = 2.5; g.beginPath(); g.moveTo(W - 226, by); g.lineTo(W - 10, by); g.stroke();
       werte.forEach((w, i) => { const h = Math.min(w * m, by - 38); g.fillStyle = farb; g.fillRect(bx[i] - 29, by - h, 58, h); g.strokeRect(bx[i] - 29, by - h, 58, h); wort(fest(w, 2), bx[i], by - h - 10, stil.tusche, '27px'); });
       wort('Untergrund', bx[0], by + 32, stil.tusche, '26px'); wort('Zelle', bx[1], by + 32, stil.tusche, '26px');
-      const satz = pl < S.a * 0.93 ? 'P endet im Kreis: dunkler' : pl > S.a * 1.07 ? 'P ragt hinaus: heller' : 'P auf dem Kreis: gleich hell';
-      g.font = '27px "STIX Buch", serif'; g.fillStyle = stil.papier; g.fillRect(8, H - 42, g.measureText(satz).width + 16, 38); wort(satz, 14, H - 14, stil.tusche, '27px', 'left');
+      const satz = pl < S.a * 0.93 ? '*P* endet im Kreis: dunkler' : pl > S.a * 1.07 ? '*P* ragt hinaus: heller' : '*P* auf dem Kreis: gleich hell';
+      g.fillStyle = stil.tusche; g.textAlign = 'left'; const sb = zeile(g, satz, 14, H - 14, 27); if (U > RS * 1.03) wort(`Maßstab ${fest(U / RS, 1).replace(',0', '')}×`, 14 + sb + 24, H - 14, stil.tusche, '22px', 'left');
     }));
-    karte.material.fog = false; karte.position.set(-4.7, 5.25, -4.6); karte.rotation.x = -0.35; for (const x of [-8.6, -0.8]) setze(t.zylinder(0.07, 0.07, 3.2), x, 1.6, -3.95);
+    karte.material.fog = false; karte.position.set(-4.6, 5.25, -4.6); karte.rotation.x = -0.35; for (const x of [-9, -0.2]) setze(t.zylinder(0.07, 0.07, 3.06), x, 1.53, -3.86); // Stützen enden an der Unterkante
 
     k.schild('Ringblende', vorn([xR, Y - rL * 0.8, 1.2]), { dx: 6, dy: 44 }); k.schild('Zelle', vorn(() => [xP + 0.3, Y - 0.6, 0.6]), { dx: -34, dy: 78 });
     k.schild('Objektiv', vorn([xO, Y - rL * 0.9, 1.2]), { dx: 6, dy: 50, handy: false });

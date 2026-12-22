@@ -35,17 +35,17 @@ export default {
   id: 'tiefe', titel: 'Schärfe in der Tiefe',
   text: 'Ein Objektiv bündelt Licht nicht in einem Punkt. Das Licht läuft wie eine Sanduhr zusammen und wieder auseinander, und ihre Taille ist viel länger als breit. Verschiebst du die Schärfeebene, zeigt die Kamera den Querschnitt an dieser Stelle. Unscharfes Licht verschwindet dabei nicht, es verteilt sich nur auf größere Ringe.',
   formel: 'Δ*z* = 2 *n* *λ* / *NA*^2^     Δ*r* = 0,61 *λ* / *NA*',
-  formelText: 'Δ*z* und Δ*r* Abstand von der Mitte zur ersten dunklen Stelle, längs und quer; *n* Brechzahl, *λ* Wellenlänge',
+  formelText: 'Δ*z*, Δ*r* Abstand von der Mitte zur ersten dunklen Stelle, längs und quer; *n* Brechzahl, *NA* numerische Apertur, *λ* = 520 nm Wellenlänge im Vakuum',
   begriffe: [
     ['Punktbildfunktion', 'Das Bild eines einzelnen Punkts in allen drei Richtungen, kurz PSF.'],
     ['axial, lateral', 'Axial heißt längs der optischen Achse, also in die Tiefe. Lateral heißt seitlich.'],
     ['Schärfentiefe', 'So dick ist die Schicht, die scharf wirkt: etwa *n* *λ* / *NA*^2^, halb so viel wie Δ*z*.'],
   ],
-  grenze: 'Gerechnet ist für Strahlen nahe der Achse. Bei hoher *NA* wird der Kegel hinten dadurch zu schlank und Δ*z* zu groß: In Öl bei *NA* 1,4 wären es genauer 0,56 statt 0,81 µm. Helligkeiten sind als Wurzel gezeigt, das Objektiv vorn ist nicht maßstäblich.',
+  grenze: 'Gerechnet ist für Strahlen nahe der Achse. Bei hoher *NA* wird der Kegel auf der Tafel dadurch zu schlank und Δ*z* zu groß: In Öl bei *NA* 1,4 wären es genauer 0,56 statt 0,81 µm. Helligkeiten sind als Wurzel gezeigt, das Objektiv vorn ist nicht maßstäblich.',
   frage: {
     text: 'Du wechselst von *NA* 0,4 auf *NA* 0,8, beide in Luft. Was wird aus der Länge der Taille?',
     antworten: [{ t: 'Sie bleibt gleich, nur die Breite schrumpft' }, { t: 'Sie halbiert sich, genau wie die Breite' }, { t: 'Sie schrumpft auf ein Viertel', richtig: true }],
-    warum: '**Auf ein Viertel.** In der Tiefe steht die *NA* im Quadrat, seitlich nur einfach. Aus Δ*z* = 6,5 µm werden 1,6 µm, aus Δ*r* = 0,79 µm werden 0,40 µm. Trotzdem gewinnt die Tiefe nie: Auch das beste Objektiv trennt seitlich mehrfach feiner. Die Laserkapitel ab 15 setzen genau hier an.',
+    warum: '**Auf ein Viertel.** In der Tiefe steht die *NA* im Quadrat, seitlich nur einfach. Aus Δ*z* = 6,5 µm werden 1,6 µm, aus Δ*r* = 0,79 µm werden 0,40 µm. Ohne die Näherung kleiner Winkel ist es sogar fast ein Fünftel. Trotzdem trennt jedes Objektiv seitlich feiner als in der Tiefe. Die Laserkapitel ab 15 setzen genau hier an.',
   },
   abb: 'Vorn bündelt ein Objektiv Licht, hinten ist der Fokus 15 000-fach vergrößert. Verschiebe die Schärfeebene und sieh auf das Kamerabild.',
   regler: [
@@ -78,7 +78,7 @@ export default {
   ],
   szene(k, p) {
     const { t, l, b } = k, S = 1.5, ZF = 4, RF = 1.5; // Längsschnitt: 1,5 cm je µm, ±4 µm längs, ±1,5 µm quer
-    const B = 2 * ZF * S, H = 2 * RF * S, L = 1, R = 1.05, U = 0.95, O = 0.95, BK = B + L + R, HK = H + U + O, X = -9.95 + BK / 2, XM = 9.8 - H / 2, Y0 = 0.8, Z0 = -1.5, NEIG = -0.35, mitte = X + (L - R) / 2;
+    const B = 2 * ZF * S, H = 2 * RF * S, L = 1.3, R = 1.3, U = 0.95, O = 0.95, BK = B + L + R, HK = H + U + O, X = -9.95 + BK / 2, XM = 9.8 - H / 2, Y0 = 0.8, Z0 = -1.5, NEIG = -0.35, mitte = X + (L - R) / 2;
     // Gestell: Rahmen auf zwei Beinen, nach hinten gekippt. Ursprung = Mitte der Unterkante
     const gestell = (br, h, x, y = 0) => {
       const g = t.gruppe(), r = t.quader(br + 0.22, h + 0.22, 0.16); r.position.set(0, y + h / 2, -0.1); g.add(r); g.position.set(x, Y0, Z0); g.rotation.x = NEIG;
@@ -90,12 +90,12 @@ export default {
     let seite = p.z >= 0 ? -1 : 1; // Maßlinie auf der Seite, auf der die Schärfeebene nicht steht
     const karte = l.karte(BK, HK, (c, W, h, st) => {
       const e = W / BK, x0 = (L + B / 2) * e, y0 = h - YA * e, T = e * 0.56; c.font = `${T}px ${SCHRIFT}`; c.lineWidth = e * 0.05; c.textAlign = 'center';
-      c.beginPath(); for (let i = -4; i <= 4; i++) { const x = x0 + i * S * e, y = h - U * e; c.moveTo(x, y); c.lineTo(x, y + e * 0.16); } for (let i = -1; i <= 1; i++) { const y = y0 - i * S * e; c.moveTo(L * e, y); c.lineTo((L - 0.14) * e, y); } c.stroke();
+      c.beginPath(); for (let i = -4; i <= 4; i++) { const x = x0 + i * S * e, y = h - U * e; c.moveTo(x, y); c.lineTo(x, y + e * 0.16); } for (let i = -1; i <= 1; i++) { const y = y0 - i * S * e; c.moveTo(L * e, y); c.lineTo((L - 0.4) * e, y); } c.stroke();
       for (let i = -3; i <= 3; i++) c.fillText(String(i).replace('-', '−'), x0 + i * S * e, h - 0.26 * e); c.fillText('µm', x0 + 3.75 * S * e, h - 0.26 * e);
-      c.textAlign = 'right'; for (const i of [-1, 0, 1]) c.fillText(String(i).replace('-', '−'), (L - 0.22) * e, y0 - i * S * e + T * 0.34);
+      c.textAlign = 'right'; for (const i of [-1, 0, 1]) c.fillText(String(i).replace('-', '−'), (L - 0.5) * e, y0 - i * S * e + T * 0.34);
       // Maßlinien oben (Tiefe) und rechts (seitlich), von der Mitte zur ersten dunklen Stelle
-      const dz = laengs(p) * S * e * seite, dr = quer(p) * S * e, innen = laengs(p) <= ZF, xe = innen ? x0 + dz : x0 + seite * B / 2 * e, yo = (O - 0.2) * e, xr = (L + B + 0.24) * e, s = 0.13 * e; c.lineWidth = e * 0.075;
-      c.beginPath(); c.moveTo(x0, yo - s); c.lineTo(x0, yo + s); c.moveTo(x0, yo); c.lineTo(xe, yo); if (innen) { c.moveTo(xe, yo - s); c.lineTo(xe, yo + s); }
+      const dz = laengs(p) * S * e * seite, dr = quer(p) * S * e, innen = laengs(p) <= ZF, xe = innen ? x0 + dz : x0 + seite * B / 2 * e, yo = (O - 0.2) * e, xr = (L + B + 0.55) * e, s = 0.13 * e; c.lineWidth = e * 0.075;
+      c.beginPath(); c.moveTo(x0, yo - s); c.lineTo(x0, yo + s); c.moveTo(x0, yo); c.lineTo(xe, yo); if (innen) { c.moveTo(xe, yo - s); c.lineTo(xe, yo + s); } else { c.moveTo(xe - seite * 1.7 * s, yo - 1.1 * s); c.lineTo(xe, yo); c.lineTo(xe - seite * 1.7 * s, yo + 1.1 * s); } // Pfeil: geht über den Rand hinaus
       c.moveTo(xr - s, y0); c.lineTo(xr + s, y0); c.moveTo(xr, y0); c.lineTo(xr, y0 - dr); c.moveTo(xr - s, y0 - dr); c.lineTo(xr + s, y0 - dr); c.stroke();
       c.textAlign = seite < 0 ? 'right' : 'left'; c.fillText(`Δz = ${fest(laengs(p), 2)} µm`, x0 + seite * 0.15 * e, yo - e * 0.25); c.textAlign = 'left'; c.fillText('Δr', xr - s, y0 + T * 1.05);
     }, { dichte: 78 });
@@ -106,7 +106,7 @@ export default {
     // Randstrahlen der Strahlenoptik: Ohne Beugung liefe alles Licht zwischen ihnen durch einen einzigen Punkt
     const rand = l.strahlen(Array.from({ length: 4 }, () => [[0, 0, 0], [0, 0, 0]]), { nm: NM, px: 1.8, strich: 0.3, alpha: 0.85 }); rand.position.set((L - R) / 2, YA, 0.04); wand.add(rand);
     // Schärfeebene: Glasscheibe quer zur Achse
-    const ebene = t.gruppe(t.quader(0.05, H + 0.2, 1.3, { glas: true, px: 1.6, alpha: 0.4 })); ebene.children[0].position.z = 0.7; ebene.add(t.strich([[0, H / 2 + 0.1, 0.06], [0, H / 2 + O + 0.05, 0.06]], { px: 1.3, hand: 0.4 })); wand.add(ebene);
+    const ebene = t.gruppe(t.quader(0.05, H + 0.2, 0.9, { glas: true, px: 1.6, alpha: 0.4 })); ebene.children[0].position.z = 0.5; ebene.add(t.strich([[0, H / 2 + 0.1, 0.06], [0, H / 2 + O + 0.05, 0.06]], { px: 1.3, hand: 0.4 })); wand.add(ebene);
 
     // Vorn: Objektiv bündelt paralleles Licht, von der winzigen Taille gehen Lupenlinien zur Wand
     const Y = 1.62, Z = 2.1, F = 3, RL = 1.05, ENDE = 9; // Achse auf Höhe Y und Tiefe Z, Fokus bei x = F
@@ -121,7 +121,7 @@ export default {
 
     k.schild('Schärfeebene', () => auf(mitte + p.z * S, HK + 0.1), { dx: 0, dy: -16, linie: false }); k.schild('Kamerabild', auf(XM, U + H + 0.1), { dx: 0, dy: -20, linie: false });
     k.schild('Objektiv', () => [F - w - 2.6, Y - 1.2, Z + 0.6], { dx: -90, dy: 26, handy: false }); k.schild('Fokus', [F, Y - 0.3, Z], { dx: 30, dy: 52 });
-    k.griff('z', () => auf(mitte + p.z * S, U - 0.3, 1.5), { richtung: [1, 0, 0], proEinheit: 1 / S });
+    k.griff('z', () => auf(mitte + p.z * S, -0.4, 0.35), { richtung: [1, 0, 0], proEinheit: 1 / S });
     /** Malt die Wurzel der Helligkeit. Beide Bilder sind spiegelgleich, darum wird nur ein Viertel gerechnet. x und y von 0 bis 1 */
     const male = (ziel, nx, ny, fn) => {
       const a = nx / 2, c = ny / 2, feld = new Float32Array(a * c); for (let j = 0; j < c; j++) for (let i = 0; i < a; i++) feld[j * a + i] = Math.sqrt(fn((i + 0.5) / a, (j + 0.5) / c));

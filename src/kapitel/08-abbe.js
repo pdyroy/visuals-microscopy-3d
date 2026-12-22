@@ -13,7 +13,7 @@ export default {
   formelText: '*g* Gitterperiode, *θ_m_* Winkel der Ordnung *m* zur Achse, *θ*_0_ Einfallswinkel, *λ* Wellenlänge',
   begriffe: [
     ['Ordnung', 'Richtung, in der die Wellen aller Lücken im Takt sind. Die nullte läuft geradeaus.'],
-    ['Brennebene', 'Ebene hinter dem Objektiv, in der jede Ordnung zu einem Punkt wird.'],
+    ['Brennebene', 'Ebene hinter den Linsen, oft noch im Objektiv. Jede Ordnung wird dort ein Punkt.'],
     ['Periode', 'Ein Strich plus eine Lücke. Die Grenze gilt für sie, nicht für den Strich.'],
   ],
   grenze: 'Gerechnet ist ein Gitter in Luft mit gleich breiten Strichen und Lücken, dabei fehlen alle geraden Ordnungen außer der nullten. Mit Öl reicht die *NA* bis über 1,4. Fluoreszenz leuchtet inkohärent: Dort spielt der Kondensor keine Rolle, es gilt *λ*/(2 *NA*).',
@@ -22,7 +22,7 @@ export default {
     antworten: [{ t: 'Eine gleichmäßig helle Fläche', richtig: true }, { t: 'Das Gitter, aber dunkler und flauer' }, { t: 'Nichts, das Bild bleibt schwarz' }],
     warum: '**Eine helle, leere Fläche.** Die nullte Ordnung allein ist eine einzige ebene Welle. Sie bringt Licht mit, aber keine Auskunft über das Gitter. Streifen entstehen erst, wenn sich mindestens zwei Ordnungen überlagern. Damit auch die Periode stimmt, müssen es zwei benachbarte sein, meist die nullte und eine erste.',
   },
-  abb: 'Bei Gitter, Wellen und Bild steht 1 cm für 1 µm, das Objektiv ist verkleinert. Je Ordnung ein Strahl, kräftig heißt viel Licht.',
+  abb: 'Gitter, Wellen und Bild: 1 cm steht für 1 µm, das Objektiv ist verkleinert. Kräftiger Strahl: viel Licht. Ab der Brennebene füllt jede Ordnung das Bild.',
   regler: [
     { id: 'g', name: 'Gitterperiode *g*', min: 200, max: 3000, schritt: 10, wert: 1800, format: (v) => `${Math.round(v)} nm` },
     { id: 'na', name: 'Apertur *NA*', min: 0.3, max: 0.95, schritt: 0.01, wert: 0.6, stellen: 2 },
@@ -49,8 +49,8 @@ export default {
     lob: 'Geschafft, und nur mit schrägem Licht. Die nullte Ordnung streift den einen Rand der Öffnung, am anderen passt noch eine erste hinein. So halbiert sich die Grenze.',
   },
   demo: [
-    { text: 'Das Gitter spaltet die Welle in Ordnungen auf. Drei davon fängt das Objektiv, auf dem Schirm stehen Streifen.', dauer: 6, p: { g: 1500, na: 0.6, licht: 'gerade' } },
-    { text: 'Ein feineres Gitter treibt die Ordnungen auseinander. Nur die nullte kommt noch durch, der Schirm wird leer.', dauer: 6, p: { g: 750 }, kamera: { drehung: -16, hoehe: 24 } },
+    { text: 'Das Gitter spaltet die Welle in Ordnungen auf. Drei davon fängt das Objektiv, auf dem Schirm stehen Streifen.', dauer: 6, p: { g: 2000, na: 0.6, licht: 'gerade' } },
+    { text: 'Ein feineres Gitter spreizt die Ordnungen. Nur die nullte kommt noch durch: Das Bild ist gleichmäßig hell, ohne Streifen.', dauer: 6, p: { g: 750 }, kamera: { drehung: -16, hoehe: 24 } },
     { text: 'Schräges Licht kippt den ganzen Fächer. Jetzt passen die nullte und eine erste Ordnung hinein.', dauer: 6, p: { licht: 'schraeg' }, kamera: { drehung: -6, hoehe: 22 } },
     { text: 'Grobes Gitter, große Öffnung: Jede weitere Ordnung macht die Kanten im Bild steiler.', dauer: 6, p: { licht: 'gerade', g: 3000, na: 0.95 }, kamera: { drehung: -20, hoehe: 28 } },
   ],
@@ -61,11 +61,11 @@ export default {
   ],
   szene(k, p) {
     // Achse entlang +x auf Höhe Y. 1 Einheit = 1 µm für Gitter, Wellen und Bild. Objektiv und Brennebene rücken mit der NA
-    const { t, l, b, THREE } = k, Y = 3.5, X = -6.7, S = 6.2, HOCH = 5, R = 1.4, L = 3.6, RB = 2.5, F = 1.9, LAM = NM / 1000;
+    const { t, l, b, THREE } = k, Y = 3.5, X = -6.7, S = 6.2, HOCH = 5, R = 1.5, L = 3.6, RB = 2.5, F = 1.9, LAM = NM / 1000;
     k.zeige(b.schiene(20.4)); k.zeige(t.strich([[-10, Y, 0], [S, Y, 0]], { px: 1, strich: 0.5, alpha: 0.6 }));
     // Gitter: Glasplatte mit undurchsichtigen Stegen, Lücke in der Mitte
     const gitter = k.zeige(t.gruppe()); gitter.position.set(X, Y, 0); gitter.rotation.y = -0.3;
-    const glas = t.quader(0.1, HOCH + 0.3, 3.1, { glas: true, px: 1.6 }); glas.position.x = -0.13; const gf = b.fuss(Y - HOCH / 2 - 0.3); gf.position.y = -Y + 0.15; gitter.add(glas, gf);
+    const glas = t.quader(0.1, HOCH + 0.3, 2.6, { glas: true, px: 1.6 }); glas.position.x = -0.13; const gf = b.fuss(Y - HOCH / 2 - 0.3); gf.position.y = -Y + 0.15; gitter.add(glas, gf);
     const N = 28, vorlage = t.quader(1, 1, 1, { ton: 0.82, umriss: false, kante: 0 }).userData.flaeche, stege = new THREE.InstancedMesh(vorlage.geometry, vorlage.material, N);
     stege.castShadow = true; stege.frustumCulled = false; gitter.add(stege);
     const leer = [[0, 0, 0], [0, 0, 0]], kanten = t.striche(Array.from({ length: N * 6 }, () => leer), { px: 1.1, hand: 0.4 }); gitter.add(kanten);
@@ -75,7 +75,7 @@ export default {
     const bf = b.fuss(Y - 2.35); bf.position.set(xB, -Y + 0.15, 0); obj.add(ob, of, dreh, bf); obj.position.y = Y;
     // Schirm mit Bild und Profil, dem Licht und dem Betrachter zugewandt
     const tafel = k.zeige(t.gruppe()); tafel.position.set(S, Y, 0); tafel.rotation.order = 'YXZ'; tafel.rotation.set(-0.25, -0.32, 0);
-    const brett = t.quader(6.3, HOCH + 1.2, 0.14); brett.position.set(1.15, 0.4, -0.1); const kopf = l.karte(5.9, 0.72, (g, B, H, stil) => { g.fillStyle = stil.papier; g.fillRect(0, 0, B, H); g.fillStyle = stil.tusche; zeile(g, 'Bild', B * 0.29, H * 0.74, H * 0.78, { ausrichtung: 'mitte' }); zeile(g, 'Helligkeit', B * 0.8, H * 0.74, H * 0.78, { ausrichtung: 'mitte' }); }); kopf.position.set(1.22, HOCH / 2 + 0.42, 0); const bild = l.schirm(3.4, HOCH, { nx: 4, ny: 256, nm: NM }); bild.position.z = 0.01;
+    const brett = t.quader(6.3, HOCH + 1.2, 0.14); brett.position.set(1.15, 0.4, -0.1); const kopf = l.karte(5.9, 0.72, (g, B, H, stil) => { g.fillStyle = stil.papier; g.fillRect(0, 0, B, H); g.fillStyle = stil.tusche; zeile(g, 'Bild', B * 0.29, H * 0.72, H * 0.68, { ausrichtung: 'mitte' }); zeile(g, 'Helligkeit', B * 0.8, H * 0.72, H * 0.68, { ausrichtung: 'mitte' }); }); kopf.position.set(1.22, HOCH / 2 + 0.42, 0); const bild = l.schirm(3.4, HOCH, { nx: 4, ny: 256, nm: NM }); bild.position.z = 0.01;
     let ord = ordnungen(p);
     const karte = l.karte(2.3, HOCH, (g, B, H, stil) => {
       const e = H / HOCH, per = p.g / 1000, w = (I) => B * (0.06 + 0.86 * I / 1.35);
@@ -89,7 +89,7 @@ export default {
     karte.position.set(3, 0, 0.01); const tf = b.fuss(Y - HOCH / 2 - 0.4); tf.position.set(S, 0.15, -0.1); k.zeige(tf); tafel.add(brett, kopf, bild, karte); tafel.updateMatrix();
     const ziel = [-2.1, 0, 2.1].map((v) => new THREE.Vector3(0, v, 0.03).applyMatrix4(tafel.matrix));
     // Licht: einfallende Welle, dann je Betrag der Ordnung ein Strahlensatz, Deckung nach Beugungseffizienz
-    const welle = k.zeige(l.strahlen(Array.from({ length: 7 }, () => leer), { nm: NM, px: 2.4, alpha: 0.85 })), ein = k.zeige(l.strahlen([leer, leer, leer], { nm: NM, px: 1.8, alpha: 0.6 }));
+    const welle = k.zeige(l.strahlen(Array.from({ length: 10 }, () => leer), { nm: NM, px: 2.4, alpha: 0.85 })), ein = k.zeige(l.strahlen([leer, leer, leer], { nm: NM, px: 1.8, alpha: 0.6 }));
     const eff = (m) => (gitterKoeffizient(m) / gitterKoeffizient(0)) ** 2;
     const saetze = [0, 1, 3, 5, 7, 9].map((m) => ({ m, haupt: k.zeige(l.strahlen(Array.from({ length: 6 }, () => leer), { nm: NM, px: 2 + 3.4 * eff(m) ** 0.4, alpha: Math.max(0.24, eff(m) ** 0.4), fluss: 0.6, abstand: LAM })), faecher: k.zeige(l.strahlen(Array.from({ length: 6 }, () => leer), { nm: NM, px: 1 + 1.2 * eff(m) ** 0.4, alpha: 0.75 * Math.max(0.26, eff(m) ** 0.4) })) }));
     const punkte = Array.from({ length: 11 }, () => k.zeige(l.glut(0.9, { nm: NM })));
@@ -108,8 +108,8 @@ export default {
         const per = p.g / 1000, st = []; let n = 0;
         for (let i = -14; i < 14; i++) {
           const y0 = Math.max(-HOCH / 2, (i + 0.25) * per), y1 = Math.min(HOCH / 2, (i + 0.75) * per); if (y1 - y0 < 0.004) continue;
-          matrix.makeScale(0.2, y1 - y0, 2.9).setPosition(0.02, (y0 + y1) / 2, 0); stege.setMatrixAt(n++, matrix);
-          const q = (x, y, z) => [x + 0.02, y, z]; st.push([q(0.1, y0, 1.45), q(0.1, y1, 1.45)], [q(-0.1, y0, 1.45), q(-0.1, y1, 1.45)], [q(0.1, y1, -1.45), q(0.1, y1, 1.45)], [q(-0.1, y1, -1.45), q(-0.1, y1, 1.45)], [q(-0.1, y1, 1.45), q(0.1, y1, 1.45)], [q(-0.1, y0, 1.45), q(0.1, y0, 1.45)]);
+          matrix.makeScale(0.2, y1 - y0, 2.4).setPosition(0.02, (y0 + y1) / 2, 0); stege.setMatrixAt(n++, matrix);
+          const q = (x, y, z) => [x + 0.02, y, z]; st.push([q(0.1, y0, 1.2), q(0.1, y1, 1.2)], [q(-0.1, y0, 1.2), q(-0.1, y1, 1.2)], [q(0.1, y1, -1.2), q(0.1, y1, 1.2)], [q(-0.1, y1, -1.2), q(-0.1, y1, 1.2)], [q(-0.1, y1, 1.2), q(0.1, y1, 1.2)], [q(-0.1, y0, 1.2), q(0.1, y0, 1.2)]);
         }
         stege.count = n; stege.instanceMatrix.needsUpdate = true; kanten.setze(st);
         // Ordnungen: gefangene laufen über die Brennebene (Höhe F · sin θ) zum Schirm, die anderen am Objektiv vorbei
@@ -131,13 +131,21 @@ export default {
           s.haupt.visible = haupt.length > 0; s.haupt.setze(haupt); s.faecher.visible = faecher.length > 0; s.faecher.setze(faecher);
         }
         vorbei.sichtbar = !!weg; const zeigt = (m) => ord.some((o) => o.m === m && (weit > 1.1 || !o.imObjektiv)); s1.sichtbar = zeigt(1); s2.sichtbar = zeigt(-1);
+        const tief = Y - lage.p1[1]; s1.dy = tief > 0.15 ? -20 - 46 * tief : -20; s1.linie = tief > 0.15; // Strahl knapp unter der Achse: Schild darüber, mit Linie
         const reihe = Array.from({ length: 256 }, (_, j) => gitterBild(((j + 0.5) / 256 - 0.5) * HOCH / per, ord));
-        bild.male((u, v, i, j) => reihe[j] * 1.5, { nm: NM }); karte.neu(); this.bild(this.t || 0, 0, p);
+        bild.male((u, v, i, j) => reihe[j] * 0.77, { nm: NM }); // hellste Stelle bei drei Ordnungen 1,29: nichts wird abgeschnitten
+        karte.neu(); this.bild(this.t || 0, 0, p);
       },
       bild(zeit, dt, p) {
         // Ebene Welle: Wellenberge im Abstand λ, senkrecht zur Laufrichtung, laufen auf das Gitter zu
         this.t = zeit; const s = nah(p), c = Math.sqrt(1 - s * s), hb = 1.7, ph = (zeit * 0.6 / LAM) % 1;
-        welle.setze(Array.from({ length: 6 }, (_, i) => { const r = (i + 1 - ph) * LAM + 0.05, x = X - r * c, y = Y - r * s, w = hb * c; return [[x + s * w, y - c * w, 0], [x - s * w, y + c * w, 0]]; }));
+        // Schräge Fronten enden an der Gitterplatte: q läuft von einem Rand des Bündels zum anderen, davon bleibt nur, was vor der Platte liegt
+        const fronten = [], w = hb * c, vorn = X - 0.2;
+        for (let i = -3; i < 6; i++) {
+          const r = (i + 1 - ph) * LAM + 0.05, x = X - r * c, y = Y - r * s, qe = s < 0 ? Math.min(w, (vorn - x) / -s) : x < vorn ? w : -w;
+          if (qe > -w + 0.03) fronten.push([[x + s * w, y - c * w, 0], [x - s * qe, y + c * qe, 0]]);
+        }
+        welle.setze(fronten);
         ein.setze([-1, 0, 1].map((q) => [[X - 3.4 * c, Y + q * hb - 3.4 * s, 0], [X, Y + q * hb, 0]]));
       },
     };

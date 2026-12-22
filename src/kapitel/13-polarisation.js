@@ -22,28 +22,31 @@ function weg(q, y) {
 }
 const gedreht = (q, y, th) => { const c = Math.cos(th), s = Math.sin(th); return [c * q - s * y, c * y + s * q]; };
 const wegGedreht = (q, y, th) => weg(...gedreht(q, y, th));
-/** Unterschied der optischen Wege beider Strahlen in nm, Scherrichtung ist y */
-const unterschied = (q, y, th, s = SCHER) => wegGedreht(q, y + s / 2, th) - wegGedreht(q, y - s / 2, th);
+/** Unterschied der optischen Wege beider Strahlen in nm, unterer minus oberer. Die Scherrichtung zeigt nach unten: So werden obere Flanken hell,
+    und das Relief wirkt wie von oben beleuchtet */
+const unterschied = (q, y, th, s = SCHER) => wegGedreht(q, y - s / 2, th) - wegGedreht(q, y + s / 2, th);
 const flanke = (p) => unterschied(0, 0, rad(p.theta));
 const phase = (nm) => 2 * Math.PI * nm / LAM;
 const hell = (p) => (p.verfahren === 'pol' ? gekreuztePolarisatoren(rad(p.theta), DN, p.gamma / DN / 1000, LAM) : dic(phase(flanke(p)), phase(p.gamma)));
+/** Faktor, der den Untergrund des DIC-Bilds auf dieselbe Helligkeit bringt. Nahe 0 und 550 nm reicht das Licht dafür nicht */
+const belichtung = (p) => 0.46 / Math.max(dic(0, phase(p.gamma)), 0.006);
 const pz = (x, n = 0) => fest(x * 100, n);
 
 export default {
   id: 'polarisation', titel: 'Polarisation und DIC',
-  text: 'Ein Polarisator lässt nur Licht durch, das in einer Richtung schwingt. Ein zweiter, um 90° gedreht, sperrt es ganz. Ein Kristall dazwischen zerlegt die Welle in zwei Anteile und bremst einen davon: Im dunklen Bild erscheint er hell. DIC nutzt dasselbe für Zellen. Zwei Strahlen laufen dicht nebeneinander hindurch, und das Bild zeigt, wo der eine mehr gebremst wird.',
+  text: 'Ein Polarisator lässt nur Licht durch, das in einer Richtung schwingt. Ein zweiter, um 90° gedreht, sperrt es ganz. Ein Kristall dazwischen zerlegt die Welle in zwei Anteile und bremst einen stärker: Er erscheint hell. Differentialinterferenzkontrast (DIC) nutzt das für Zellen: Das Bild zeigt, wie verschieden zwei eng benachbarte Strahlen gebremst werden.',
   formel: '*I* = *I*_0_ · sin²(2*θ*) · sin²(π · *Γ* / *λ*)',
-  formelText: '*θ* Winkel zwischen Kristallachse und Polarisator, *Γ* = Δ*n* · *d* Gangunterschied, *I*_0_ Licht hinter dem Polarisator',
+  formelText: '*θ* Winkel zwischen Kristallachse und Polarisator, *Γ* = Δ*n* · *d* Gangunterschied: So weit liegt der langsame Anteil zurück. *I*_0_ Licht hinter dem Polarisator',
   begriffe: [
-    ['Doppelbrechung', 'Zwei Schwingungsrichtungen, zwei Brechzahlen. Der Unterschied heißt Δ*n*.'],
-    ['Gangunterschied', 'Verzögerung *Γ*: Strecke, um die der langsame Anteil zurückliegt.'],
-    ['Bias', 'Gangunterschied, den man bei DIC mit dem Nomarski-Prisma zugibt.'],
+    ['Doppelbrechung', 'Zwei Schwingungsrichtungen, zwei Brechzahlen. Ihr Unterschied Δ*n* ist bei Quarz 0,009.'],
+    ['Nomarski-Prisma', 'Teilt einen Strahl in zwei, versetzt entlang der Scherrichtung. Ein zweites vereint sie.'],
+    ['Bias', 'Gangunterschied, den man bei DIC zugibt, indem man das zweite Prisma verschiebt.'],
   ],
-  grenze: 'Gerechnet mit 550 nm und idealen Polarisatoren. Weißes Licht gäbe Interferenzfarben. Die beiden DIC-Strahlen sind auseinandergezogen: In Wahrheit liegen sie hier 0,2 µm nebeneinander, unter der Auflösung. Das DIC-Bild ist stets auf gleichen Untergrund belichtet.',
+  grenze: 'Gerechnet mit 550 nm und idealen Polarisatoren. Weißes Licht gäbe Farben. Die Maßstäbe sind gemischt: Im Kristall liegen bis zu 170 Wellenlängen, die DIC-Strahlen trennen nur 0,2 µm. Das DIC-Bild ist auf gleichen Untergrund belichtet, sein Kontrast verstärkt.',
   frage: {
     text: 'Im DIC-Bild wirkt der Zellkern wie ein Hügel, den Licht von einer Seite trifft. Was zeigt der Schatten?',
     antworten: [{ t: 'Wie hoch der Kern aus der Zelle ragt' }, { t: 'Wo der optische Weg steigt oder fällt', richtig: true }, { t: 'Schräges Licht, das der Kern abschattet' }],
-    warum: '**Die Steigung des optischen Wegs.** Wo Dicke oder Brechzahl entlang der Scherrichtung zunehmen, wird es hell, auf der Gegenseite dunkel. Auch ein flacher Kern mit höherer Brechzahl sieht so aus wie ein Hügel. Stelle *Γ* bei DIC von 50 auf 500 nm: Aus dem Hügel wird eine Mulde, obwohl sich an der Zelle nichts geändert hat.',
+    warum: '**Die Steigung des optischen Wegs.** Wo Dicke oder Brechzahl entlang der Scherrichtung zunehmen, wird es hell, auf der Gegenseite dunkel. Auch ein flacher Kern mit höherer Brechzahl sieht aus wie ein Hügel. Stelle *Γ* bei DIC von 50 auf 500 nm, das wirkt bei 550 nm Licht wie −50 nm: Aus dem Hügel wird eine Mulde, obwohl die Zelle gleich bleibt.',
   },
   abb: 'Die Welle läuft durch gekreuzte Polarisatoren zur Kamera. Drehe die Probe und ändere *Γ*. Bei DIC ist *Γ* der Bias am zweiten Prisma.',
   regler: [
@@ -63,15 +66,15 @@ export default {
   rechnung: (p) => { const s = flanke(p); return p.verfahren === 'pol'
     ? [`*Γ* = Δ*n* · *d* = 0,009 · ${fest(p.gamma / DN / 1000, 1)} µm = ${p.gamma.toFixed(0)} nm`,
       `*I*/*I*_0_ = sin²(${fest(2 * p.theta, 0)}°) · sin²(180° · ${p.gamma.toFixed(0)}/550) = ${pz(hell(p))} %`]
-    : [`*Γ*_Zelle_ = Steigung · Versatz = ${fest(s / SCHER, 0)} nm/µm · 0,2 µm = ${fest(s, 1)} nm`,
+    : [`*Γ*_Zelle_ = Steigung · Versatz = ${fest(s / SCHER, 1)} nm/µm · 0,2 µm = ${fest(s, 1)} nm`,
       `*I*/*I*_0_ = sin²(180° · (${p.gamma.toFixed(0)} ${s < -0.05 ? '−' : '+'} ${fest(Math.abs(s), 1)})/550) = ${pz(hell(p), 1)} %`]; },
-  aufgabe: { text: 'Polarisation: Bringe mehr als 99 % des Lichts durch den gekreuzten Analysator.', geschafft: (p) => p.verfahren === 'pol' && hell(p) > 0.99, lob: 'Geschafft: *Γ* ist eine halbe Wellenlänge, die Achse liegt bei 45°. So eine Platte dreht die Schwingung um 90°, genau in die Richtung des Analysators.' },
+  aufgabe: { text: 'Polarisation: Bringe mehr als 99 % des Lichts durch den gekreuzten Analysator.', geschafft: (p) => p.verfahren === 'pol' && hell(p) > 0.99, lob: 'Geschafft: *Γ* ist eine halbe Wellenlänge, die Achse liegt 45° schräg zum Polarisator. So eine Platte dreht die Schwingung um 90°, genau in die Richtung des Analysators.' },
   demo: [
     { text: 'Liegt die Kristallachse genau in Richtung des Polarisators, bleibt die Welle, wie sie ist. Der Analysator sperrt sie.', dauer: 6, p: { verfahren: 'pol', theta: 0, gamma: 275 } },
     { text: 'Gedreht zerlegt der Kristall die Welle in zwei Anteile. Einer bleibt zurück, und hinter dem Analysator wird es hell.', dauer: 7, p: { theta: 45 }, kamera: { drehung: 2, hoehe: 34 } },
-    { text: 'Bleibt er um eine ganze Wellenlänge zurück, passt alles wieder zusammen. Der Kristall wird dunkel.', dauer: 6, p: { gamma: 550 } },
+    { text: 'Bei einer ganzen Wellenlänge passt alles wieder zusammen. Der große Kristall wird dunkel, nur sein dünner Rand leuchtet.', dauer: 6, p: { gamma: 550 } },
     { text: 'DIC: Ein Prisma macht aus einem Strahl zwei. Die Zelle bremst den einen stärker, das Bild zeigt den Unterschied.', dauer: 7, p: { verfahren: 'dic', theta: 0, gamma: 50 }, kamera: { drehung: 12, hoehe: 28 } },
-    { text: 'Ein Bias mit umgekehrtem Vorzeichen macht aus Hügeln Mulden. Das Relief zeigt Steigungen, keine Höhen.', dauer: 7, p: { gamma: 500 } },
+    { text: '500 nm wirken bei 550 nm Licht wie −50 nm: Aus Hügeln werden Mulden. Das Relief zeigt Steigungen, keine Höhen.', dauer: 7, p: { gamma: 500 } },
   ],
   kamera: { hoehe: 30, drehung: 9, breite: 21, oben: 7 },
   quellen: [
@@ -95,13 +98,13 @@ export default {
     rein(b.schiene(20)); rein(t.strich([[-8.6, Y, 0], [ST.kam, Y, 0]], { px: 1, strich: 0.5, alpha: 0.6 }));
     rein(b.lampe({ laenge: 1.7, r: 1 }), -8.5, Y); stange(-9.4, Y - 1.1);
     rein(b.kamera({ b: 1.8, tiefe: 1.5 }), ST.kam, Y); stange(ST.kam + 1.1, Y - 1);
-    const scheibe = (s, w) => {
+    const scheibe = (s, w, dreh = 0) => {
       const o = t.gruppe(b.filter({ achse: 'x', r: 1.9 })), li = [];
       for (let i = -5; i <= 5; i++) { const q = i * 0.33, h = Math.sqrt(1.86 ** 2 - q * q); li.push([[0.06, -h, q], [0.06, h, q]]); }
-      o.add(t.striche(li, { px: 1.3 }), t.pfeil([0, -1, 2.5], [0, 1, 2.5], { px: 2, doppelt: true, spitze: 0.4 }));
-      o.rotation.x = -rad(w); stange(s, Y - 2.1); return rein(o, s, Y);
+      o.add(t.striche(li, { px: 1.3 }), t.pfeil([0.09, -1.7, 0], [0.09, 1.7, 0], { px: 3, doppelt: true, spitze: 0.55 }));
+      o.rotation.set(-rad(w), -rad(dreh), 0, 'YXZ'); stange(s, Y - 2.1); return rein(o, s, Y);
     };
-    scheibe(ST.pol, 45); scheibe(ST.ana, -45);
+    scheibe(ST.pol, 45); scheibe(ST.ana, -45, 24); // etwas um die Hochachse gedreht, sonst steht der Analysator in der Buchansicht auf Kante
 
     /* ---- Drehtisch mit beiden Proben ---- */
     const tisch = rein(t.gruppe(), ST.probe, Y); stange(ST.probe, Y - 2.4);
@@ -126,16 +129,16 @@ export default {
       const o = t.gruppe(), h = 1.5, c = 0.42; o.add(t.platte([[-c, -h * vz], [c, h * vz], [-c, h * vz]], 2.6, { glas: true, px: 1.7, alpha: 0.4 }), t.platte([[-c, -h * vz], [c, -h * vz], [c, h * vz]], 2.6, { glas: true, px: 1.7, alpha: 0.4 }));
       o.position.set(s, Y, 0); dicTeile.add(o); return o;
     };
-    prisma(ST.p1, 1); const prisma2 = prisma(ST.p2, -1); stange(ST.p1, Y - 1.6, dicTeile); stange(ST.p2, Y - 2.2, dicTeile);
+    prisma(ST.p1, 1); const prisma2 = prisma(ST.p2, -1), fuss2 = stange(ST.p2, 1, dicTeile); stange(ST.p1, Y - 1.6, dicTeile);
     for (const s of [ST.l1, ST.l2]) { const o = t.linse(3, 3.2, 3.2, { achse: 'x', px: 1.6 }); o.position.set(s, Y, 0); const r = t.ring(1.56, 0.08, { achse: 'x', px: 1.3 }); r.position.set(s, Y, 0); dicTeile.add(o, r); stange(s, Y - 1.7, dicTeile); }
 
     /* ---- Licht ---- */
     const NK = 64, NS = 34;
     const welle = (px = 3.4) => { const o = { k: l.strahl(Array.from({ length: NK + 1 }, () => [0, 0, 0]), { nm, px }), f: l.strahlen(Array.from({ length: NS }, () => [[0, 0, 0], [0, 0, 0]]), { nm, px: 1.5, alpha: 0.5 }) }; g.add(o.k, o.f); return o; };
-    /** Welle von s0 bis s1, Schwingungsrichtung w, Amplitude a, Phase ph(s), Mittellinie um hoch(s) versetzt */
+    /** Welle von s0 bis s1, Schwingungsrichtung w, Amplitude a (mit Vorzeichen), Phase ph(s), Mittellinie um hoch(s) versetzt */
     const lege = (o, s0, s1, w, a, ph, hoch = null) => {
       const [y, q] = richt(w), pt = (s) => { const e = a * Math.cos(ph(s)), h = Y + (hoch ? hoch(s) : 0); return [s, h + y * e, q * e]; };
-      o.k.visible = o.f.visible = a > 0.012; if (a <= 0.012) return;
+      o.k.visible = o.f.visible = Math.abs(a) > 0.012; if (!o.k.visible) return;
       o.k.setze(Array.from({ length: NK + 1 }, (_, i) => pt(s0 + (s1 - s0) * i / NK)));
       o.f.setze(Array.from({ length: NS }, (_, i) => { const s = s0 + (s1 - s0) * (i + 0.5) / NS; return [[s, Y + (hoch ? hoch(s) : 0), 0], pt(s)]; }));
     };
@@ -150,20 +153,22 @@ export default {
 
     /* ---- Schilder ---- */
     const s = {
-      p: k.schild('Polarisator', ort(ST.pol, Y + 2.1, 0), { dx: -10, dy: -26 }), pr: k.schild('Prisma', ort(ST.p1, Y + 1.5, 0), { dx: 0, dy: -44, handy: false }),
-      o: k.schild('Kristall', ort(ST.probe, Y + 1.2, 0), { dx: -6, dy: -72 }), m: k.schild('', () => mass.ort, { dx: 0, dy: 42 }),
-      a: k.schild('Analysator, gekreuzt', ort(ST.ana, Y - 2, 0), { dx: -86, dy: 60 }), b: k.schild('Kamerabild', [4.9, 3.2, -4.6], { dx: -50, dy: -4, linie: false }),
+      p: k.schild('Polarisator', ort(ST.pol, Y + 2.1, 0), { dx: -10, dy: -26 }), pr: k.schild('Prisma 1, teilt', ort(ST.p1, Y + 1.5, 0), { dx: 0, dy: -44, handy: false }),
+      pv: k.schild('Prisma 2, vereint', () => ort(ST.p2, prisma2.position.y + 1.5, 0), { dx: -26, dy: -32, handy: false }),
+      o: k.schild('Kristall', ort(ST.probe, Y + 1.72, 1.72), { dx: -44, dy: -52 }), m: k.schild('', () => mass.ort, { dx: 0, dy: 42 }),
+      a: k.schild('Analysator, gekreuzt', ort(ST.ana, Y - 2, 0), { dx: -86, dy: 60 }), b: k.schild('Kamerabild', [7.1, 4.95, -5.2], { dx: 0, dy: -14, linie: false }),
     };
     const mass = { ort: ort(2, Y - 1.7, 0), pfeil: rein(t.pfeil([0, 0, 0], [1, 0, 0], { px: 1.8, doppelt: true, spitze: 0.2 })), lote: rein(t.striche([[[0, 0, 0], [0, 1, 0]], [[0, 0, 0], [0, 1, 0]]], { px: 1, strich: 0.16 })) };
     k.griff('theta', () => { const w = rad(p.theta) + 0.5; return ort(ST.probe, Y + Math.cos(w) * 2.5, Math.sin(w) * 2.5); }, { richtung: [0, -1, 0], proEinheit: 28 });
     let uhr = 0;
     return {
-      neu(p) {
+      neu(p, id) {
+        if (id === 'verfahren') { const start = p.verfahren === 'pol' ? 140 : 50; if (p.gamma !== start) return k.setze('gamma', start); } // jedes Verfahren beginnt mit einem Wert, der etwas zeigt
         const pol = p.verfahren === 'pol', th = rad(p.theta), kb = phase(p.gamma);
-        tisch.rotation.x = th; steine.visible = pol; flach.visible = dicTeile.visible = !pol; prisma2.position.y = Y + 0.8 * (p.gamma / LAM - 0.5);
+        tisch.rotation.x = th; steine.visible = pol; flach.visible = dicTeile.visible = !pol; const hub = 0.8 * p.gamma / LAM; prisma2.position.y = Y + hub; fuss2.scale.y = Y - 1.66 + hub; fuss2.position.y = 0.16 + fuss2.scale.y / 2; // mittig ist der Bias null
         for (const [o, h, d] of scheiben) { const e = Math.max(0.05, 1.25 * p.gamma / LAM * d); o.scale.z = e; h.position.x = 0.04 + e / 2; }
         achse.position.x = 0.1 + 1.25 * p.gamma / LAM;
-        s.pr.sichtbar = !pol; s.o.text = pol ? 'Kristall auf Drehtisch' : 'Zelle auf Drehtisch'; aus.alpha = 0.85 * Math.sqrt(hell(p));
+        s.pr.sichtbar = s.pv.sichtbar = !pol; s.o.text = pol ? 'Kristall' : 'Zelle'; aus.alpha = 0.85 * Math.sqrt(hell(p));
         const u = 11, faden = (q, y) => (Math.min(Math.abs(q + y), Math.abs(q - y)) < 0.09 && Math.hypot(q, y) > 1.1 ? 0.1 : 0);
         if (pol) {
           const alle = KRISTALLE.map(([q0, y0, len, br, w, d]) => ({ q0, y0, len, br, d, dy: Math.cos(rad(45 - w)), dq: -Math.sin(rad(45 - w)), hell: Math.sin(2 * (th + rad(w))) ** 2 }));
@@ -174,7 +179,7 @@ export default {
           });
         } else {
           // Belichtet auf gleichen Untergrund, wie es eine Kamera tut; hoch 2,2 gleicht die Tonkurve von male() aus
-          const ziel = 0.46 / Math.max(dic(0, kb), 0.006);
+          const ziel = belichtung(p);
           schirm.male((a, c) => (dic(phase(unterschied(a * u, c * u, th)), kb) * ziel) ** 2.2 + faden(a * u, c * u) * 0.4);
         }
         karte.neu();
@@ -187,16 +192,18 @@ export default {
           lege(w0, ST.pol, s0, 45, A, grund(0));
           lege(w1, s0, ST.ana, 45 - p.theta, A * Math.cos(th), (x) => grund(0)(x) + d * rampe(x));
           lege(w2, s0, ST.ana, 135 - p.theta, A * Math.sin(th), grund(0));
+          // Hinter dem Analysator bleibt die Summe beider Anteile in dessen Richtung, das Vorzeichen folgt aus sin 2θ
+          lege(w3, ST.ana, ST.kam, -45, A * Math.sin(2 * th) * Math.sin(d / 2), grund(d / 2 + Math.PI / 2));
           b1.k.visible = b1.f.visible = b2.k.visible = b2.f.visible = false;
         } else {
-          // Anteil 1 schwingt in y (Scherrichtung) und läuft oben, Anteil 2 schwingt quer und läuft unten
-          const vs = 0.5, h1 = wegGedreht(0, vs * MIN, th), h2 = wegGedreht(0, -vs * MIN, th), a = A * Math.SQRT1_2, zu = (x) => vs * klemm((x - ST.p1) / (ST.l1 - ST.p1), 0, 1) * klemm((ST.p2 - x) / (ST.p2 - ST.l2), 0, 1);
+          // Anteil 1 schwingt in y (Scherrichtung) und läuft oben, Anteil 2 schwingt quer, läuft unten und bekommt den Bias.
+          // Gezeichnet liegen sie weit auseinander, ihr Wegunterschied ist trotzdem der echte
+          const vs = 0.5, fl = flanke(p), mitte = wegGedreht(0, 0, th), h1 = mitte - fl / 2, h2 = mitte + fl / 2, a = A * Math.SQRT1_2, zu = (x) => vs * klemm((x - ST.p1) / (ST.l1 - ST.p1), 0, 1) * klemm((ST.p2 - x) / (ST.p2 - ST.l2), 0, 1);
           const durch = (h) => (x) => grund(0)(x) + phase(h) * klemm((x - ST.probe) / 0.7, 0, 1);
           lege(w0, ST.pol, ST.p1, 45, A, grund(0)); lege(b1, ST.p1, ST.p2, 0, 0.42, durch(h1), zu); lege(b2, ST.p1, ST.p2, 90, 0.42, durch(h2), (x) => -zu(x));
-          lege(w1, ST.p2, ST.ana, 0, a, grund(phase(h1) + d)); lege(w2, ST.p2, ST.ana, 90, a, grund(phase(h2)));
+          lege(w1, ST.p2, ST.ana, 0, a, grund(phase(h1))); lege(w2, ST.p2, ST.ana, 90, a, grund(phase(h2) + d));
+          lege(w3, ST.ana, ST.kam, -45, A * Math.sin((phase(fl) + d) / 2), grund(phase(mitte) + d / 2 - Math.PI / 2));
         }
-        // Hinter dem Analysator: nur der Anteil in dessen Richtung. Amplitude aus der Intensität
-        lege(w3, ST.ana, ST.kam, -45, A * Math.sqrt(hell(p)), grund(d / 2 + Math.PI / 2));
         // Maßpfeil zwischen zwei Wellenbergen: der langsame Anteil liegt um Γ zurück
         const zeig = pol && p.gamma > 40 && Math.abs(Math.sin(2 * th)) > 0.05; mass.pfeil.visible = mass.lote.visible = s.m.sichtbar = zeig;
         if (zeig) {
@@ -216,6 +223,7 @@ function maleKarte(c, B, H, stil, p) {
     const y0 = H * 0.82, y1 = H * 0.26, X = (g) => x0 + (x1 - x0) * g / 180, I = (g) => gekreuztePolarisatoren(rad(g), DN, p.gamma / DN / 1000, LAM);
     text('Helligkeit beim Drehen', x0, px * 1.35); c.strokeStyle = stil.blass; c.lineWidth = 2; for (const g of [0, 45, 90, 135, 180]) { c.beginPath(); c.moveTo(X(g), y1); c.lineTo(X(g), y0); c.stroke(); text(g + '°', X(g), H * 0.82 + px * 1.1, g === 0 ? 'left' : g === 180 ? 'right' : 'center'); }
     c.strokeStyle = stil.tusche; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke();
+    c.strokeStyle = stil.blass; c.lineWidth = 2; c.setLineDash([10, 8]); c.beginPath(); c.moveTo(x0, y1); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]); text('100 %', x1, y1 - px * 0.3, 'right');
     linie((q) => y0 - (y0 - y1) * I(q * 180)); c.lineTo(x1, y0); c.lineTo(x0, y0); c.globalAlpha = 0.22; c.fillStyle = stil.licht(LAM); c.fill(); c.globalAlpha = 1;
     linie((q) => y0 - (y0 - y1) * I(q * 180)); c.strokeStyle = stil.licht(LAM); c.lineWidth = 6; c.stroke();
     c.beginPath(); c.arc(X(p.theta), y0 - (y0 - y1) * I(p.theta), px * 0.42, 0, 7); c.fillStyle = stil.tusche; c.fill();
@@ -223,8 +231,8 @@ function maleKarte(c, B, H, stil, p) {
     const u = 11, th = rad(p.theta), y0 = H * 0.47, y2 = H * 0.95, hoch = H * 0.24, hI = H * 0.27, I = (q) => dic(phase(unterschied(0, (q * 2 - 1) * u, th)), phase(p.gamma));
     const f = (q) => y0 - hoch * wegGedreht(0, (q * 2 - 1) * u, th) / 200;
     linie(f); c.lineTo(x1, y0); c.lineTo(x0, y0); c.closePath(); c.globalAlpha = 0.18; c.fillStyle = stil.tusche; c.fill(); c.globalAlpha = 1; c.strokeStyle = stil.tusche; c.lineWidth = 3.5; c.stroke();
-    text('optischer Weg', x0, px * 1.3); const gr = dic(0, phase(p.gamma)), dehn = Math.max(0.03, Math.max(...Array.from({ length: 121 }, (_, i) => Math.abs(I(i / 120) - gr)))), J = (q) => y2 - hI / 2 - hI / 2 * (I(q) - gr) / dehn;
-    c.strokeStyle = stil.blass; c.lineWidth = 2; c.setLineDash([10, 8]); c.beginPath(); c.moveTo(x0, y2 - hI / 2); c.lineTo(x1, y2 - hI / 2); c.moveTo((x0 + x1) / 2, H * 0.2); c.lineTo((x0 + x1) / 2, y2); c.stroke(); c.setLineDash([]);
-    linie(J); c.strokeStyle = stil.licht(LAM); c.lineWidth = 6; c.stroke(); text('Helligkeit im Bild', x0, y0 + px * 1.15);
+    text('optischer Weg', x0, px * 1.3); text('Mitte', (x0 + x1) / 2 + px * 0.25, px * 1.3); const ziel = belichtung(p), J = (q) => y2 - hI * klemm(I(q) * ziel, 0, 1); // Maßstab wie im Kamerabild, gestrichelt der Untergrund
+    c.strokeStyle = stil.blass; c.lineWidth = 2; c.setLineDash([10, 8]); c.beginPath(); c.moveTo(x0, J(0)); c.lineTo(x1, J(0)); c.moveTo((x0 + x1) / 2, H * 0.06); c.lineTo((x0 + x1) / 2, y2); c.stroke(); c.setLineDash([]);
+    linie(J); c.strokeStyle = stil.licht(LAM); c.lineWidth = 6; c.stroke(); text('Helligkeit', x0, y0 + px * 1.15);
   }
 }

@@ -5,8 +5,11 @@ const NM = 550, INNEN = 0.8, AUSSEN = 0.95, STREU = 0.02, FELD = 11; // Hohlkege
 const T = (p) => 10 ** -p.A, dunkel = (p) => p.verfahren === 'dunkel';
 /** Anteil des direkten Lichts, der ins Objektiv gelangt. Die Pupille ist nach der Sinusbedingung in NA gleichmäßig gefüllt */
 const untergrund = (p) => (dunkel(p) ? klemm((p.NA ** 2 - INNEN ** 2) / (AUSSEN ** 2 - INNEN ** 2), 0, 1) : 1);
-/** Michelson-Kontrast eines farblosen Partikels, das den Anteil STREU des Lichts streut */
-const partikel = (p) => { const u = untergrund(p); return dunkel(p) ? STREU / (STREU + 2 * u) : STREU / (2 - STREU); };
+/** Helligkeit hinter einer Stelle, die den Anteil S streut. Jede Beleuchtungsrichtung zählt für sich: Trifft sie das Objektiv (Anteil u),
+    fehlt dort S wie im Hellfeld. Läuft sie vorbei, kommt nur S an wie im Dunkelfeld */
+const helligkeit = (u, S, T = 1) => u * (T - S) + (1 - u) * S;
+/** Michelson-Kontrast eines farblosen Partikels gegen den Untergrund */
+const partikel = (p) => { const u = untergrund(p), I = helligkeit(u, STREU); return Math.abs(I - u) / (I + u); };
 const proz = (x) => (x > 0.9995 ? '100' : x < 0.0005 ? '0' : fest(x * 100, 1));
 
 /* Kondensor als eine Glaslinse mit ebener Frontfläche: jeder Strahl erfüllt Snellius, alle treffen sich in der Probe */
@@ -29,17 +32,17 @@ export default {
     ['Hohlkegel', 'Licht aus allen Richtungen ringsum, aber keines nahe der Achse.'],
     ['Kontrast', '(*I*_max_ − *I*_min_) / (*I*_max_ + *I*_min_). Bei schwarzem Grund sind es 100 %.'],
   ],
-  grenze: 'Angenommen ist, dass ein Partikel 2 % des Lichts streut, das auf sein Beugungsscheibchen fällt. Partikel unter 100 nm streuen weit weniger, dann stört jedes Staubkorn. Die Winkel stimmen, der Kondensor ist vereinfacht, Probe und Streulicht sind vergrößert.',
+  grenze: 'Angenommen: Ein Partikel streut 2 % des Lichts auf seinem Beugungsscheibchen. Das schaffen erst Kunststoffkugeln von rund 300 nm, bei 100 nm ist es etwa 0,01 %. Die Winkel stimmen, Probe und Streulicht sind vergrößert, Tubuslinse und Kamera fehlen.',
   frage: {
     text: 'Im Dunkelfeld leuchten Partikel von 50 nm als helle Punkte. Was verrät dir ein solcher Punkt?',
     antworten: [{ t: 'Dass dort etwas Licht streut', richtig: true }, { t: 'Wie groß das Partikel wirklich ist' }, { t: 'Dass Dunkelfeld feiner auflöst als Hellfeld' }],
-    warum: '**Nur, dass dort etwas streut.** Jedes Partikel weit unter der Auflösungsgrenze wird zum gleich großen Beugungsscheibchen, ob es 50 oder 100 nm misst. Du siehst es, weil der Grund schwarz ist, wie einen Stern am Nachthimmel. Liegen zwei davon dichter als die Auflösungsgrenze, verschmelzen sie zu einem Fleck.',
+    warum: '**Dass dort etwas streut.** Unter der Auflösungsgrenze wird jedes Partikel zum gleich großen Beugungsscheibchen, ob es 50 oder 100 nm misst, wie ein Stern am Nachthimmel. Nur die Helligkeit gibt einen Hinweis: Bei gleichem Material streuen 100 nm rund 64-mal so viel wie 50 nm. Zwei dicht benachbarte Partikel verschmelzen zu einem Fleck.',
   },
-  abb: 'Dieselbe Probe, zwei Verfahren. Schalte um und verfolge, wohin das direkte Licht läuft. Hinten siehst du, was im Bild ankommt.',
+  abb: 'Schalte um und verfolge, wohin das direkte Licht läuft. Vom Hohlkegel ist nur ein Schnitt gezeichnet. Hinten siehst du, was im Bild ankommt.',
   regler: [
     { id: 'verfahren', name: 'Verfahren', art: 'wahl', wahl: [['hell', 'Hellfeld'], ['dunkel', 'Dunkelfeld']], wert: 'hell' },
     { id: 'A', name: 'Extinktion *A*', min: 0, max: 1.5, schritt: 0.01, wert: 0.5, stellen: 2 },
-    { id: 'NA', name: 'Objektiv *NA*_Obj_', min: 0.2, max: 0.95, schritt: 0.01, wert: 0.4, stellen: 2 },
+    { id: 'NA', name: 'Objektiv *NA*_Obj_', min: 0.25, max: 0.95, schritt: 0.01, wert: 0.4, stellen: 2 },
   ],
   werte: (p) => [
     { name: 'Transmission *T*', wert: proz(T(p)), einheit: '%' },
@@ -79,8 +82,10 @@ export default {
     const scheibe = k.zeige(t.gruppe()), rund = t.zylinder(hI, hI, 0.1, { achse: 'x', ton: 0.55 }), sf = b.fuss(Y - hI + 0.1, { b: 0.8 }); sf.position.y = -Y; scheibe.add(rund, sf);
     // Kondensorlinse: das Profil folgt aus derselben Rechnung wie die Strahlen
     const profil = [[0, -WD - DICK]]; for (let i = 1; i <= 24; i++) { const q = kondensor(0.965 * i / 24); profil.push([q.h, q.x]); }
-    const letzter = profil[profil.length - 1]; profil.push([letzter[0], -WD], [0, -WD]);
+    const letzter = profil[profil.length - 1];
     const glas = k.zeige(t.drehkoerper(profil, { achse: 'x', glas: true, px: 1.6, kante: 0, zweiseitig: false })); glas.position.set(X, Y, 0);
+    // Rand und ebene Fläche bekommen keinen Umriss: Fast von der Kante gesehen würde er zum schwarzen Balken
+    const plan = k.zeige(t.drehkoerper([letzter, [letzter[0], -WD], [0, -WD]], { achse: 'x', glas: true, umriss: false, kante: 0, zweiseitig: false })); plan.position.set(X, Y, 0);
     const fassung = k.zeige(t.ring(letzter[0] + 0.08, 0.1, { achse: 'x' })); fassung.position.set(X - WD - 0.16, Y, 0);
     const kf = k.zeige(t.quader(0.6, 0.62, 1.5)); kf.position.set(X - WD - 0.16, 0.31, 0);
 
@@ -88,6 +93,7 @@ export default {
     const traeger = k.zeige(t.quader(0.14, 4.3, 3, { glas: true, px: 1.5 })); traeger.position.set(X - 0.13, Y, 0);
     const tf = k.zeige(b.fuss(Y - 2.15, { b: 0.7 })); tf.position.set(X - 0.13, 0, 0);
     const zelle = k.zeige(b.zelle({ r: 0.72, hoehe: 0.34 })); zelle.position.set(X - 0.06, Y, 0); zelle.rotation.z = -Math.PI / 2;
+    k.zeige(t.strich([[X + 0.02, Y + 2.2, 0], [X + 0.12, Y + 0.6, 0.02]], { px: 1.1, hand: 0.3 })); // Bezugslinie vom Schild Probe zur Zelle
     const farbstoff = new k.THREE.Color(); t.toene.push([farbstoff, 0.75]); t.toeneNeu();
     const haut = [zelle.children[0], zelle.userData.kern].map((g) => { const m = g.userData.flaeche.material; m.color = farbstoff; return m; });
     k.zeige(t.striche(PARTIKEL.map(([x, y]) => { const q = [X + 0.02, Y + y * 0.125, -x * 0.125]; return [q, [q[0] + 0.02, q[1], q[2]]]; }), { px: 2.6 }));
@@ -106,18 +112,18 @@ export default {
     const wuerfle = (q) => { q.c = k.zufall() < 0.85 ? 1 - k.zufall() ** 1.6 : -k.zufall(); q.w = k.zufall() * 6.283; }; teil.forEach(wuerfle);
 
     // Rundes Bild hinten rechts
-    const NB = 120, rb = 2.65, bild = l.schirm(2 * rb, 2 * rb, { nx: NB, ny: NB, nm: NM }), rahmen = k.zeige(t.gruppe());
+    const NB = 120, rb = 2.65, BY = 4.75, bild = l.schirm(2 * rb, 2 * rb, { nx: NB, ny: NB, nm: NM }), rahmen = k.zeige(t.gruppe());
     bild.material.fog = false; bild.geometry.dispose(); bild.geometry = new k.THREE.CircleGeometry(rb, 72);
-    rahmen.add(bild, t.ring(rb + 0.08, 0.1, { achse: 'z' })); rahmen.position.set(7, 4.25, -4); rahmen.rotation.set(-0.35, -0.2, 0);
-    const bf = k.zeige(b.fuss(1.7)); bf.position.set(7, 0, -3.15);
+    rahmen.add(bild, t.ring(rb + 0.08, 0.1, { achse: 'z' })); rahmen.position.set(7, BY, -4); rahmen.rotation.set(-0.35, -0.2, 0);
+    const bf = k.zeige(b.fuss(BY - 2.55)); bf.position.set(7, 0, -3.15);
     const feld = praeparat(NB, k.zufall), weich = {}, tb = new Float32Array(NB * NB);
     let naBild = 0, an = dunkel(p) ? 1 : 0, ziel = an, weit = 1.8;
 
     const s = {
       blende: k.schild('Zentralblende', vorn(() => [X - 6.15, scheibe.position.y + hI * 0.75, scheibe.position.z - 0.6]), { dx: 10, dy: -52 }),
-      kond: k.schild('Kondensor', vorn([X - 2.4, Y + 1.5, -1.3]), { dx: 20, dy: -56, handy: false }), probe: k.schild('Probe', vorn([X - 0.05, Y - 1.4, 1.3]), { dx: -50, dy: 44 }),
-      direkt: k.schild('direktes Licht', vorn(() => s.ort), { dx: 34, dy: -38 }), streu: k.schild('gestreutes Licht', vorn(() => [X + weit * 0.55, Y - 0.12, 0.15]), { dx: 34, dy: 88 }),
-      bild: k.schild('Bild der Probe', vorn([7 - rb * 0.72, 4.25 + rb * 0.7, -4.8]), { dx: -34, dy: -20 }), ort: [X, Y, 0],
+      kond: k.schild('Kondensor', vorn([X - 2.4, Y + 1.5, -1.3]), { dx: 20, dy: -56, handy: false }), probe: k.schild('Probe', vorn([X + 0.02, Y + 2.2, 0]), { dx: 0, dy: -14, linie: false }),
+      direkt: k.schild('direktes Licht', vorn(() => s.ort), { dx: 54, dy: -34 }), streu: k.schild('gestreutes Licht', vorn(() => s.streuOrt), { dx: 34, dy: 88 }),
+      bild: k.schild('Bild der Probe', vorn([7 - rb * 0.72, BY + rb * 0.7, -4.8]), { dx: -34, dy: -20 }), ort: [X, Y, 0], streuOrt: [X, Y, 0],
     };
     k.griff('NA', vorn(() => [X + weit + 1.5, Y - 0.8, 1.25]), { richtung: [-1, 0, 0], proEinheit: 0.3 });
 
@@ -136,13 +142,18 @@ export default {
         else { const e = hw < R + 0.1 ? weit : Math.min(3 / tan, 3); danach.push([ort(X, 0), ort(X + e, -vz * e * tan)]); }
       }
       vor.setze(davor); nach.setze(danach); nach.alpha = trans;
+      // Volle Hüllen nur im Hellfeld. Im Dunkelfeld ist die Mitte leer, dort stehen nur die Strahlen des Schnitts oben und unten
+      lampe.setze([[LINKS, hA], [X - mische(5.6, 6.1, q), hA]]);
       [sa, si].forEach((na, i) => {
         const c = kondensor(Math.max(na, 0.002)), tan = na / Math.sqrt(1 - na * na), e = na > p.NA ? Math.min(3 / Math.max(tan, 0.1), 3) : weit, da = i ? q : 1;
-        huelle[i].setze([[i ? LINKS : X - 5.55, c.h], [X + c.x, c.h], [X - WD, c.h2], [X, 0.01]]); huelle[i].alpha = 0.22 * da;
-        kegel[i].setze([[X, 0.01], [X + e, e * tan]]); kegel[i].alpha = 0.42 * trans * da;
+        huelle[i].setze([[i ? LINKS : X - 5.55, c.h], [X + c.x, c.h], [X - WD, c.h2], [X, 0.01]]); huelle[i].alpha = 0.22 * (1 - q) * da;
+        kegel[i].setze([[X, 0.01], [X + e, e * tan]]); kegel[i].alpha = 0.42 * trans * (1 - q) * da;
       });
       streu.setze([[X, 0.01], [X + weit, R * 0.98], [X + weit + 1.5, RP], [RECHTS, RP]]); streu.alpha = 0.3;
-      const tan = sa / Math.sqrt(1 - sa * sa), e = sa > p.NA ? 2.7 / tan : weit * 0.42; s.ort = ort(X + e, e * tan);
+      // Schilder am äußersten Strahl. Ist vor dem Objektiv kein Platz, rücken sie dahinter
+      const na = si + (sa - si) * (N - 0.5) / N, tan = na / Math.sqrt(1 - na * na), eng = weit < 1.6, e = weit * 0.42;
+      s.ort = na > p.NA ? ort(X + (weit * tan < R + 0.1 ? weit : 2.7 / tan), weit * tan < R + 0.1 ? weit * tan : 2.7) : eng ? ort(X + weit + 5.4, RP * na / p.NA) : ort(X + e, e * tan);
+      s.streuOrt = eng ? [X + weit + 5.7, Y - 0.6, 0.3] : [X + weit * 0.55, Y - 0.12, 0.15]; s.streu.dx = eng ? 10 : 34; s.streu.dy = eng ? 60 : 88;
       haut[0].opacity = 0.2 + 0.7 * (1 - 10 ** (-0.45 * p.A)); haut[1].opacity = 0.3 + 0.7 * (1 - T(p));
     }
     function male(p) {
@@ -158,7 +169,7 @@ export default {
       }
       if (weich.A !== p.A || weich.NA !== p.NA) { weich.A = p.A; weich.NA = p.NA; for (let i = 0; i < n; i++) tb[i] = 10 ** (-p.A * feld.farbe[i]); gauss(tb, NB, weich.sig, tb); }
       const tr = tb, u = untergrund({ ...p, verfahren: 'dunkel' }), hell = 1 / (STREU + 1.1 * u), q = an * an * (3 - 2 * an);
-      bild.male((_u, _v, i, j) => { const o = j * NB + i, S = STREU * weich.s[o] * tr[o]; return (1 - q) * 0.82 * (tr[o] - S) + q * hell * (u * tr[o] + S); }, { nm: NM });
+      bild.male((_u, _v, i, j) => { const o = j * NB + i, S = STREU * weich.s[o] * tr[o]; return (1 - q) * 0.82 * helligkeit(1, S, tr[o]) + q * hell * helligkeit(u, S, tr[o]); }, { nm: NM });
     }
     return {
       neu(p, id) { ziel = dunkel(p) ? 1 : 0; if (id === null) an = ziel; licht(p); male(p); },

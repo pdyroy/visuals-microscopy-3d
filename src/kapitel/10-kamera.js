@@ -20,10 +20,10 @@ export default {
   id: 'kamera', titel: 'Die Kamera',
   text: 'Ein Kamerachip ist ein Raster aus Eimern für Photonen. Jeder Eimer, also jedes Pixel, zählt nur, wie viel Licht in ihm landet, nicht wo. Sind die Eimer zu groß, verschwinden Details, die das Objektiv schon aufgelöst hat. Und weil Photonen einzeln und zufällig eintreffen, schwankt jede Zählung. Dieses Schrotrauschen hat auch die perfekte Kamera.',
   formel: '*SNR* = *N* / √(*N* + *σ*^2^)     *p*/*M* ≤ *d*/2',
-  formelText: '*N* gezählte Photonen, *σ* Ausleserauschen, *p* Pixelkante (hier 6,5 µm), *M* Vergrößerung, *d* = *λ*/(2 *NA*) feinste Periode',
+  formelText: '*N* gezählte Photonen, *σ* Ausleserauschen, *p* Pixelkante (6,5 µm), *M* Vergrößerung, *d* = *λ*/(2 *NA*) feinste Periode',
   begriffe: [
     ['Nyquist', 'Auf die feinste Periode des Bildes müssen mindestens zwei Pixel kommen.'],
-    ['*SNR*', 'Signal geteilt durch seine zufällige Schwankung, von einer Aufnahme zur nächsten.'],
+    ['*SNR*', 'Signal-Rausch-Verhältnis: Signal geteilt durch seine Schwankung von Aufnahme zu Aufnahme.'],
     ['Ausleserauschen', 'Fehler der Elektronik beim Zählen, in Elektronen. Er kommt bei jeder Aufnahme dazu.'],
   ],
   grenze: '*N* zählt nachgewiesene Photonen, das sind im besten Fall 80 bis 95 % der ankommenden. Untergrund und Dunkelstrom fehlen. Der Regler hält *N* fest: Bei gleichem Licht bekommt ein Pixel nach doppelter Vergrößerung nur ein Viertel der Photonen.',
@@ -32,30 +32,30 @@ export default {
     antworten: [{ t: 'Es bleibt gleich, das Rauschen wächst ja mit' }, { t: 'Es vervierfacht sich' }, { t: 'Es verdoppelt sich', richtig: true }],
     warum: '**Es verdoppelt sich.** Das Signal wächst auf das Vierfache, das Schrotrauschen aber nur mit der Wurzel, also auf das Doppelte. Wer das *SNR* verzehnfachen will, braucht hundertmal so viele Photonen. Nur bei sehr wenig Licht, wenn das Ausleserauschen überwiegt, steigt es schneller.',
   },
-  abb: 'Ein Filamentbündel gabelt sich, gesehen mit *NA* 1,4 bei 550 nm. Säulenhöhe: gezählte Photonen, gemessen an *N*. Der Photonenregen ist ausgedünnt.',
+  abb: 'Filamentbündel bei *NA* 1,4 und 550 nm. Das hellste Pixel zählt im Mittel *N* Photonen. Säulenhöhe mit automatischem Kontrast, Photonenregen ausgedünnt.',
   regler: [
     { id: 'M', name: 'Vergrößerung *M*', min: 10, max: 100, schritt: 1, wert: 25, log: true, format: (v) => `${Math.round(v)}×` },
-    { id: 'n', name: 'Photonen je Pixel *N*', min: 1, max: 10000, schritt: 1, wert: 30, log: true, format: (v) => String(Math.round(v)) },
+    { id: 'n', name: 'Photonen *N*', min: 1, max: 10000, schritt: 1, wert: 30, log: true, format: (v) => String(Math.round(v)) },
     { id: 'r', name: 'Ausleserauschen *σ*', art: 'wahl', wahl: [[0.3, '0,3 e^−^'], [1.6, '1,6 e^−^'], [6, '6 e^−^']], wert: 1.6 },
   ],
   werte: (p) => [
     { name: 'Pixel in der Probe', wert: fest(kante(p), 0), einheit: 'nm' },
     { name: 'Pixel je Periode *d*', wert: fest(abbeGrenze(NM, NA) / kante(p), 2), einheit: passt(p) ? 'reicht' : 'zu wenig' },
-    { name: '*SNR* bei *N*', wert: snrText(p) },
+    { name: '*SNR* hellstes Pixel', wert: snrText(p) },
   ],
   rechnung: (p) => [
     `*p*/*M* = 6500 nm / ${Math.round(p.M)} = ${fest(kante(p), 1)} nm, erlaubt sind ${fest(nyquistPixel(NM, NA), 1)} nm`,
     `*SNR* = ${Math.round(p.n)} / √(${Math.round(p.n)} + ${fest(p.r, 1)}^2^) = ${snrText(p)}`,
   ],
   aufgabe: {
-    text: 'Taste fein genug ab (mindestens 2 Pixel je Periode) und erreiche ein *SNR* von 20.',
+    text: 'Taste fein genug ab (mindestens 2 Pixel je Periode) und erreiche im hellsten Pixel ein *SNR* von 20.',
     geschafft: (p) => passt(p) && snr(p.n, 0, p.r) >= 19.95,
     lob: 'Geschafft. Ab etwa 67-fach ist jedes Detail abgetastet, das *NA* 1,4 liefert. Noch mehr Vergrößerung zeigt nichts Neues, sie verteilt das Licht nur auf mehr Pixel.',
   },
   demo: [
     { text: 'Große Pixel in der Probe: Die Gabel verschwindet in groben Stufen, obwohl die Optik sie auflöst.', dauer: 6, p: { M: 12, n: 300, r: 1.6 } },
     { text: 'Mehr Vergrößerung legt mehr Pixel auf dieselbe Stelle. Ab zwei Pixeln je Periode ist alles da.', dauer: 7, p: { M: 72 }, kamera: { hoehe: 40, drehung: -10 } },
-    { text: 'Vier Photonen je Pixel, fast ohne Ausleserauschen. Trotzdem bestimmt der Zufall, welche Säule hoch ist.', dauer: 6, p: { n: 4, r: 0.3 }, kamera: { hoehe: 30, drehung: 14 } },
+    { text: 'Vier Photonen im hellsten Pixel, fast ohne Ausleserauschen. Trotzdem bestimmt der Zufall, welche Säule hoch ist.', dauer: 6, p: { n: 4, r: 0.3 }, kamera: { hoehe: 30, drehung: 14 } },
     { text: 'Hundertmal mehr Photonen, zehnmal besseres *SNR*. Das Bild wird glatt.', dauer: 6, p: { n: 400 }, kamera: { hoehe: 36, drehung: -4 } },
   ],
   kamera: { hoehe: 36, drehung: -6, breite: 19, oben: 7 },
@@ -96,23 +96,29 @@ export default {
       seiten.forEach((s, n) => { for (let e = 0; e < 4; e++) { const o = q * 20 + n * 4 + e, [c, d] = n ? s[e === 0 || e === 3 ? 0 : 1] : s[e]; pos[o * 3] = X[c]; pos[o * 3 + 1] = n && e < 2 ? 0 : H; pos[o * 3 + 2] = Z[d]; hell[o] = Math.min(1, h) * (n && e < 2 ? 0.55 : 1); } });
     };
     const zeichne = (schirm = true) => {
-      for (let q = 0; q < nx * ny; q++) saeule(q, ist[q]); geo.setDrawRange(0, nx * ny * 30); geo.attributes.position.needsUpdate = geo.attributes.aW.needsUpdate = true; if (!schirm) return;
+      for (let q = 0; q < nx * ny; q++) saeule(q, ist[q]); geo.setDrawRange(0, nx * ny * 30); geo.attributes.position.needsUpdate = geo.attributes.aW.needsUpdate = true; umrande(); if (!schirm) return;
       const tx = FELD[0] / (NX * 2); kamera.male((u, v, i, j) => ist[Math.floor(((NY * 2 - 1 - j + 0.5) * tx - y0) / a) * nx + Math.floor(((i + 0.5) * tx - x0) / a)], { nm: NM });
     };
-    const mass = k.zeige(t.pfeil([0, 1, 0], [1, 1, 0], { doppelt: true, px: 1.8, spitze: 0.14 })), massOrt = [0, 1, 0];
+    // Ein Pixel der vorderen Reihe ist dick umrandet, seine Kanten wachsen mit der Säule. Unter U0 läge der Umriss hinter dem Rand des Gehäuses
+    const leer = [[0, 0, 0], [0, 0, 0]], umrandung = k.zeige(t.striche(Array.from({ length: 7 }, () => leer), { px: 3.2, hand: 0.3, vor: 0.12 })), massOrt = [0, 1, 0], U0 = 0.78; let muster = 0;
+    const umrande = () => {
+      const o = muster * 60, y = Math.max(YC + pos[o + 1] + 0.01, U0), xa = pos[o], xb = pos[o + 3], za = pos[o + 8] + ZC, zb = pos[o + 2] + ZC;
+      umrandung.setze([[[xa, y, zb], [xb, y, zb]], [[xb, y, zb], [xb, y, za]], [[xb, y, za], [xa, y, za]], [[xa, y, za], [xa, y, zb]], [[xa, U0, zb], [xa, y, zb]], [[xb, U0, zb], [xb, y, zb]], [[xa, U0, zb], [xb, U0, zb]]]);
+    };
     // Photonenregen: Orte nach dem Lichtbild gewürfelt
     const MP = 200, regen = k.zeige(l.photonen(MP, { nm: NM, px: 7 })), spur = k.zeige(l.strahlen(Array.from({ length: MP }, () => [[0, 0, 0], [0, 0, 0]]), { nm: NM, px: 1.4, alpha: 0.5 })), tropfen = Array.from({ length: MP }, () => ({ x: 0, z: 0, s: k.zufall() }));
     const wuerfle = (q) => { for (let v = 0; v < 60; v++) { const i = Math.floor(k.zufall() * NX), j = Math.floor(k.zufall() * NY); if (k.zufall() < I[j * NX + i]) { q.x = (i + 0.5) * ZELLE; q.z = (j + 0.5) * ZELLE; return; } } };
     tropfen.forEach(wuerfle);
     k.schild('Bild der Optik', [-4.5, 0.66, -4.12], { dx: 0, dy: 13, linie: false }); k.schild('Bild der Kamera', [4.5, 0.66, -4.12], { dx: 0, dy: 13, linie: false });
-    const sm = k.schild('', () => massOrt, { dx: 0, dy: 23, linie: false }); k.schild('Photonen', [-CB / 2 - 1.9, 2.6, ZC], { dx: 0, dy: 0, linie: false, handy: false });
+    const sm = k.schild('', () => massOrt, { dx: 0, dy: 29 }); k.schild('Photonen', [-CB / 2 + 1.35, 3.2, ZC], { dx: -112, dy: 4, handy: false });
     return {
       neu(q) {
         a = kante(q); nx = Math.ceil(FELD[0] / a - 1e-6); ny = Math.ceil(FELD[1] / a - 1e-6); x0 = (FELD[0] - nx * a) / 2; y0 = (FELD[1] - ny * a) / 2; const z = a / ZELLE;
-        mu = Array.from({ length: nx * ny }, (_, i) => { const xa = Math.max(0, x0 + (i % nx) * a) / ZELLE, ya = Math.max(0, y0 + Math.floor(i / nx) * a) / ZELLE, xb = Math.min(NX, xa + z), yb = Math.min(NY, ya + z); return q.n * (S(xb, yb) - S(xa, yb) - S(xb, ya) + S(xa, ya)) / ((xb - xa) * (yb - ya)); });
+        mu = Array.from({ length: nx * ny }, (_, i) => { const xa = Math.max(0, x0 + (i % nx) * a) / ZELLE, ya = Math.max(0, y0 + Math.floor(i / nx) * a) / ZELLE, xb = Math.min(NX, xa + z), yb = Math.min(NY, ya + z); return (S(xb, yb) - S(xa, yb) - S(xb, ya) + S(xa, ya)) / ((xb - xa) * (yb - ya)); });
+        const hoch = Math.max(...mu); mu = mu.map((m) => m * q.n / hoch); // Ein Pixel mittelt über seine Fläche. N soll im hellsten wirklich ankommen
         voll = q.n + 2 * Math.sqrt(q.n + q.r * q.r); // Kontrast wie bei einer Kamera nachgestellt: N plus zwei Standardabweichungen
-        rnd = zufall(7); zahlen = mu.map((m) => poisson(m, rnd)); lies(q); ist = ziel.slice(); uhr = 0; stufe = STUFEN; unruhig = false; zeichne();
-        const m = Math.floor(nx / 2), xa = (x0 + m * a) * F - CB / 2, xb = xa + a * F, zf = ZC + CT / 2 + 0.3; mass.setze([xa, 0.9, zf], [xb, 0.9, zf]); massOrt[0] = (xa + xb) / 2; massOrt[1] = 0.9; massOrt[2] = zf; sm.text = `ein Pixel: ${fest(a, 0)} nm in der Probe`;
+        rnd = zufall(7); zahlen = mu.map((m) => poisson(m, rnd)); lies(q); ist = ziel.slice(); uhr = 0; stufe = STUFEN; unruhig = false; const m = Math.floor(nx / 2); muster = (ny - 1) * nx + m; zeichne();
+        massOrt[0] = (x0 + (m + 0.5) * a) * F - CB / 2; massOrt[1] = U0; massOrt[2] = ZC + CT / 2; sm.text = `ein Pixel: ${fest(a, 0)} nm in der Probe`;
       },
       bild(zeit, dt, q) {
         // Ablauf: Das ausgelesene Bild steht PAUSE Sekunden, dann läuft eine neue Belichtung in STUFEN gleichen Schritten, am Ende wird ausgelesen
