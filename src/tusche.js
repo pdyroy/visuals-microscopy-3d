@@ -16,7 +16,7 @@ export const UNI = {
   uZeit: { value: 0 },
   uTusche: { value: FARBE.tusche },
   uPapier: { value: FARBE.papier },
-  uZeigen: { value: 1 },
+  uHebung: { value: 1 }, // 0: Zeichnung liegt flach, dann ohne Umrisshülle
 };
 export function setzeDunkel(d) {
   UNI.uDunkel.value = d;
@@ -60,18 +60,18 @@ export function papierMaterial({ farbe = FARBE.papier, schraffur = 1, seite = TH
 function umrissMaterial(px, durchsichtig) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide, transparent: durchsichtig,
-    uniforms: { uRes: UNI.uRes, uTusche: UNI.uTusche, uPx: { value: px } },
+    uniforms: { uRes: UNI.uRes, uTusche: UNI.uTusche, uHebung: UNI.uHebung, uPx: { value: px } },
     vertexShader: /* glsl */`
-      attribute vec3 aN; uniform vec2 uRes; uniform float uPx;
+      attribute vec3 aN; uniform vec2 uRes; uniform float uPx; uniform float uHebung;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vec3 n = normalMatrix * aN;
         vec4 p = projectionMatrix * mv;
         vec2 d = vec2(projectionMatrix[0][0] * n.x, projectionMatrix[1][1] * n.y) * uRes;
         d = d / max(length(d), 1e-5);
-        float w = uPx * (0.86 + 0.28 * sin(dot(position, vec3(2.1, 1.7, 2.6))));
+        float w = uPx * smoothstep(0.1, 0.45, uHebung) * (0.86 + 0.28 * sin(dot(position, vec3(2.1, 1.7, 2.6))));
         p.xy += d * w * 2.0 / uRes * p.w;
-        gl_Position = p;
+        gl_Position = uHebung < 0.12 ? vec4(2.0, 2.0, 2.0, 1.0) : p;
       }`,
     fragmentShader: /* glsl */`
       uniform vec3 uTusche;

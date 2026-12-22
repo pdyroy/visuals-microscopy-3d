@@ -2,7 +2,7 @@
 export default {
   id: 'titel', titel: 'Jedes Photon', abb: 'Weißes Licht von unten, eine gefärbte Probe in der Mitte, ein Auge oben. Tippe links auf ein Kapitel.',
   buchblick: { hoehe: 40 },
-  kamera: { hoehe: 20, drehung: 14, oben: 11, breite: 11 },
+  kamera: { hoehe: 20, drehung: 14, oben: 12.4, breite: 11 },
   szene(k) {
     k.wurzel.scale.setScalar(1.12); const m = k.zeige(k.b.mikroskop()), y = m.userData.y, X = 0.6; m.position.set(X, 0, 0); m.scale.setScalar(1);
     const auge = k.zeige(k.b.auge({ achse: 'y', r: 0.9 })); auge.position.set(X, 9.25, 0);

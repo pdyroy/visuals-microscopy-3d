@@ -203,14 +203,23 @@ function ohneGrafik() {
   document.documentElement.classList.add('ohne3d'); $('laden').remove(); const m = $('ohne3d'); m.hidden = false;
   m.innerHTML = `<h1>${BUCH.titel}</h1><p>Dein Browser konnte keine 3D-Grafik (WebGL) starten. Der ganze Text des Buchs steht trotzdem hier.</p><p>${VORBILD}</p>${KAPITEL.slice(1).map((k) => `<article id="t-${k.id}">${kapitelHtml(k, { statisch: true })}</article>`).join('')}`;
 }
-async function start() {
+/** Übernimmt Reglerstände nach einem Neuladen der Seite, nur bekannte und gültige Werte */
+function uebernimm(d) {
+  for (const [nr, m] of Object.entries(d?.je || {})) {
+    const k = KAPITEL[nr]; if (!k) continue; const ziel = merk(nr); ziel.wahl = [0, 1, 2].includes(m.wahl) ? m.wahl : -1; ziel.offen = !!m.offen; ziel.beruehrt = !!m.beruehrt;
+    for (const r of k.regler || []) { const v = m.p?.[r.id]; if (r.art === 'wahl' ? r.wahl.some((w) => w[0] === v) : typeof v === 'number' && v >= r.min && v <= r.max) ziel.p[r.id] = v; }
+  }
+  if (typeof d?.licht === 'boolean') z.licht = d.licht;
+}
+async function start(daten = {}) {
+  uebernimm(daten);
   const f = (v) => { $('fortschritt').value = v; }; f(30);
   try { buch = new Buch($('c')); } catch (e) { fehler.push(String(e)); return ohneGrafik(); }
   buch.still = ruhig.matches; texte = new Beschriftung(buch); buch.beiDunkel = () => kit?.t.toeneNeu();
   await Promise.race([Promise.all(['400 20px "STIX Buch"', 'italic 400 20px "STIX Buch"', '650 20px "STIX Buch"', '700 20px "Altstandard"', 'italic 20px "Altstandard"'].map((s) => document.fonts.load(s, 'Aäλ≈'))), new Promise((r) => setTimeout(r, 4000))]); f(70);
   buch.schrifteNeu(); eingaben();
   const i = Math.max(0, KAPITEL.findIndex((k) => k.id === location.hash.slice(1))); z.nr = i; p = merk().p; oberflaeche(); groesse(); raum(true);
-  buch.setze(kap(), BUCH, KAPITEL.slice(1), -1); baueSzene(); f(100);
+  buch.setze(kap(), BUCH, KAPITEL.slice(1), merk().wahl); buch.klappeSofort(merk().offen); baueSzene(); f(100);
   if (i > 0 || buch.still) { buch.rahme(standard(), blick(standard()), 0); buch._heben(buch.still ? 1 : 0); }
   else { buch.schliesse(); buch.rahme('einband', {}, 0); }
   requestAnimationFrame((t) => { letzte = t; schritt(0, t); $('laden').classList.add('weg'); setTimeout(() => $('laden').remove(), 700); requestAnimationFrame(takt); });
@@ -218,4 +227,5 @@ async function start() {
   await buch.hebe(); z.beschaeftigt = false; window.photon.bereit = true;
 }
 window.photon = { fehler, KAPITEL, z, gehe, setze: (id, v) => { merk().beruehrt = true; setze(id, v); }, ansicht, text, starteDemo, klappe, waehle, licht: (d) => { z.licht = d; raum(true); }, get p() { return p; }, get buch() { return buch; }, get szene() { return szene; }, get texte() { return texte; }, schritt, klartext, bereit: false };
-start();
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ je: z.je, licht: z.licht }));
+if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});

@@ -82,12 +82,15 @@ export class Buch {
       g.strokeRect(1, 1, b - 2, h - 2); g.lineWidth = 0.02; g.strokeRect(1.2, 1.2, b - 2.4, h - 2.4);
       g.font = `700 3.3px ${TITELSCHRIFT}`; g.fillText('Jedes Photon', b / 2, 5.4);
       g.font = `italic 0.86px ${TEXTSCHRIFT}`; g.fillText('Ein Buch über das Licht im Mikroskop', b / 2, 6.9);
-      // Prägung: Linse zerlegt keinen Strahl, sie sammelt ihn. Links Tusche, rechts Spektrum
+      // Prägung: eine farbkorrigierte Linse sammelt Strahlen aller Farben in einem Punkt
       const cy = 11.9, lx = b / 2;
-      g.lineWidth = 0.07; g.beginPath(); g.ellipse(lx, cy, 0.62, 3, 0, 0, 7); g.stroke();
-      for (let i = 0; i < 9; i++) { const y = cy + (i - 4) * 0.58; g.strokeStyle = silber; g.beginPath(); g.moveTo(2.6, y); g.lineTo(lx, y); g.stroke(); const [r, gg, bb] = farbe(420 + i * 32); g.strokeStyle = `rgb(${r * 255},${gg * 255},${bb * 255})`; g.beginPath(); g.moveTo(lx, y); g.lineTo(b - 2.6, cy - (y - cy) * 0.32); g.stroke(); }
+      g.lineWidth = 0.07;
+      for (let i = 0; i < 9; i++) { const y = cy + (i - 4) * 0.58; const [r, gg, bb] = farbe(430 + i * 30).map((v) => 0.25 + 0.75 * v); g.strokeStyle = `rgb(${r * 255},${gg * 255},${bb * 255})`; g.beginPath(); g.moveTo(2.6, y); g.lineTo(lx, y); g.lineTo(b - 2.6, cy - (y - cy) * 0.32); g.stroke(); }
+      g.strokeStyle = silber; g.beginPath(); g.ellipse(lx, cy, 0.62, 3, 0, 0, 7); g.stroke();
     }
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
+    if (aussen) { t.center.set(0.5, 0.5); t.rotation = Math.PI; } // Unterseite: steht richtig herum, wenn das Buch zu ist
+    return t;
   }
   _einband() {
     const bd = B + 0.55, hd = H + 0.8, stoff = new THREE.MeshLambertMaterial({ map: this._stoff(12, 9, false) });
@@ -112,8 +115,6 @@ export class Buch {
       return g;
     };
     this.rechts = block(1); this.links = block(-1); this.szene.add(this.rechts, this.links);
-    // Unterseite des linken Deckels: Titel richtig herum, wenn das Buch zu ist
-    const t = deckel.map; t.center.set(0.5, 0.5); t.rotation = 0;
     this.ruecken = new THREE.Mesh(new THREE.BoxGeometry(2 * DICKE + 0.5, 0.22, hd), stoff); this.ruecken.castShadow = true; this.szene.add(this.ruecken);
     this._klappeEinband(Math.PI);
   }
@@ -146,7 +147,7 @@ export class Buch {
   }
   _heben(s) {
     // s = 0: die Zeichnung liegt flach auf dem Papier. s = 1: sie steht im Raum
-    this.hebung = s; const w = s * Math.PI / 2, e = 0.012;
+    this.hebung = s; UNI.uHebung.value = s; const w = s * Math.PI / 2, e = 0.012;
     const m = this.buehne.matrix; const cy = Math.max(Math.sin(w), e), cz = -Math.cos(w);
     m.set(1, 0, 0, B / 2, 0, cy, e * (1 - s), 0.02, 0, cz, 1, mische(5.2, 1.4, s), 0, 0, 0, 1);
     this.buehne.matrixWorldNeedsUpdate = true;
