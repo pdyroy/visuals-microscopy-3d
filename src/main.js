@@ -114,6 +114,8 @@ function verzeichnis(an) {
   $('inhalt').hidden = !an; if (!an) { $('bInhalt').focus(); return; }
   const fertig = speicher.lies('geschafft', []), teile = [...new Set(KAPITEL.slice(1).map((k) => k.teil))];
   $('verzeichnis').innerHTML = teile.map((t) => `<section><h3>${html(t)}</h3>${KAPITEL.filter((k) => k.teil === t).map((k) => `<button data-nr="${k.nr}"${k.nr === z.nr ? ' aria-current="page"' : ''}><span>${k.nr}</span><span>${html(k.titel)}</span>${fertig.includes(k.id) ? '<span title="Aufgabe gelöst"><svg viewBox="0 0 24 24"><path d="M5 13l5 5L20 7"/></svg><span class="sr">Aufgabe gelöst</span></span>' : ''}</button>`).join('')}</section>`).join('');
+  const woerter = KAPITEL.slice(1).flatMap((k) => k.begriffe.map(([w]) => [klartext(w), w, k])).sort((a, b) => a[0].localeCompare(b[0], 'de'));
+  $('woerter').innerHTML = woerter.map(([, w, k]) => `<button data-nr="${k.nr}" title="${klartext(k.titel)}"><span>${html(w)}</span><span>${k.nr}</span></button>`).join('');
   $('vorbild').innerHTML = VORBILD; $('verzeichnis').querySelector('[aria-current],button').focus();
 }
 
@@ -169,7 +171,7 @@ function eingaben() {
   $('artikel').addEventListener('click', (e) => { const b = e.target.closest('[data-antwort]'); if (b) { waehle(Number(b.dataset.antwort)); $('artikel').querySelector(`[data-antwort="${b.dataset.antwort}"]`).focus(); } });
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { if (!$('inhalt').hidden) verzeichnis(false); else if (z.demo) endeDemo(true); else if (z.blatt) text(false); return; }
-    if (!$('inhalt').hidden) { if (e.key === 'Tab') { const b = [...$('inhalt').querySelectorAll('button')], i = b.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === b.length - 1) { e.preventDefault(); b[e.shiftKey ? b.length - 1 : 0].focus(); } } return; }
+    if (!$('inhalt').hidden) { if (e.key === 'Tab') { const b = [...$('inhalt').querySelectorAll('button,summary,a')].filter((x) => x.checkVisibility()), i = b.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === b.length - 1) { e.preventDefault(); b[e.shiftKey ? b.length - 1 : 0].focus(); } } return; }
     if (e.target.matches?.('input,textarea,select') || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown') blaettern(1); else if (e.key === 'ArrowLeft' || e.key === 'PageUp') blaettern(-1);
   });
