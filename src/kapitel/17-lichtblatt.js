@@ -1,5 +1,6 @@
 // Lichtblatt: von der Seite beleuchten, nur die scharfe Ebene leuchtet
 import { rayleighLaenge, strahlradius, klemm, fest, zahl } from '../physik.js';
+import { sag } from '../sprache.js';
 
 const NM = 473, EM = 530, N = 1.333, DICK = 500; // Anregung und Fluoreszenz in nm, Brechzahl von Wasser, Fischdicke in µm
 const feld = (w0) => 2 * rayleighLaenge(w0, NM, N), dicke = (p) => 2 * p.w0, blatt = (p) => p.verfahren === 'blatt';
@@ -26,19 +27,19 @@ export default {
     { id: 'verfahren', name: 'Verfahren', art: 'wahl', wahl: [['blatt', 'Lichtblatt'], ['konfokal', 'Konfokal']], wert: 'blatt' },
   ],
   werte: (p) => (blatt(p) ? [
-    { name: 'Blattdicke *d*', wert: fest(dicke(p), 1), einheit: 'µm' },
-    { name: 'Feld 2 *z*_R_', wert: zahl(feld(p.w0), 3), einheit: 'µm' },
-    { name: 'Dosis / Konfokal', wert: fest(dicke(p) / DICK * 100, 1), einheit: '%' },
+    { name: sag('Blattdicke *d*', 'Sheet thickness *d*'), wert: fest(dicke(p), 1), einheit: 'µm' },
+    { name: sag('Feld 2 *z*_R_', 'Field 2 *z*_R_'), wert: zahl(feld(p.w0), 3), einheit: 'µm' },
+    { name: sag('Dosis / Konfokal', 'Dose / confocal'), wert: fest(dicke(p) / DICK * 100, 1), einheit: '%' },
   ] : [
-    { name: 'bestrahlt je Ebene', wert: fest(DICK, 0), einheit: 'µm' },
-    { name: 'Dosis / Lichtblatt', wert: fest(DICK / dicke(p), 0), einheit: '×' },
+    { name: sag('bestrahlt je Ebene', 'lit per plane'), wert: fest(DICK, 0), einheit: 'µm' },
+    { name: sag('Dosis / Lichtblatt', 'Dose / light sheet'), wert: fest(DICK / dicke(p), 0), einheit: '×' },
   ]),
   rechnung: (p) => (blatt(p) ? [
-    `2 *z*_R_ = 2π · 1,333 · (${fest(p.w0, 1)} µm)^2^ / 0,473 µm = ${zahl(feld(p.w0), 3)} µm`,
-    `Bei gleichem Licht je Ebene: Dosis = ${fest(dicke(p), 1)} µm / ${DICK} µm = ${fest(dicke(p) / DICK * 100, 1)} %`,
+    `2 *z*_R_ = 2π · ${fest(N, 3)} · (${fest(p.w0, 1)} µm)^2^ / ${fest(NM / 1000, 3)} µm = ${zahl(feld(p.w0), 3)} µm`,
+    `${sag('Bei gleichem Licht je Ebene: Dosis', 'Same light per plane: dose')} = ${fest(dicke(p), 1)} µm / ${DICK} µm = ${fest(dicke(p) / DICK * 100, 1)} %`,
   ] : [
-    `Ein Stapel im Abstand *d* = ${fest(dicke(p), 1)} µm hat rund ${fest(DICK / dicke(p), 0)} Ebenen.`,
-    `Jede Ebene durchstrahlt alle ${DICK} µm: rund ${fest(DICK / dicke(p), 0)}-fache Dosis`,
+    sag(`Ein Stapel im Abstand *d* = ${fest(dicke(p), 1)} µm hat rund ${fest(DICK / dicke(p), 0)} Ebenen.`, `A stack with a spacing of *d* = ${fest(dicke(p), 1)} µm has about ${fest(DICK / dicke(p), 0)} planes.`),
+    sag(`Jede Ebene durchstrahlt alle ${DICK} µm: rund ${fest(DICK / dicke(p), 0)}-fache Dosis`, `Each plane lights up all ${DICK} µm: about ${fest(DICK / dicke(p), 0)}× the dose`),
   ]),
   aufgabe: { text: 'Stelle ein Blatt ein, das höchstens 9 µm dick ist und ein Feld von mindestens 300 µm hat.', geschafft: (p) => blatt(p) && dicke(p) <= 9.001 && feld(p.w0) >= 300, lob: 'Geschafft. *w*_0_ ist der Radius: 4,2 bis 4,5 µm Taille sind 8,4 bis 9 µm Dicke. Noch dünner, und das Feld wird zu kurz.' },
   demo: [
@@ -53,6 +54,32 @@ export default {
     { titel: 'Remacha u. a.: How to define and optimize axial resolution in light-sheet microscopy', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6968747' },
     { titel: 'RP Photonics Encyclopedia: Rayleigh Length', url: 'https://www.rp-photonics.com/rayleigh_length.html' },
   ],
+  en: {
+    titel: 'Light-sheet microscopy',
+    text: 'Most microscopes shine light through the whole sample, although only one plane is in focus. A light sheet comes in from the side and hits exactly this plane. A second objective looks at it at a right angle, and a camera records the whole section at once. The rest of the sample, here a fish larva, stays dark and does not bleach.',
+    formelText: 'Gaussian beam: *w*_0_ waist radius (1/e^2^ of intensity), *d* sheet thickness, *z*_R_ Rayleigh length, *n* refractive index, *λ* vacuum wavelength. Field: 2 *z*_R_',
+    begriffe: [
+      ['Waist', 'The thinnest point, with radius *w*_0_ and thickness 2\u00a0*w*_0_ (full width at half maximum 1.18\u00a0*w*_0_).'],
+      ['Rayleigh length', 'Distance from the waist at which the sheet is √2 times as thick.'],
+      ['Light dose', 'Confocal lights up the whole fish for every plane, the sheet only the thickness *d*.'],
+    ],
+    grenze: 'Compared with the fish (3.3 mm long), the sheet is drawn 10× larger in length and 20× in thickness, in the camera image too. The detection depth of field is left out. Real tissue scatters: the sheet gets thicker along its path, and dense spots cast shadow stripes.',
+    frage: {
+      text: 'You make the sheet half as thick at the waist. How long is the stretch over which it stays thin?',
+      antworten: ['A quarter as long', 'Half as long', 'Just as long, only the thickness changes'],
+      warum: '**A quarter.** The Rayleigh length grows with the *square* of the waist. A thinner sheet needs a steeper cone of light, and that spreads faster beyond the waist. So you do not make the sheet as thin as possible, only as thin as the field of view you want allows.',
+    },
+    abb: 'Push the fish through the blue sheet: it glows only in the section. Back left is the camera image, with dashed lines at the ends of the field 2 *z*_R_.',
+    regler: { w0: { name: 'Waist *w*_0_' }, z: { name: 'Sample position *z*' }, verfahren: { name: 'Method', wahl: { blatt: 'Light sheet', konfokal: 'Confocal' } } },
+    aufgabe: { text: 'Set up a sheet that is at most 9 µm thick and has a field of at least 300 µm.', lob: 'Done. *w*_0_ is the radius: a waist of 4.2 to 4.5 µm means a thickness of 8.4 to 9 µm. Any thinner, and the field gets too short.' },
+    demo: [
+      'The sheet comes from the left and hits only one plane. Only there does the fish glow.',
+      'The fish moves through the sheet. Section by section, the stack grows at the back right.',
+      'A very thin sheet is thin only at the waist. To the left and right it spreads, and other planes mix into the image.',
+      'In confocal mode the whole fish lights up for every plane. Over the stack it receives many times as much light.',
+    ],
+    quellen: ['Huisken and Stainier 2009: Selective plane illumination microscopy techniques in developmental biology', 'Remacha et al.: How to define and optimize axial resolution in light-sheet microscopy'],
+  },
   szene(k, p) {
     // Blattebene ist z = Z0, das Licht läuft nach +x durch die Taille bei x = X0. Detektion nach hinten (−z).
     const { t, l, b, THREE } = k, Y = 3.3, X0 = 2, Z0 = 1.2, L = 9.6, XF = X0 - 0.4, XO = -4, HB = 1.42;
@@ -173,9 +200,9 @@ export default {
     const ort = [X0, Y];
 
     /* ---------- Beschriftung ---------- */
-    const sb = k.schild('Beleuchtung', [-6.6, Y + 1.6, Z0], { dx: -70, dy: -40, handy: false }), se = k.schild('Detektion', [X0 + 0.5, Y + 1.4, -2.6], { dx: 54, dy: -52, handy: false });
-    const sf = k.schild('Feld', () => [X0, Y - HB - 0.45, Z0], { dy: 24, linie: false }); const sd = k.schild('Dicke', () => [X0, Y + HB, Z0], { dx: 96, dy: -30 });
-    const sk = k.schild('Kamerabild', [-8.4, 5.7, -4.2], { dx: 20, dy: -24, linie: false }), st = k.schild('Stapel', [XS + 1.2, YS + 0.8, ZS - 1], { dy: -22, linie: false });
+    const sb = k.schild(sag('Beleuchtung', 'Illumination'), [-6.6, Y + 1.6, Z0], { dx: -70, dy: -40, handy: false }), se = k.schild(sag('Detektion', 'Detection'), [X0 + 0.5, Y + 1.4, -2.6], { dx: 54, dy: -52, handy: false });
+    const sf = k.schild(sag('Feld', 'Field'), () => [X0, Y - HB - 0.45, Z0], { dy: 24, linie: false }); const sd = k.schild(sag('Dicke', 'Thickness'), () => [X0, Y + HB, Z0], { dx: 96, dy: -30 });
+    const sk = k.schild(sag('Kamerabild', 'Camera image'), [-8.4, 5.7, -4.2], { dx: 20, dy: -24, linie: false }), st = k.schild(sag('Stapel', 'Stack'), [XS + 1.2, YS + 0.8, ZS - 1], { dy: -22, linie: false });
     k.griff('z', () => [XF + L * 0.5 + 0.15, Y - 0.1, Z0 + p.z / FI], { richtung: [0, 0, 1], proEinheit: FI });
 
     return {
@@ -186,9 +213,9 @@ export default {
         // gleiche Helligkeitsskala für Schirm und Schnitt; die gestrichelten Marken begrenzen das Feld 2 z_R
         schirm.maleRGB((u, v, i, j) => { const x = XF + zx(i); if (bl && j % 6 < 4 && Math.abs(Math.abs(x - X0) - zr) < 0.04) return [0.9, 0.9, 0.9]; const I = Math.min(bild[i * NY + j] * 1.15, 1), h = I ** 0.8, w = Math.max(0, I - 0.7); return [w, h, h * 0.5 + w]; });
         for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) gu.setXY(j * GX + i, deckung(bild[2 * i * NY + 2 * (GY - 1 - j)] * 1.3), 0.5); gu.needsUpdate = true;
-        const n = klemm(Math.floor((p.z + 240) / 40 + 1e-6) + 1, 1, EB); stapel.setze(ebenen.slice(0, n).flat()); neueste.setze(ebenen[n - 1]); st.text = `Stapel: ${n} von ${EB} Ebenen`;
+        const n = klemm(Math.floor((p.z + 240) / 40 + 1e-6) + 1, 1, EB); stapel.setze(ebenen.slice(0, n).flat()); neueste.setze(ebenen[n - 1]); st.text = sag(`Stapel: ${n} von ${EB} Ebenen`, `Stack: ${n} of ${EB} planes`);
         const a = Math.max(X0 - zr, XO + 0.3), e = Math.min(X0 + zr, 9.6), y = Y - HB - 0.25; mass.setze([a, y, Z0], [e, y, Z0]); marken.setze([a, e].map((x) => [[x, y - 0.2, Z0], [x, Y + HB, Z0]])); mass.visible = sf.sichtbar = bl; marken.visible = bl && X0 + zr < 9.6;
-        sf.text = `Feld ${zahl(feld(p.w0), 3)} µm${X0 + zr < 9.6 ? '' : ', länger als die Zeichnung'}`; sd.text = `${bl ? '' : 'zum Vergleich: Blatt, '}*d* = ${fest(dicke(p), 1)} µm`; sb.text = bl ? 'Beleuchtung' : 'ohne Licht'; se.text = bl ? 'Detektion' : 'Laser und Detektion'; sk.text = bl ? (X0 + zr < 6.5 && !k.handy ? 'Kamerabild, gestrichelt: Feld' : 'Kamerabild') : 'Bild aus dem Abtasten';
+        sf.text = `${sag('Feld', 'Field')} ${zahl(feld(p.w0), 3)} µm${X0 + zr < 9.6 ? '' : sag(', länger als die Zeichnung', ', longer than the drawing')}`; sd.text = `${bl ? '' : sag('zum Vergleich: Blatt, ', 'for comparison: sheet, ')}*d* = ${fest(dicke(p), 1)} µm`; sb.text = bl ? sag('Beleuchtung', 'Illumination') : sag('ohne Licht', 'no light'); se.text = bl ? sag('Detektion', 'Detection') : sag('Laser und Detektion', 'Laser and detection'); sk.text = bl ? (X0 + zr < 6.5 && !k.handy ? sag('Kamerabild, gestrichelt: Feld', 'Camera image, dashed: field') : sag('Kamerabild', 'Camera image')) : sag('Bild aus dem Abtasten', 'Image from scanning');
         for (const q of teil) if (q.bl !== bl) q.neu = true;
       },
       bild(zeit, dt, p) {

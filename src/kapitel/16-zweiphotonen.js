@@ -1,5 +1,6 @@
 // Zwei-Photonen-Anregung: Das Signal wächst mit dem Quadrat der Intensität, also leuchtet nur der Fokus
 import { zweiPhotonenVolumen, pulsVorteil, ebenenSignal, photonEV, klemm, mische, zahl, fest } from '../physik.js';
+import { sag } from '../sprache.js';
 
 const EIN = 488, ZWEI = 920, GRUEN = 520, N = 1.333; // Anregung mit einem und mit zwei Photonen, Leuchten, Wasser
 const RATE = 80, LE = 150, LB = 50;                 // Pulsrate in MHz; Abschwächlängen in µm (Mäusehirn): 920 nm, blau (47 µm bei 473 nm, Yona u. a. 2016)
@@ -34,12 +35,12 @@ export default {
     { id: 'z', name: 'Tiefe im Gewebe', min: 20, max: 800, schritt: 10, wert: 100, einheit: 'µm' },
   ],
   werte: (p) => [
-    { name: 'Anregungsvolumen', wert: fest(volumen(p), 2), einheit: 'fL' },
-    { name: 'Vorteil der Pulse', wert: zahl(pulsVorteil(RATE, p.tau), 2), einheit: '×' },
+    { name: sag('Anregungsvolumen', 'Excitation volume'), wert: fest(volumen(p), 2), einheit: 'fL' },
+    { name: sag('Vorteil der Pulse', 'Pulse advantage'), wert: zahl(pulsVorteil(RATE, p.tau), 2), einheit: '×' },
     { name: 'Signal', wert: zahl(signal(p) * 100, 2), einheit: '%' },
   ],
   rechnung: (p) => [
-    `*g* = 0,664 / (80 MHz · ${dauer(p.tau)}) = ${zahl(pulsVorteil(RATE, p.tau), 2)}`,
+    `*g* = ${sag('0,664', '0.664')} / (80 MHz · ${dauer(p.tau)}) = ${zahl(pulsVorteil(RATE, p.tau), 2)}`,
     `Signal = (100 fs / ${dauer(p.tau)}) · e^−2 · ${fest(p.z, 0)} / 150^ = ${zahl(signal(p) * 100, 2)} %`,
   ],
   aufgabe: { text: 'Hole aus mindestens 300 µm Tiefe noch 3 % Signal, mit höchstens 0,30 fL Anregungsvolumen.', geschafft: (p) => p.z >= 300 && signal(p) >= 0.03 && volumen(p) <= 0.3, lob: 'Kürzere Pulse holen Signal zurück. Im Labor dreht man in der Tiefe zusätzlich die Laserleistung auf, hier bleibt sie fest.' },
@@ -56,6 +57,34 @@ export default {
     { titel: 'Denk, Strickler, Webb 1990: Two-Photon Laser Scanning Microscopy', url: 'https://pubmed.ncbi.nlm.nih.gov/2321027/' },
     { titel: 'Abschwächlängen im Mäusehirn bei 920 und 1300 nm (PMC6191617)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6191617' },
   ],
+  en: {
+    titel: 'Two photons',
+    text: 'Two photons, each with about half the energy, can excite a dye together if they arrive at almost the same moment. This only works where light is packed extremely tightly: at the focus and during a very short laser pulse. The signal grows with the *square* of the intensity. So a single point glows, while in front of it and behind it everything stays dark.',
+    formel: '*S* ∝ ⟨*I*^2^⟩ = *g* · ⟨*I*⟩^2^,   *g* = 0.664 / (*f* · *τ*)',
+    formelText: '*S* emission, *I* intensity, ⟨ ⟩ average over time, *g* pulse advantage, *f* pulse rate (80 MHz), *τ* pulse duration (FWHM, Gaussian pulse)',
+    begriffe: [
+      ['Femtosecond', 'A millionth of a billionth of a second. In 100 fs light travels only 30 µm.'],
+      ['Near infrared', 'Here 920 nm, invisible to us. Tissue scatters it less than blue light.'],
+      ['Attenuation length', 'After it 37 % of the light still goes straight: 150 µm at 920 nm, only about 50 µm for blue.'],
+    ],
+    grenze: 'The waist is to scale, but the real cone opens twice as wide. Depth is compressed and the pulses are shortened (100 fs are 22 µm in water). Faint light is brightened. Scattering is that of mouse brain. At great depth the surface glows as well.',
+    frage: {
+      text: 'Why does a two-photon microscope need no pinhole in front of the detector?',
+      antworten: ['Fluorescence arises practically only at the focus', 'Infrared light is not scattered in tissue', 'The detector only measures during the laser pulses'],
+      warum: '**There is no out-of-focus fluorescence to block.** Almost every green photon comes from the focus, even if it is scattered on the way back and arrives at an angle. You may count them all, ideally with a large detector close to the objective. A pinhole would throw the scattered ones away. That is why you can image half a millimetre deep.',
+    },
+    abb: 'Left, steady blue light. Right, infrared pulses in slow motion. 100 % signal: 100 fs at the surface. The *NA* only changes how tightly the glow is confined.',
+    regler: { na: { name: 'Aperture *NA*' }, tau: { name: 'Pulse duration *τ*' }, z: { name: 'Depth in tissue' } },
+    aufgabe: { text: 'Get at least 3 % signal from 300 µm or deeper, with an excitation volume of at most 0.30 fL.', lob: 'Shorter pulses bring the signal back. In the lab you would also turn up the laser power at depth, here it stays fixed.' },
+    demo: [
+      'On the left one blue photon is enough. Every plane of the light cone glows equally strongly, only spread more or less widely.',
+      'On the right two infrared photons have to meet. That only happens at the focus.',
+      'Small aperture, long focus: almost 20× the volume, but excited more weakly. The signal stays about the same.',
+      'Same average power, but pulses 50× as long: the emission collapses.',
+      'Deep in tissue, photons are scattered and never reach the focus. Half the light means only a quarter of the signal.',
+    ],
+    quellen: ['Zipfel, Williams, Webb 2003: Nonlinear Magic', 'Denk, Strickler, Webb 1990: Two-Photon Laser Scanning Microscopy', 'Attenuation lengths in mouse brain at 920 and 1300 nm (PMC6191617)'],
+  },
   szene(k, p) {
     // Spiegelbildlicher Aufbau: beide Objektive außen, die Gewebeblöcke in der Mitte. Maßstab am Fokus: 1 Einheit = 2 µm
     const { t, l, b } = k, Y = 3.1, Z = -0.6, XF = 3.05, HB = 2.6, XO = 6.75, LO = 3.2, U = 0.5, BH = 3.7, BT = 3.4, ENDE = 10.4;
@@ -84,7 +113,7 @@ export default {
       const m = 2 * U * W / (2 * HB + 0.3); g.lineWidth = W / 90; g.beginPath(); g.moveTo(W * 0.07, H * 0.94); g.lineTo(W * 0.07 + m, H * 0.94); g.stroke(); schrift(g, W / 17, 'left'); g.fillText('2 µm', W * 0.09 + m, H * 0.965);
     });
     A.st = strahl(EIN, p.na); B.st = strahl(ZWEI, p.na);
-    const kA = kurve(A, 1, 'Signal je Ebene: überall gleich'), kB = kurve(B, 2, 'Signal je Ebene: Gipfel im Fokus');
+    const kA = kurve(A, 1, sag('Signal je Ebene: überall gleich', 'Signal per plane: uniform')), kB = kurve(B, 2, sag('Signal je Ebene: Gipfel im Fokus', 'Signal per plane: peak at focus'));
     tafel(8.6, 2.7, -4.8, 0.95, 2.55, -0.9, (g, W, H, st) => {
       const e = (ev) => H * (0.88 - 0.66 * ev / 2.75), pf = (x, a, c, nm) => { g.strokeStyle = g.fillStyle = st.licht(nm); g.lineWidth = W / 90; const d = Math.sign(e(c) - e(a)), h = W / 42; g.beginPath(); g.moveTo(x, e(a)); g.lineTo(x, e(c) - d * h); g.stroke(); g.beginPath(); g.moveTo(x, e(c)); g.lineTo(x - h * 0.55, e(c) - d * h * 1.2); g.lineTo(x + h * 0.55, e(c) - d * h * 1.2); g.fill(); };
       const E1 = photonEV(EIN), E2 = photonEV(ZWEI), G = photonEV(GRUEN), px = W / 27;
@@ -92,7 +121,7 @@ export default {
         const n = (ev, a, c, dash) => { g.strokeStyle = st.tusche; g.lineWidth = W / 220; g.setLineDash(dash ? [W / 90, W / 90] : []); g.beginPath(); g.moveTo(W * (x + a), e(ev)); g.lineTo(W * (x + c), e(ev)); g.stroke(); g.setLineDash([]); };
         n(0, 0, 0.43); n(zwei ? 2 * E2 : E1, 0, 0.17); n(G, 0.2, 0.37); if (zwei) n(E2, 0, 0.17, true);
         if (zwei) { pf(W * (x + 0.07), 0, E2, ZWEI); pf(W * (x + 0.07), E2, 2 * E2, ZWEI); } else pf(W * (x + 0.07), 0, E1, EIN); pf(W * (x + 0.29), G, 0, GRUEN);
-        g.fillStyle = st.tusche; schrift(g, px, 'left'); g.fillText(zwei ? `2 × ${fest(E2, 2)} eV` : `${fest(E1, 2)} eV`, W * (x + 0.095), e(zwei ? 0.62 : 1.2)); g.fillText(`${fest(G, 2)} eV`, W * (x + 0.312), e(1.2)); g.fillText(zwei ? 'zwei Photonen zugleich' : 'ein Photon', W * x, H * 0.115);
+        g.fillStyle = st.tusche; schrift(g, px, 'left'); g.fillText(zwei ? `2 × ${fest(E2, 2)} eV` : `${fest(E1, 2)} eV`, W * (x + 0.095), e(zwei ? 0.62 : 1.2)); g.fillText(`${fest(G, 2)} eV`, W * (x + 0.312), e(1.2)); g.fillText(zwei ? sag('zwei Photonen zugleich', 'Two photons at once') : sag('ein Photon', 'One photon'), W * x, H * 0.115);
       }
     });
     const pulse = tafel(8.6, 2.7, 4.8, 0.95, 2.55, -0.9, (g, W, H, st) => {
@@ -100,13 +129,13 @@ export default {
       g.fillStyle = st.licht(ZWEI); g.beginPath(); g.moveTo(W * 0.03, y0); for (let i = 0; i <= 400; i++) { const q = W * (0.03 + 0.94 * i / 400); g.lineTo(q, y0 - h * x.reduce((s, c) => s + Math.exp(-(((q - c) / br) ** 2) * 2.77), 0)); } g.lineTo(W * 0.97, y0); g.fill();
       g.strokeStyle = g.fillStyle = st.tusche; g.lineWidth = W / 220; g.beginPath(); g.moveTo(W * 0.03, y0); g.lineTo(W * 0.97, y0); g.stroke();
       const ym = H * 0.42, a = W / 60; g.beginPath(); g.moveTo(x[1] + br + a, ym); g.lineTo(x[2] - br - a, ym); g.moveTo(x[1] + br + 2.4 * a, ym - a * 0.8); g.lineTo(x[1] + br + a, ym); g.lineTo(x[1] + br + 2.4 * a, ym + a * 0.8); g.moveTo(x[2] - br - 2.4 * a, ym - a * 0.8); g.lineTo(x[2] - br - a, ym); g.lineTo(x[2] - br - 2.4 * a, ym + a * 0.8); g.stroke();
-      schrift(g, px); g.fillText('12,5 ns', (x[1] + x[2]) / 2, ym - px * 0.4); g.fillText(dauer(p.tau), x[0] + br + W * 0.075, H * 0.4); schrift(g, px * 0.98, 'left'); g.fillText('Laserpulse, 80 Millionen je Sekunde', W * 0.03, H * 0.115); g.fillText(`Pause ${zahl(12.5e6 / p.tau, 3)}-mal so lang wie der Puls, hier gestaucht`, W * 0.03, H * 0.92);
+      schrift(g, px); g.fillText(sag('12,5 ns', '12.5 ns'), (x[1] + x[2]) / 2, ym - px * 0.4); g.fillText(dauer(p.tau), x[0] + br + W * 0.075, H * 0.4); schrift(g, px * 0.98, 'left'); g.fillText(sag('Laserpulse, 80 Millionen je Sekunde', 'Laser pulses, 80 million per second'), W * 0.03, H * 0.115); g.fillText(sag(`Pause ${zahl(12.5e6 / p.tau, 3)}-mal so lang wie der Puls, hier gestaucht`, `Gap ${zahl(12.5e6 / p.tau, 3)}× as long as the pulse, shortened here`), W * 0.03, H * 0.92);
     });
     // Tiefe: Maßpfeil von der Oberfläche bis zum Fokus
     const YT = Y - BH / 2 + 0.7, ZT = Z + BT / 2 + 0.04; const pfeil = k.zeige(t.pfeil([XF + HB, YT, ZT], [XF, YT, ZT], { doppelt: true, px: 1.8, spitze: 0.3 })); k.zeige(t.strich([[XF, YT - 0.2, ZT], [XF, Y, Z + 0.1]], { px: 1.2, strich: 0.3, alpha: 0.8 }));
-    const tief = k.schild('Tiefe', () => [XF + D / 2, YT, ZT], { dx: 0, dy: -15, linie: false });
-    k.schild('488 nm, ein Photon', [-XO - LO + 0.2, Y + 1.2, Z], { dx: 34, dy: -66 }); k.schild('920 nm, unsichtbar', [XO + LO - 0.2, Y + 1.2, Z], { dx: -30, dy: -66 });
-    k.schild('Gewebe mit Farbstoff', [-XF, Y + BH / 2, Z], { dx: 8, dy: 0, linie: false, handy: false });
+    const tief = k.schild(sag('Tiefe', 'Depth'), () => [XF + D / 2, YT, ZT], { dx: 0, dy: -15, linie: false });
+    k.schild(sag('488 nm, ein Photon', '488 nm, one photon'), [-XO - LO + 0.2, Y + 1.2, Z], { dx: 34, dy: -66 }); k.schild(sag('920 nm, unsichtbar', '920 nm, invisible'), [XO + LO - 0.2, Y + 1.2, Z], { dx: -30, dy: -66 });
+    k.schild(sag('Gewebe mit Farbstoff', 'Tissue with dye'), [-XF, Y + BH / 2, Z], { dx: 8, dy: 0, linie: false, handy: false });
     k.griff('na', () => { const s = XF + HB + 0.35 - XF; return [-(XF + s), Y + wEin(s), Z]; }, { richtung: [0, 1, 0], proEinheit: 0.55 });
     // Photonen. Schiefe Geraden, deren Hüllkurve genau der Gauß-Strahl ist: Abstand von der Achse q · w(s)
     const NB = 70, NI = 110, NG = 60, M = NB + NI + 2 * NG, ph = k.zeige(l.photonen(M, { px: 8 })), wuerfel = Array.from({ length: M }, () => Array.from({ length: 6 }, () => k.zufall()));
@@ -132,7 +161,7 @@ export default {
           q.dunst?.setze(Array.from({ length: 13 }, (_, i) => { const t = i / 12, s = -D + (D + HB) * t, weg = 1 - rest ** klemm((s + D) / D, 0, 1); return [s, mische(w(s), 1.45, Math.sqrt(weg)), weg * (i === 12 ? 0 : 1)]; }));
           q.punkt.scale.setScalar(ordnung === 2 ? 1.5 : 0.8);
         }
-        tief.text = `Tiefe ${fest(p.z, 0)} µm`; kA.neu(); kB.neu(); pulse.neu();
+        tief.text = `${sag('Tiefe', 'Depth')} ${fest(p.z, 0)} µm`; kA.neu(); kB.neu(); pulse.neu();
       },
       bild(zeit, dt, p) {
         const T = 2.4, lauf = zeit / T, runde = Math.floor(lauf), kopf = -(ENDE - XF) + (lauf - runde) * (WEG + 1.5), blitz = kopf < 0 ? Math.exp(-((kopf / 0.5) ** 2)) : Math.exp(-kopf / 1.6), lg = Math.log(p.tau / 50) / Math.log(200), breit = 0.1 + 0.75 * lg;

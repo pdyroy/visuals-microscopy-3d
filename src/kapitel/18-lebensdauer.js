@@ -1,10 +1,11 @@
 // Fluoreszenzlebensdauer: Puls, Warten, Photon, Stoppuhr. Aus den Stoppzeiten wächst ein Histogramm
 import { ankunftszeit, lebensdauerAusMittel, fretAusAbstand, fretEffizienz, phasor, zufall, klemm, mische, fest, zahl } from '../physik.js';
+import { sag } from '../sprache.js';
 
 const T = 12.5, PULSE = 80;               // Periode in ns und Pulsrate in MHz
 const TREFFER = 0.01;                     // nachgewiesene Photonen je Puls bei Farbstoffmenge 1: 0,8 MHz, ein Prozent der Pulse
 const R0 = 5;                             // Förster-Radius in nm, typischer Wert
-const TAKT = 80;                          // gezeigte Photonen je Sekunde bei Menge 1: 0,8 MHz, 10.000-fach verlangsamt
+const TAKT = 80;                          // gezeigte Photonen je Sekunde bei Menge 1: 0,8 MHz, 10 000-fach verlangsamt
 const NS = 0.2;                           // Sekunden im Bild je Nanosekunde: 200 Millionen Mal verlangsamt
 const KANAELE = 50, BREIT = T / KANAELE;  // Histogramm mit 0,25 ns je Kanal
 
@@ -20,7 +21,7 @@ const kanalAnteil = (t, tau) => (Math.exp(-(t - BREIT / 2) / tau) - Math.exp(-(t
 /** Faktor F in sigma = F tau / Wurzel(N): 1 im Idealfall, größer, wenn das Fenster von 12,5 ns den Zerfall abschneidet */
 const guete = (tau) => { const x = T / tau; return x > 60 ? 1 : tau / Math.sqrt(tau * tau - T * T * Math.exp(x) / Math.expm1(x) ** 2); };
 const messung = (szene) => { const { n = 0, tau = Infinity } = szene?.stand?.() || {}, gut = n >= 10 && Number.isFinite(tau) && tau < 40; return { n, tau, gut, F: gut ? guete(tau) : 1, sigma: gut ? guete(tau) * tau / Math.sqrt(n) : Infinity }; };
-const ganz = (n) => fest(n, 0);           // Tausender mit Punkt wie im ganzen Buch
+const ganz = (n) => fest(n, 0);           // schmales Leerzeichen bei Tausendern wie im ganzen Buch
 
 /* Falschfarben des Lebensdauerbilds, 0 bis 6 ns */
 const FARBEN = [[226, 58, 46], [246, 160, 40], [104, 196, 78], [44, 180, 206], [74, 98, 226]];
@@ -42,27 +43,27 @@ export default {
     antworten: [{ t: 'Sie sinkt, denn es kommt weniger Licht an' }, { t: 'Sie bleibt gleich, die Messung dauert nur länger', richtig: true }, { t: 'Sie steigt, denn die Photonen kommen seltener' }],
     warum: '**Sie bleibt gleich.** Jedes Molekül würfelt für sich, wann es leuchtet. Weniger Moleküle liefern weniger Photonen pro Sekunde, aber dieselben Wartezeiten. Das Histogramm wächst langsamer und bekommt dieselbe Form. Erst sehr dicht gepackte Farbstoffe löschen sich gegenseitig, dann sinkt *τ*.',
   },
-  abb: 'Jede Stoppzeit fällt in ihren Kanal. Zellbild: *τ* in Falschfarben, das Quadrat ist der Messpunkt. Zeitlupe: Uhr 2 · 10^8^-fach, Zählen 10.000-fach.',
+  abb: 'Jede Stoppzeit fällt in ihren Kanal. Zellbild: *τ* in Falschfarben, das Quadrat ist der Messpunkt. Zeitlupe: Uhr 2 · 10^8^-fach, Zählen 10\u202f000-fach.',
   regler: [
     { id: 'tau', name: 'Lebensdauer *τ*', min: 0.3, max: 6, schritt: 0.1, wert: 2.6, einheit: 'ns' },
-    { id: 'menge', name: 'Farbstoffmenge', min: 0.1, max: 10, schritt: 0.1, wert: 1, log: true, format: (v) => `${fest(v, 1)}-fach` },
+    { id: 'menge', name: 'Farbstoffmenge', min: 0.1, max: 10, schritt: 0.1, wert: 1, log: true, format: (v) => `${fest(v, 1)}${sag('-fach', '×')}` },
     { id: 'partner', name: 'FRET-Partner', art: 'wahl', wahl: [['ohne', 'ohne'], ['6', '6 nm'], ['5', '5 nm'], ['4', '4 nm']], wert: 'ohne' },
   ],
   werte: (p, szene) => {
     const { n, tau, gut, sigma } = messung(szene), fret = p.partner !== 'ohne';
     return [
-      { name: 'Lebensdauer', wert: gut ? `${fest(tau, 2)} ± ${fest(sigma, 2)}` : 'misst noch', einheit: gut ? 'ns' : '' },
-      { name: 'gezählte Photonen', wert: ganz(n) },
-      fret ? { name: 'FRET-Effizienz', wert: gut ? fest(Math.max(0, fretEffizienz(tau, p.tau)) * 100, 0) : 'misst noch', einheit: gut ? '%' : '' }
-        : { name: 'Pile-up-Anteil', wert: fest(pileUpAnteil(jePuls(p)) * 100, pileUpAnteil(jePuls(p)) < 0.01 ? 2 : 1), einheit: '%' },
+      { name: sag('Lebensdauer', 'Lifetime'), wert: gut ? `${fest(tau, 2)} ± ${fest(sigma, 2)}` : sag('misst noch', 'measuring'), einheit: gut ? 'ns' : '' },
+      { name: sag('gezählte Photonen', 'Photons counted'), wert: ganz(n) },
+      fret ? { name: sag('FRET-Effizienz', 'FRET efficiency'), wert: gut ? fest(Math.max(0, fretEffizienz(tau, p.tau)) * 100, 0) : sag('misst noch', 'measuring'), einheit: gut ? '%' : '' }
+        : { name: sag('Pile-up-Anteil', 'Pile-up fraction'), wert: fest(pileUpAnteil(jePuls(p)) * 100, pileUpAnteil(jePuls(p)) < 0.01 ? 2 : 1), einheit: '%' },
     ];
   },
   rechnung: (p, szene) => {
     const { n, tau, gut, F, sigma } = messung(szene), m = jePuls(p);
     return [
-      gut ? `*σ* = *F* · *τ* / √*N* = ${fest(F, 2)} · ${fest(tau, 2)} ns / √${ganz(n)} = ${fest(sigma, 2)} ns` : 'Für *σ* = *F* · *τ* / √*N* fehlen noch Photonen.',
+      gut ? `*σ* = *F* · *τ* / √*N* = ${fest(F, 2)} · ${fest(tau, 2)} ns / √${ganz(n)} = ${fest(sigma, 2)} ns` : sag('Für *σ* = *F* · *τ* / √*N* fehlen noch Photonen.', 'Not enough photons yet for *σ* = *F* · *τ* / √*N*.'),
       p.partner !== 'ohne' ? (gut ? `*E* = 1 − ${fest(tau, 2)} ns / ${fest(p.tau, 2)} ns = ${fest(fretEffizienz(tau, p.tau) * 100, 0)} %` : `*E* = 1 / (1 + (${p.partner} nm / ${R0} nm)^6^) = ${fest(uebertrag(p) * 100, 0)} %`)
-        : `Photonen je Puls = ${zahl(m * PULSE, 2)} MHz / ${PULSE} MHz = ${zahl(m * 100, 2)} %`,
+        : `${sag('Photonen je Puls', 'Photons per pulse')} = ${zahl(m * PULSE, 2)} MHz / ${PULSE} MHz = ${zahl(m * 100, 2)} %`,
     ];
   },
   aufgabe: { text: 'Bringe den Punkt im Phasordiagramm auf den höchsten Punkt des Halbkreises.', geschafft: (p) => Math.abs(tauWahr(p) - T / (2 * Math.PI)) < 0.035, lob: 'Dort ist *τ* = 12,5 ns / 2π = 1,99 ns. Rechts vom Scheitel liegen kürzere Lebensdauern, links längere. Das liest man ganz ohne Kurvenanpassung ab.' },
@@ -79,6 +80,33 @@ export default {
     { titel: 'Digman u. a. 2008: The phasor approach to fluorescence lifetime imaging analysis', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2157251' },
     { titel: 'FPbase: EGFP', url: 'https://www.fpbase.org/protein/egfp/' },
   ],
+  en: {
+    titel: 'Fluorescence lifetime',
+    text: 'An excited dye molecule waits before it emits light. How long is a matter of chance every time. The mean is fixed: the lifetime *τ*. A laser pulse starts a stopwatch, the first photon stops it. Many of these times build up an exponential curve. It reveals *τ*, whether there is a lot of dye or only a little. What surrounds the molecule, however, does change *τ*.',
+    formelText: '*I* photons per time channel, *t* time since the pulse, *τ* lifetime, *σ* its error for *N* photons, *F* figure of merit, 1 at best',
+    begriffe: [
+      ['Pile-up', 'If two photons follow a pulse, only the first one counts. *τ* then appears too short.'],
+      ['FRET', 'Förster resonance energy transfer: a partner a few nanometres away takes over energy, *τ* drops.'],
+      ['Phasor', 'Every decay becomes a point. Short *τ* lie on the right, mixtures inside the semicircle.'],
+    ],
+    grenze: 'Here each pixel has a single *τ*, no background and a perfect clock. Real detectors blur the time, real samples often mix several lifetimes. Only pulses that excite the dye are shown. At 5 nm, the Förster radius *R*_0_, half of the excitations are transferred here.',
+    frage: {
+      text: 'You dilute the dye to one tenth. What happens to the measured lifetime?',
+      antworten: ['It drops, because less light arrives', 'It stays the same, the measurement just takes longer', 'It rises, because the photons arrive less often'],
+      warum: '**It stays the same.** Each molecule rolls its own dice for when to emit. Fewer molecules deliver fewer photons per second, but the same waiting times. The histogram grows more slowly and takes on the same shape. Only when dye molecules are packed very densely do they quench each other, and then *τ* drops.',
+    },
+    abb: 'Each stop time drops into its channel. Cell image: *τ* in false colour, the square marks the spot measured. Slow motion: clock 2 · 10^8^×, counting 10,000×.',
+    regler: { tau: { name: 'Lifetime *τ*' }, menge: { name: 'Amount of dye' }, partner: { name: 'FRET partner', wahl: { ohne: 'none' } } },
+    aufgabe: { text: 'Move the point in the phasor plot to the highest point of the semicircle.', lob: 'There *τ* = 12.5 ns / 2π = 1.99 ns. Shorter lifetimes lie to the right of the top, longer ones to the left. You read this off without any curve fitting.' },
+    demo: [
+      'A blue pulse excites the dye and starts the clock. After a random wait, a photon stops it.',
+      'Each stop time drops into its channel. Out of pure chance, a smooth exponential curve grows.',
+      'Ten times as much dye: the histogram grows ten times as fast. Its shape stays the same.',
+      'A partner 5 nm away takes over half of the excitations. The lifetime is halved.',
+      'The partner sits only in the nucleus. There the dye gets dimmer, and the colour changes in the cell image.',
+    ],
+    quellen: ['PicoQuant: Time-Correlated Single Photon Counting, Technical Note', 'Digman et al. 2008: The phasor approach to fluorescence lifetime imaging analysis'],
+  },
   szene(k, p) {
     // Vorn auf Höhe Y der Aufbau entlang x: Laser, Farbstoff, Linse, Detektor, Uhr. Dahinter das Histogramm, ganz hinten zwei Karten
     const { t, l, b, THREE } = k, Y = 1.1, Z = 1.6, XL = -7, XD = -3.75, XS = -0.1, XF = 1.45, XP = 2.05, EIN = 470, AUS = 520, ROT = 610;
@@ -182,11 +210,11 @@ export default {
     const griffOrt = () => [xt(p.tau), YH + erwartet() * kanalAnteil(BREIT / 2, tauWahr(p)) * Math.exp((BREIT / 2 - p.tau) / p.tau) * HH / Sd + (p.partner === 'ohne' ? 0.75 : 0), ZH + TIEF / 2 + 0.08];
     const schildOrt = [xt(p.tau), 3, ZH];
     const sch = {
-      f: k.schild('Farbstoff', [XD - 0.3, Y - 0.5, Z + 0.4], { dx: -20, dy: 44 }), p: k.schild('Partner', () => [ort2[0] + 0.7, 0.4, ort2[2]], { dx: 72, dy: 6 }), d: k.schild('Detektor', [XP + 1.3, Y - 0.3, Z + 0.6], { dx: 6, dy: 42, handy: false }), l: k.schild('Pulslaser', [XL - 1.6, Y - 0.3, Z + 0.6], { dx: -4, dy: 38, handy: false }),
-      u: k.schild('Stoppuhr', [XU - 1.1, 0.1, 2.9], { dx: -34, dy: k.handy ? 2 : 10, linie: false }), b: k.schild('', () => [X0 + dx, YH + Math.max(zahlen[0], zahlen[1], zahlen[2]) * HH / Sd + 0.1, ZH - 0.3], { dx: 34, dy: k.handy ? -72 : -36 }), t: k.schild('*τ*', () => schildOrt, { dx: k.handy ? 48 : 64, dy: -9, linie: false }), o: k.schild('ohne Partner', () => griffOrt(), { dx: -2, dy: -56, handy: false }),
+      f: k.schild(sag('Farbstoff', 'Dye'), [XD - 0.3, Y - 0.5, Z + 0.4], { dx: -20, dy: 44 }), p: k.schild('Partner', () => [ort2[0] + 0.7, 0.4, ort2[2]], { dx: 72, dy: 6 }), d: k.schild(sag('Detektor', 'Detector'), [XP + 1.3, Y - 0.3, Z + 0.6], { dx: 6, dy: 42, handy: false }), l: k.schild(sag('Pulslaser', 'Pulsed laser'), [XL - 1.6, Y - 0.3, Z + 0.6], { dx: -4, dy: 38, handy: false }),
+      u: k.schild(sag('Stoppuhr', 'Stopwatch'), [XU - 1.1, 0.1, 2.9], { dx: -34, dy: k.handy ? 2 : 10, linie: false }), b: k.schild('', () => [X0 + dx, YH + Math.max(zahlen[0], zahlen[1], zahlen[2]) * HH / Sd + 0.1, ZH - 0.3], { dx: 34, dy: k.handy ? -72 : -36 }), t: k.schild('*τ*', () => schildOrt, { dx: k.handy ? 48 : 64, dy: -9, linie: false }), o: k.schild(sag('ohne Partner', 'without partner'), () => griffOrt(), { dx: -2, dy: -56, handy: false }),
     };
     k.griff('tau', () => griffOrt(), { richtung: [1, 0, 0], proEinheit: T / B });
-    const beschrifte = () => { sch.b.text = `1 Baustein = ${ganz(q)} Photon${q > 1 ? 'en' : ''}`; const m = messung({ stand }); sch.o.sichtbar = sch.p.sichtbar = p.partner !== 'ohne'; sch.d.sichtbar = sch.u.sichtbar = !sch.o.sichtbar; sch.t.sichtbar = m.gut; sch.t.text = `*τ* = ${fest(m.tau, 2)} ns`; };
+    const beschrifte = () => { sch.b.text = sag(`1 Baustein = ${ganz(q)} Photon${q > 1 ? 'en' : ''}`, `1 block = ${ganz(q)} photon${q > 1 ? 's' : ''}`); const m = messung({ stand }); sch.o.sichtbar = sch.p.sichtbar = p.partner !== 'ohne'; sch.d.sichtbar = sch.u.sichtbar = !sch.o.sichtbar; sch.t.sichtbar = m.gut; sch.t.text = `*τ* = ${fest(m.tau, 2)} ns`; };
 
     const aufWeg = (q, s) => { let L = 0; const d = q.slice(1).map((v, i) => { const w = Math.hypot(v[0] - q[i][0], v[1] - q[i][1], v[2] - q[i][2]); L += w; return w; }); let r = klemm(s, 0, 1) * L; for (let i = 0; i < d.length; i++) { if (r <= d[i] || i === d.length - 1) { const f = r / d[i]; return q[i].map((v, a) => mische(v, q[i + 1][a], f)); } r -= d[i]; } return q[0]; };
     /* Ein Durchgang in Zeitlupe, ganz aus der Zeit berechnet. n zählt die Pulse */
@@ -203,11 +231,11 @@ export default {
         stufe(); if (id === null) Sd = S;
         const r = p.partner === 'ohne' ? 0 : abstand(p) * 0.42; partner.visible = mass.visible = r > 0; ort2[0] = XD + RICHT[0] * r; ort2[1] = Y; ort2[2] = Z + RICHT[1] * r; partner.position.set(...ort2); rot.position.set(...ort2);
         if (r) mass.setze([XD, Y + 1.25, Z], [ort2[0], Y + 1.25, ort2[2]]);
-        sch.p.text = `Partner, ${p.partner} nm`; em.alpha = klemm(0.32 * (p.menge * (1 - E)) ** 0.4, 0.1, 0.8);
+        sch.p.text = r ? `Partner, ${p.partner} nm` : 'Partner'; em.alpha = klemm(0.32 * (p.menge * (1 - E)) ** 0.4, 0.1, 0.8);
         zeichneHistogramm(); maleZellen(); phasorPunkt(); beschrifte(); phas.m.neu();
       },
       bild(zeit, dt, p) {
-        /* Zählen, 10.000-fach verlangsamt */
+        /* Zählen, 10 000-fach verlangsamt */
         const E = uebertrag(p), tau = tauWahr(p); rest += dt * TAKT * p.menge * (1 - E);
         for (const r of regen) if (r.an && (r.s += dt / 0.55) >= 1) { r.an = false; zaehle(r.ns); }
         while (rest >= 1) { rest--; lege(); }
@@ -286,7 +314,7 @@ function maleUhr(g, W, H, stil) {
   schrift(g, W * 0.1, true); g.fillText('ns', 0, r * 0.3); g.restore();
 }
 function maleRahmen(g, W, H, stil) {
-  const px = W / 15.5; g.fillStyle = stil.tusche; schrift(g, px); g.textAlign = 'left'; g.fillText('Zellbild, Farbe = Lebensdauer', W * 0.043, px * 1.3);
+  const px = W / 15.5; g.fillStyle = stil.tusche; schrift(g, px); g.textAlign = 'left'; g.fillText(sag('Zellbild, Farbe = Lebensdauer', 'Cell image, colour = lifetime'), W * 0.043, px * 1.3);
   // Farbleiste 0 bis 6 ns
   const x = W * 0.79, b = W * 0.05, o = H * 0.21, u = H * 0.957; for (let y = o; y < u; y += 2) { const f = lebensfarbe((u - y) / (u - o) * 6); g.fillStyle = `rgb(${f.map((v) => Math.round(v * 255)).join(',')})`; g.fillRect(x, y, b, 2.5); }
   g.fillStyle = g.strokeStyle = stil.tusche; g.lineWidth = 2.5; g.strokeRect(x, o, b, u - o);
@@ -295,11 +323,11 @@ function maleRahmen(g, W, H, stil) {
 function malePhasor(g, W, H, stil, p) {
   const px = W / 15.5, x = (a) => (PH.x + a * PH.d) * W, y = (s) => PH.y * H - s * PH.d * W, r = 0.5 * PH.d * W; g.fillStyle = g.strokeStyle = stil.tusche; schrift(g, px); g.textAlign = 'left'; g.fillText('Phasor', W * 0.043, px * 1.3);
   g.lineWidth = 3; g.beginPath(); g.moveTo(x(0), y(0.56)); g.lineTo(x(0), y(0)); g.lineTo(x(1.08), y(0)); g.stroke();
-  g.textAlign = 'center'; for (const [a, s] of [[0, '0'], [0.5, '0,5'], [1, '1']]) { g.beginPath(); g.moveTo(x(a), y(0)); g.lineTo(x(a), y(0) + 9); g.stroke(); g.fillText(s, x(a), y(0) + px * 1.25); }
+  g.textAlign = 'center'; for (const [a, s] of [[0, '0'], [0.5, fest(0.5, 1)], [1, '1']]) { g.beginPath(); g.moveTo(x(a), y(0)); g.lineTo(x(a), y(0) + 9); g.stroke(); g.fillText(s, x(a), y(0) + px * 1.25); }
   schrift(g, px * 1.1, true); g.fillText('g', x(0.75), y(0) + px * 1.2); g.fillText('s', x(0) - px * 0.75, y(0.47)); schrift(g, px * 0.95);
   g.lineWidth = 5; g.beginPath(); g.arc(x(0.5), y(0), r, Math.PI, 2 * Math.PI); g.stroke();
-  for (const ns of [0.5, 1, 2, 3, 4, 6]) { const f = phasor(ns, PULSE), cx = x(f.g), cy = y(f.s), nx = (f.g - 0.5) * 2, ny = f.s * 2; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - nx * 9, cy + ny * 9); g.lineTo(cx + nx * 9, cy - ny * 9); g.stroke(); g.fillText(ns === 0.5 ? '0,5 ns' : String(ns), cx + nx * px * (ns === 0.5 ? 1.75 : 1.05), cy - ny * px * 0.95 + px * 0.33); }
-  schrift(g, px * 0.95, true); g.fillText('lang', x(0.2), y(0.05)); g.fillText('kurz', x(0.8), y(0.05));
+  for (const ns of [0.5, 1, 2, 3, 4, 6]) { const f = phasor(ns, PULSE), cx = x(f.g), cy = y(f.s), nx = (f.g - 0.5) * 2, ny = f.s * 2; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - nx * 9, cy + ny * 9); g.lineTo(cx + nx * 9, cy - ny * 9); g.stroke(); g.fillText(ns === 0.5 ? `${fest(ns, 1)} ns` : String(ns), cx + nx * px * (ns === 0.5 ? 1.75 : 1.05), cy - ny * px * 0.95 + px * 0.33); }
+  schrift(g, px * 0.95, true); g.fillText(sag('lang', 'long'), x(0.2), y(0.05)); g.fillText(sag('kurz', 'short'), x(0.8), y(0.05));
   // Offener Kreis: Farbstoff ohne Partner
   if (p.partner !== 'ohne') { const f = phasor(p.tau, PULSE); g.fillStyle = stil.papier; g.lineWidth = 4; g.beginPath(); g.arc(x(f.g), y(f.s), px * 0.36, 0, 7); g.fill(); g.stroke(); }
 }

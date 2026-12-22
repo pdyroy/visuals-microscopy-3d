@@ -1,5 +1,6 @@
 // Konfokales Laser-Scanning: Punkt für Punkt beleuchten, fremde Ebenen an der Lochblende abfangen
 import { besselJ, airyEinheit, konfokalSchnitt, poisson, zufall, klemm, mische, fest, farbe } from '../physik.js';
+import { sag } from '../sprache.js';
 
 const EX = 488, EM = 520, NA = 1.4, N = 1.518; // Laser, Leuchten, Ölobjektiv
 const EBENEN = [-1.5, 0, 1.5];                 // Tiefe der drei leuchtenden Ebenen in µm
@@ -102,14 +103,14 @@ export default {
     { id: 'z', name: 'Fokusebene *z*', min: -2, max: 2, schritt: 0.05, wert: 0, einheit: 'µm', stellen: 2 },
   ],
   werte: (p) => { const a = anteile(p); return [
-    { name: 'optischer Schnitt', wert: fest(schnitt(p.ae), 2), einheit: 'µm' },
-    { name: 'Fokuslicht im Loch', wert: fest(a.fokus * 100, 0), einheit: '%' },
-    { name: 'Untergrund', wert: fest(a.fremd * 100, a.fremd < 0.095 ? 1 : 0), einheit: '%' },
+    { name: sag('optischer Schnitt', 'Optical section'), wert: fest(schnitt(p.ae), 2), einheit: 'µm' },
+    { name: sag('Fokuslicht im Loch', 'In-focus light kept'), wert: fest(a.fokus * 100, 0), einheit: '%' },
+    { name: sag('Untergrund', 'Background'), wert: fest(a.fremd * 100, a.fremd < 0.095 ? 1 : 0), einheit: '%' },
   ]; },
   rechnung: (p) => {
     const b = 0.88 * EM / (N - Math.sqrt(N * N - NA * NA)) / 1000, g = Math.SQRT2 * N * p.ae * AE / NA;
-    return [`1 AE = 1,22 · ${EM} nm / 1,4 = ${fest(AE * 1000, 0)} nm, Loch: ${fest(p.ae * AE, 2)} µm`,
-      p.ae >= 1 ? `Faustformel, zu hoch: *d* ≈ √(${fest(b, 2)}² + ${fest(g, 2)}²) µm = ${fest(konfokalSchnitt(EX, EM, NA, N, p.ae) / 1000, 2)} µm` : `Die Beugung bremst: *d* = ${fest(schnitt(p.ae), 2)} µm, nie unter ${fest(schnitt(0.05), 2)} µm.`];
+    return [`${sag(`1 AE = 1,22 · ${EM} nm / 1,4`, `1 AU = 1.22 · ${EM} nm / 1.4`)} = ${fest(AE * 1000, 0)} nm, ${sag('Loch', 'pinhole')}: ${fest(p.ae * AE, 2)} µm`,
+      p.ae >= 1 ? `${sag('Faustformel, zu hoch', 'Estimate, too high')}: *d* ≈ √(${fest(b, 2)}² + ${fest(g, 2)}²) µm = ${fest(konfokalSchnitt(EX, EM, NA, N, p.ae) / 1000, 2)} µm` : `${sag('Die Beugung bremst', 'Diffraction-limited')}: *d* = ${fest(schnitt(p.ae), 2)} µm, ${sag('nie unter', 'never below')} ${fest(schnitt(0.05), 2)} µm.`];
   },
   aufgabe: { text: 'Hole mindestens 60 % des Fokuslichts durch das Loch und halte den Schnitt unter 0,60 µm.', geschafft: (p) => anteile(p).fokus >= 0.6 && schnitt(p.ae) < 0.6, lob: 'Knapp über 1 AE liegt der beste Kompromiss. Weiter zu kostet viel Licht für wenig Schnitt, weiter auf bringt vor allem fremdes Licht.' },
   demo: [
@@ -124,6 +125,32 @@ export default {
     { titel: 'Leica Science Lab: Pinhole Effect in Confocal Microscopes', url: 'https://www.leica-microsystems.com/science-lab/pinhole-effect-in-confocal-microscopes/' },
     { titel: 'UNLV Microscopy: Confocal Pinhole Size in Airy Units', url: 'https://microscopy.sites.unlv.edu/learn/advanced/pinhole/' },
   ],
+  en: {
+    titel: 'Confocal scanning',
+    text: 'A laser spot scans the sample line by line. But the sample also glows in the cone of light in front of the focus and behind it. That is why a pinhole sits before the detector, exactly where light from the focus comes together again. Light from other planes misses it. What remains is an *optical section*, often thinner than one micrometre.',
+    formel: '1 AU = 1.22 · *λ* / *NA*',
+    formelText: 'AU Airy unit: diameter of the Airy disk in the sample. *λ* emission wavelength',
+    begriffe: [
+      ['Confocal', 'Focus and pinhole are imaged onto each other. Both see the same point.'],
+      ['Scan mirror', 'It tilts the beam and moves the focus through the sample. On the way back it undoes the tilt.'],
+      ['Optical section', 'The range of depth that sends light to the detector, as full width at half maximum.'],
+    ],
+    grenze: 'Depth, cone and pinhole are magnified by different amounts, faint light is brightened. In-focus light refers to a glowing plane; from a single point about 80 % would get through at 1 AU. Scan lens and tube lens are left out, and one mirror tilts in both directions.',
+    frage: {
+      text: 'The pinhole keeps out light from other planes. Does it also protect the sample there from the laser?',
+      antworten: ['Yes, no laser light gets there any more', 'Yes, but only with the pinhole almost closed', 'No, it glows and bleaches throughout its depth'],
+      warum: '**No.** The pinhole sits in front of the detector, and the laser knows nothing about it. Every plane in the cone receives the same number of laser photons, just spread out differently. For a stack of 30 sections, every plane is therefore exposed 30 times. Two photons (chapter 16) and the light sheet (chapter 17) avoid exactly this.',
+    },
+    abb: 'Blue in, green back, in slow motion. Only light from the focus hits the pinhole (dashed: deeper plane, thin: nearer). The image builds up line by line.',
+    regler: { ae: { name: 'Pinhole', einheit: 'AU' }, z: { name: 'Focal plane *z*' } },
+    aufgabe: { text: 'Get at least 60 % of the in-focus light through the pinhole and keep the section below 0.60 µm.', lob: 'The best compromise lies just above 1 AU. Closing further costs a lot of light for little gain in sectioning, opening further mostly lets in light from other planes.' },
+    demo: [
+      'The laser lights up one point. The planes in front of it and behind it glow as well, only more spread out.',
+      'Back in the instrument, only light from the focus comes together in the pinhole. The rest hits the plate.',
+      'With the pinhole wide open, light from other planes gets through. The image looks washed out.',
+      'Move the sample and the next plane comes into focus. Section by section, this builds up a volume.',
+    ],
+  },
   szene(k, p) {
     // U-förmiger Aufbau. Vorn: Scanspiegel, Objektiv, Probe. Hinten: Teiler, Linse, Lochblende, Detektor. Der Fokus der Linse liegt im Loch.
     const { t, l, b, THREE } = k, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -163,11 +190,11 @@ export default {
     const tafel = (b2, h2, x, y, z, kipp, fn) => { const m = k.zeige(l.karte(b2, h2, fn)); m.position.set(x, y, z); m.rotation.x = kipp; return m; };
     const kopf = (g, B, text) => { g.font = `${B / 10}px "STIX Buch"`; g.textAlign = 'center'; g.fillText(text, B / 2, B / 8.4); };
     const BB = 4.1, HB = 4.7, YB = 5.85, ZB = -4.7, KIPP = -0.35, bild = [], X = [-1.1, 3.25, 7.6];
-    ['mit Lochblende', 'ohne Blende'].forEach((name, i) => { const m = tafel(BB, HB, X[i], YB, ZB, KIPP, (g, B) => kopf(g, B, name)), s = l.schirm(BB - 0.4, BB - 0.4, { nx: PX, ny: PX, nm: EM, glatt: false }); s.position.set(0, -0.28, 0.02); m.add(s); bild.push(s); });
+    [sag('mit Lochblende', 'With pinhole'), sag('ohne Blende', 'Without pinhole')].forEach((name, i) => { const m = tafel(BB, HB, X[i], YB, ZB, KIPP, (g, B) => kopf(g, B, name)), s = l.schirm(BB - 0.4, BB - 0.4, { nx: PX, ny: PX, nm: EM, glatt: false }); s.position.set(0, -0.28, 0.02); m.add(s); bild.push(s); });
     k.zeige(t.striche(X.flatMap((x) => [-1, 1].map((v) => [[x + v * 1.6, YB - 2.2, ZB + 0.75], [x + v * 1.6, 0, ZB + 0.75]])), { px: 2.2 }));
     let s = durchlass(p.ae);
     const kurve = tafel(BB, HB, X[2], YB, ZB, KIPP, (g, B, H, st) => {
-      const x = (z) => B * (0.5 + z / 7.2), y = (v) => H * (0.84 - 0.62 * v); kopf(g, B, 'Durchlass je Ebene');
+      const x = (z) => B * (0.5 + z / 7.2), y = (v) => H * (0.84 - 0.62 * v); kopf(g, B, sag('Durchlass je Ebene', 'Throughput by plane'));
       g.fillStyle = st.licht(EM); g.globalAlpha = 0.35; g.beginPath(); g.moveTo(x(-3.3), y(0)); for (let i = 0; i <= 120; i++) { const z = -3.3 + 6.6 * i / 120; g.lineTo(x(z), y(bei(s, z - p.z))); } g.lineTo(x(3.3), y(0)); g.fill(); g.globalAlpha = 1;
       g.strokeStyle = st.licht(EM); g.lineWidth = B / 60; for (const z of EBENEN) { const v = bei(s, z - p.z); g.beginPath(); g.moveTo(x(z), y(0)); g.lineTo(x(z), y(v)); g.stroke(); g.fillStyle = st.licht(EM); g.beginPath(); g.arc(x(z), y(v), B / 38, 0, 7); g.fill(); }
       g.strokeStyle = g.fillStyle = st.tusche; g.lineWidth = B / 130; g.beginPath(); g.moveTo(x(-3.3), y(0)); g.lineTo(x(3.3), y(0)); g.stroke(); g.setLineDash([B / 50, B / 50]); g.beginPath(); g.moveTo(x(-3.3), y(1)); g.lineTo(x(3.3), y(1)); g.stroke(); g.setLineDash([]);
@@ -176,14 +203,14 @@ export default {
     // Blick auf die Lochblende, von vorn gesehen und vergrößert
     const eins = (ae) => 1.45 / (1.6 + 0.36 * ae); // Zeichnungseinheiten je Airy-Einheit: zoomt mit, damit Loch und Fleck groß bleiben
     const lupe = tafel(5, 3.9, 7.2, 1.55, 2.1, -0.85, (g, B, H, st) => {
-      const e = B / 5, y = H - 0.13 * e; g.font = `${B / 13}px "STIX Buch"`; g.textAlign = 'center'; g.fillText('Blick auf das Loch', B / 2, B / 11.5);
-      g.font = `${B / 15.5}px "STIX Buch"`; g.textAlign = 'left'; g.fillText('Kreis: Lochrand', 0.22 * e, y); g.textAlign = 'right'; const l = eins(p.ae) * e; g.fillText('1 AE', 4.68 * e - l, y);
+      const e = B / 5, y = H - 0.13 * e; g.font = `${B / 13}px "STIX Buch"`; g.textAlign = 'center'; g.fillText(sag('Blick auf das Loch', 'View of the pinhole'), B / 2, B / 11.5);
+      g.font = `${B / 15.5}px "STIX Buch"`; g.textAlign = 'left'; g.fillText(sag('Kreis: Lochrand', 'Circle: pinhole'), 0.22 * e, y); g.textAlign = 'right'; const l = eins(p.ae) * e; g.fillText(sag('1 AE', '1 AU'), 4.68 * e - l, y);
       g.strokeStyle = st.tusche; g.lineWidth = B / 100; g.beginPath(); g.moveTo(4.78 * e - l, y - 0.1 * e); g.lineTo(4.78 * e, y - 0.1 * e); g.stroke();
     }), sicht = l.schirm(4.6, 2.9, { nx: 138, ny: 87, nm: EM }); sicht.position.set(0, -0.08, 0.02); lupe.add(sicht);
     const rand = t.kreis(1, { achse: 'z', px: 2.2, hand: 0.3 }), GRUEN = farbe(EM); rand.position.set(0, -0.08, 0.06); lupe.add(rand);
-    k.schild('Laser', [XT, YH + 0.9, ZH - 3.4], { dx: -44, dy: -26 }); k.schild('Scanspiegel', () => [XS, YV - 0.9, ZV + 0.5], { dx: 10, dy: 40 });
-    k.schild('drei Ebenen', () => [probe.position.x, YV - 1.35, ZV + 1.35], { dx: 0, dy: 18 }); k.schild('Strahlteiler', [XT - 0.85, YH + 1, ZH + 0.85], { dx: -62, dy: -52, handy: false }); k.schild('Lochblende', [XP, YH + 1.3, ZH], { dx: -50, dy: -8 });
-    k.schild('Detektor', [XD + 1.5, YH + 0.8, ZH], { dx: 34, dy: -22, handy: false });
+    k.schild('Laser', [XT, YH + 0.9, ZH - 3.4], { dx: -44, dy: -26 }); k.schild(sag('Scanspiegel', 'Scan mirror'), () => [XS, YV - 0.9, ZV + 0.5], { dx: 10, dy: 40 });
+    k.schild(sag('drei Ebenen', 'Three planes'), () => [probe.position.x, YV - 1.35, ZV + 1.35], { dx: 0, dy: 18 }); k.schild(sag('Strahlteiler', 'Beam splitter'), [XT - 0.85, YH + 1, ZH + 0.85], { dx: -62, dy: -52, handy: false }); k.schild(sag('Lochblende', 'Pinhole'), [XP, YH + 1.3, ZH], { dx: -50, dy: -8 });
+    k.schild(sag('Detektor', 'Detector'), [XD + 1.5, YH + 0.8, ZH], { dx: 34, dy: -22, handy: false });
     k.griff('z', () => [probe.position.x, YV + 1.35, ZV], { richtung: [1, 0, 0], proEinheit: -1 / TIEFE });
     let bilder = [], dz = [0, 0, 0], fokus = V(XF, YV, ZV); const T = 13, ZEILEN = PX;
     /** Weg eines Leuchtphotons aus Ebene i; q: Lage in der Pupille 0..1, w: Winkel um die Achse. Liefert Punkte und ob es durch das Loch kommt */

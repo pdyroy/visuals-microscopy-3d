@@ -1,5 +1,6 @@
 // Fluoreszenz: Anregung, Wärme, Leuchten. Filterwürfel von oben, dazu Termschema und Spektren
 import { photonEV, klemm, fest } from '../physik.js';
+import { sag } from '../sprache.js';
 
 /* Glatte Näherung der Spektren: Summe schiefer Glocken [Höhe, Mitte, Breite links, Breite rechts] in nm.
    ab, em: Maxima nach FPbase (EGFP, mCherry) und Thermo Fisher (DAPI an DNA). kante: Dichroit, band: Sperrfilter */
@@ -39,16 +40,16 @@ export default {
     { id: 'farbstoff', name: 'Farbstoff', art: 'wahl', wahl: [['dapi', 'DAPI'], ['egfp', 'EGFP'], ['mcherry', 'mCherry']], wert: 'egfp' },
   ],
   werte: (p) => [
-    { name: 'Anregung, relativ', wert: fest(angeregt(p) * 100, 0), einheit: '%' },
-    { name: 'Leuchten *λ*_aus_', wert: dunkel(p) ? 'keines' : fest(FARBSTOFF[p.farbstoff].em, 0), einheit: dunkel(p) ? '' : 'nm' },
-    { name: 'Energieverlust', wert: dunkel(p) ? 'entfällt' : fest(verlust(p) * 100, 1), einheit: dunkel(p) ? '' : '%' },
+    { name: sag('Anregung, relativ', 'Relative excitation'), wert: fest(angeregt(p) * 100, 0), einheit: '%' },
+    { name: sag('Leuchten *λ*_aus_', 'Emission *λ*_em_'), wert: dunkel(p) ? sag('keines', 'none') : fest(FARBSTOFF[p.farbstoff].em, 0), einheit: dunkel(p) ? '' : 'nm' },
+    { name: sag('Energieverlust', 'Energy loss'), wert: dunkel(p) ? sag('entfällt', 'n/a') : fest(verlust(p) * 100, 1), einheit: dunkel(p) ? '' : '%' },
   ],
   rechnung: (p) => {
     const f = FARBSTOFF[p.farbstoff], ein = photonEV(p.nm), aus = photonEV(f.em);
-    if (p.nm > f.kante && !dunkel(p)) return [`*E*_ein_ = 1239,8 eV·nm / ${p.nm.toFixed(0)} nm = ${fest(ein, 2)} eV`, `Der Spiegel lenkt nur noch ${fest(umgelenkt(f, p.nm) * 100, 0)} % zur Probe um.`];
-    if (p.nm > f.kante) return [`*E*_ein_ = 1239,8 eV·nm / ${p.nm.toFixed(0)} nm = ${fest(ein, 2)} eV`, `Über ${f.kante} nm lässt der Spiegel das Licht durch.`];
-    if (dunkel(p)) return [`*E*_ein_ = 1239,8 eV·nm / ${p.nm.toFixed(0)} nm = ${fest(ein, 2)} eV`, `Bei ${p.nm.toFixed(0)} nm absorbiert ${f.name} fast nichts.`];
-    return [`*E*_ein_ − *E*_aus_ = ${fest(ein, 3)} eV − ${fest(aus, 3)} eV = ${fest(ein - aus, 2)} eV`, `Verlust = 1 − ${p.nm.toFixed(0)}/${f.em} = ${fest(verlust(p) * 100, 1)} %`];
+    if (p.nm > f.kante && !dunkel(p)) return [`${sag('*E*_ein_ = 1239,8', '*E*_ex_ = 1239.8')} eV·nm / ${p.nm.toFixed(0)} nm = ${fest(ein, 2)} eV`, sag(`Der Spiegel lenkt nur noch ${fest(umgelenkt(f, p.nm) * 100, 0)} % zur Probe um.`, `The mirror now sends only ${fest(umgelenkt(f, p.nm) * 100, 0)} % to the sample.`)];
+    if (p.nm > f.kante) return [`${sag('*E*_ein_ = 1239,8', '*E*_ex_ = 1239.8')} eV·nm / ${p.nm.toFixed(0)} nm = ${fest(ein, 2)} eV`, sag(`Über ${f.kante} nm lässt der Spiegel das Licht durch.`, `Above ${f.kante} nm the mirror lets the light through.`)];
+    if (dunkel(p)) return [`${sag('*E*_ein_ = 1239,8', '*E*_ex_ = 1239.8')} eV·nm / ${p.nm.toFixed(0)} nm = ${fest(ein, 2)} eV`, sag(`Bei ${p.nm.toFixed(0)} nm absorbiert ${f.name} fast nichts.`, `At ${p.nm.toFixed(0)} nm ${f.name} absorbs almost nothing.`)];
+    return [`${sag('*E*_ein_ − *E*_aus_', '*E*_ex_ − *E*_em_')} = ${fest(ein, 3)} eV − ${fest(aus, 3)} eV = ${fest(ein - aus, 2)} eV`, `${sag('Verlust', 'Loss')} = 1 − ${p.nm.toFixed(0)}/${f.em} = ${fest(verlust(p) * 100, 1)} %`];
   },
   aufgabe: { text: 'Triff das Anregungsmaximum eines der drei Farbstoffe auf 2 nm genau.', geschafft: (p) => Math.abs(p.nm - FARBSTOFF[p.farbstoff].ab) <= 2, lob: 'Getroffen. Am Maximum schluckt der Farbstoff die meisten Photonen. Daneben brauchst du für dasselbe Bild mehr Licht.' },
   demo: [
@@ -63,6 +64,33 @@ export default {
     { titel: 'Lichtman und Conchello: Fluorescence microscopy, Nature Methods 2005', url: 'https://link.springer.com/article/10.1038/nmeth817' },
     { titel: 'Evident: Fluorescence Filters and Filter Cubes', url: 'https://evidentscientific.com/en/microscope-resource/knowledge-hub/techniques/fluorescence/filters' },
   ],
+  en: {
+    titel: 'Fluorescence',
+    text: 'A dye absorbs a photon and jumps to an excited state. Within picoseconds it gives off part of the energy as heat. Only nanoseconds later does it emit a new photon, with less energy and a longer wavelength. The filter cube steers the excitation light to the sample and lets only the fluorescence through to the camera.',
+    formel: '*E* = *h* · *c* / *λ*      Loss = 1 − *λ*_ex_ / *λ*_em_',
+    formelText: '*E* energy of a photon, *λ*_ex_ excitation wavelength, *λ*_em_ emission wavelength; the loss turns into heat',
+    begriffe: [
+      ['Stokes shift', 'Distance between the peaks of absorption and emission, here 19 to 103 nm.'],
+      ['Dichroic', 'A mirror made of thin layers: it reflects short wavelengths and lets long ones through.'],
+      ['Kasha’s rule', 'Emission almost always starts from the lowest level of *S*_1_.'],
+    ],
+    grenze: 'The spectra are smoothed, only their peaks are measured, and the filter edges are examples. Not every excitation ends in emission: the quantum yield is 60 % for EGFP, 22 % for mCherry. Emission is 10^4^ to 10^6^ times weaker than excitation. The tube lens is left out.',
+    frage: {
+      text: 'You excite EGFP first at 488 nm, then at 440 nm. What changes about its fluorescence?',
+      antworten: ['It gets weaker, the colour stays the same', 'It gets bluer, as the photons have more energy', 'It gets brighter, as each photon brings more energy'],
+      warum: '**Only the brightness changes.** The extra energy is lost as heat within picoseconds. Emission starts from the lowest level of *S*_1_, no matter how high the jump was. But EGFP absorbs far less at 440 nm than at 488 nm. Fewer photons are emitted, and each one is just as green as before.',
+    },
+    abb: 'Open filter cube. In the spectrum, dashed is the dichroic edge, grey the emission filter band. 100 % excitation: exactly at the absorption peak.',
+    regler: { nm: { name: 'Excitation *λ*_ex_' }, farbstoff: { name: 'Dye', wahl: { dapi: 'DAPI', egfp: 'EGFP', mcherry: 'mCherry' } } },
+    aufgabe: { text: 'Hit the excitation peak of one of the three dyes to within 2 nm.', lob: 'Got it. At its peak the dye absorbs the most photons. Away from it you need more light for the same image.' },
+    demo: [
+      'The filter passes only blue from the lamp light. The mirror steers it to the cell, and the cell glows green.',
+      'Shorter wavelength, higher jump. The excess turns into heat, but the colour of the emission stays the same.',
+      'Above 500 nm the light goes straight through the mirror. It would also have too little energy to excite EGFP.',
+      'A different dye needs different light, a different mirror and a different emission filter.',
+    ],
+    quellen: ['FPbase: EGFP', 'Lichtman and Conchello: Fluorescence microscopy, Nature Methods 2005', 'Evident: Fluorescence Filters and Filter Cubes'],
+  },
   szene(k, p) {
     // Alles liegt in einer waagerechten Ebene: Anregung von links entlang +x, im Würfel nach hinten (-z) zur Probe, Leuchten nach vorn (+z) zur Kamera
     const { t, l, b } = k, Y = 2.6, X = -1.6, Z = -0.2, W = 1.65, ZF = -4.45, ZP = -5.4, XF = X - W - 0.2, ZS = Z + W + 0.2, XL = -7.9;
@@ -112,9 +140,9 @@ export default {
 
     /* ---- Schilder ---- */
     const s = {
-      a: k.schild('Anregungsfilter', [XF, Y + 1.25, Z], { dx: -50, dy: -6, handy: false }), d: k.schild('Dichroit', [X + 0.9, Y + 1.1, Z - 0.9], { dx: 50, dy: -8 }),
-      z: k.schild('Zelle', [X + 1.5, Y + 0.9, ZP], { dx: 52, dy: -14 }), o: k.schild('Objektiv', [X + 1.1, Y + 0.5, ZF + 1.4], { dx: 46, dy: -16, handy: false }),
-      s: k.schild('Sperrfilter', [X + 1.1, Y - 0.3, ZS], { dx: 48, dy: 40 }), m: k.schild('Kamerabild', [-4.7, 1.2, 2.3], { dx: 40, dy: 14, linie: false }),
+      a: k.schild(sag('Anregungsfilter', 'Excitation filter'), [XF, Y + 1.25, Z], { dx: -50, dy: -6, handy: false }), d: k.schild(sag('Dichroit', 'Dichroic'), [X + 0.9, Y + 1.1, Z - 0.9], { dx: 50, dy: -8 }),
+      z: k.schild(sag('Zelle', 'Cell'), [X + 1.5, Y + 0.9, ZP], { dx: 52, dy: -14 }), o: k.schild(sag('Objektiv', 'Objective'), [X + 1.1, Y + 0.5, ZF + 1.4], { dx: 46, dy: -16, handy: false }),
+      s: k.schild(sag('Sperrfilter', 'Emission filter'), [X + 1.1, Y - 0.3, ZS], { dx: 48, dy: 40 }), m: k.schild(sag('Kamerabild', 'Camera image'), [-4.7, 1.2, 2.3], { dx: 40, dy: 14, linie: false }),
     };
     let uhr = 0;
     return {
@@ -208,10 +236,10 @@ function maleTermschema(g, B, H, stil, p) {
   pfeil(xa, y(start(p)), y(start(p) + E), stil.licht(p.nm), 9, geht ? matt : 0.55); const my = y(Math.min(E, f.e00) * 0.62);
   const xt = xa - w.px * 4;
   w.text(`${p.nm.toFixed(0)} nm`, xt, my); w.text(`${fest(E, 2)} eV`, xt, my + w.px * 1.15); if (geht) w.zehn('−15', xt, my + w.px * 2.3);
-  if (!geht) { w.text(p.nm > f.kante && E < f.e00 ? 'zu wenig Energie' : 'kaum Absorption', xe, y(f.e00 * 0.5), 'center'); return; }
+  if (!geht) { w.text(p.nm > f.kante && E < f.e00 ? sag('zu wenig Energie', 'Too little energy') : sag('kaum Absorption', 'Hardly absorbed'), xe, y(f.e00 * 0.5), 'center'); return; }
   // Wärme: Schlängellinie von der getroffenen Höhe hinunter zum untersten Niveau von S1
   const yo = y(E), yu = y(f.e00); if (E > f.e00 + 0.02) { g.lineWidth = 4; g.strokeStyle = stil.tusche; g.beginPath(); for (let i = 0; i <= 80; i++) { const q = i / 80, xx = xa + (xe - xa) * (0.06 + 0.84 * q), yy = yo + (yu - yo) * Math.min(q * 1.1, 1) + Math.sin(q * 50) * w.px * 0.17 * Math.min(1, (1 - q) * 6); g[i ? 'lineTo' : 'moveTo'](xx, yy); } g.stroke(); }
-  w.text('Wärme', (xa + xe) / 2, yu + w.px * 1.35, 'center'); w.zehn('−12', (xa + xe) / 2 - w.px * 1.35, yu + w.px * 2.5);
+  w.text(sag('Wärme', 'Heat'), (xa + xe) / 2, yu + w.px * 1.35, 'center'); w.zehn('−12', (xa + xe) / 2 - w.px * 1.35, yu + w.px * 2.5);
   pfeil(xe, y(f.e00), y(f.e00 - eEm), stil.licht(f.em), 9, matt);
   w.text(`${f.em} nm`, xe + w.px * 0.6, my); w.text(`${fest(eEm, 2)} eV`, xe + w.px * 0.6, my + w.px * 1.15); w.zehn('−9', xe + w.px * 0.6, my + w.px * 2.3);
 }
@@ -226,5 +254,5 @@ function maleSpektren(g, B, H, stil, p) {
   for (const nm of [400, 500, 600, 700]) { g.beginPath(); g.moveTo(X(nm), y0); g.lineTo(X(nm), y0 + 8); g.stroke(); w.text(nm === 700 ? '700 nm' : String(nm), X(nm) + (nm === 700 ? px * 0.7 : 0), y0 + px * 1.25, nm === 700 ? 'right' : 'center'); }
   g.setLineDash([9, 7]); g.lineWidth = 3; g.beginPath(); g.moveTo(X(f.kante), y0); g.lineTo(X(f.kante), y0 - h * 1.2); g.stroke(); g.setLineDash([]);
   g.strokeStyle = stil.licht(p.nm); g.lineWidth = 8; g.beginPath(); g.moveTo(X(p.nm), y0); g.lineTo(X(p.nm), y0 - h * 1.2); g.stroke();
-  g.fillStyle = stil.tusche; w.text('Absorption', B * 0.035, px * 1.25); w.text('Leuchten', B * 0.965, px * 1.25, 'right');
+  g.fillStyle = stil.tusche; w.text('Absorption', B * 0.035, px * 1.25); w.text(sag('Leuchten', 'Emission'), B * 0.965, px * 1.25, 'right');
 }
