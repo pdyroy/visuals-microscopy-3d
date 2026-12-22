@@ -1,10 +1,9 @@
 // Konfokales Laser-Scanning: Punkt für Punkt beleuchten, fremde Ebenen an der Lochblende abfangen
-import { besselJ, airy, airyEinheit, konfokalSchnitt, poisson, zufall, klemm, mische, fest } from '../physik.js';
+import { besselJ, airyEinheit, konfokalSchnitt, poisson, zufall, klemm, mische, fest, farbe } from '../physik.js';
 
 const EX = 488, EM = 520, NA = 1.4, N = 1.518; // Laser, Leuchten, Ölobjektiv
 const EBENEN = [-1.5, 0, 1.5];                 // Tiefe der drei leuchtenden Ebenen in µm
 const AE = airyEinheit(EM, NA) / 1000;         // Durchmesser von 1 Airy-Einheit in der Probe, µm
-const EINS = 0.36;                             // Zeichnungseinheiten je Airy-Einheit im Blick auf das Loch
 
 /* ---------- Skalare Wellenrechnung ---------- */
 const NF = 48, NZ = 89, DZ = 0.05, FM = 2 * NA / EM * 1000; // Ortsfrequenzen bis zur Grenze, Tiefen 0 bis 4,4 µm
@@ -34,12 +33,24 @@ function durchlass(ae) {
   const s = Float64Array.from({ length: NZ }, (_, q) => Math.max(0, F.reduce((m, _, j) => m + OTF[0][j][q] * OTF[1][j][q] * g[j], 0)));
   if (merke.size > 900) merke.clear(); merke.set(key, s); return s;
 }
+/* Bild einer leuchtenden Ebene am Loch, über dem Abstand von der Achse: Anregungsfleck gefaltet mit dem Fleck des Leuchtens */
+const NR = 72, RMAX = 9 * AE; let J0 = null;
+const radius = (i) => RMAX * (i / (NR - 1)) ** 2;
+/** Helligkeit am Ort des Lochs für eine Ebene dz µm neben dem Fokus, bezogen auf die Mitte im Fokus. Liefert eine Funktion des Abstands r in µm */
+function lochbild(dz) {
+  OTF ||= [uebertragung(EX), uebertragung(EM)];
+  J0 ||= Array.from({ length: NR }, (_, i) => Float64Array.from(F, (f, j) => besselJ(0, 2 * Math.PI * f * radius(i)) * f * DF[j]));
+  const q = Math.min(Math.abs(dz) / DZ, NZ - 1.001), a = Math.floor(q), voll = F.map((_, j) => mische(OTF[0][j][a] * OTF[1][j][a], OTF[0][j][a + 1] * OTF[1][j][a + 1], q - a));
+  const eins = J0[0].reduce((m, v, j) => m + v * OTF[0][j][0] * OTF[1][j][0], 0), w = J0.map((z) => Math.max(0, z.reduce((m, v, j) => m + v * voll[j], 0) / eins));
+  return (r) => { const x = Math.min(Math.sqrt(r / RMAX) * (NR - 1), NR - 1.001), i = Math.floor(x); return mische(w[i], w[i + 1], x - i); };
+}
 const bei = (s, dz) => { const f = Math.min(Math.abs(dz) / DZ, NZ - 1.001), i = Math.floor(f); return mische(s[i], s[i + 1], f - i); };
 /** Dicke des optischen Schnitts: Halbwertsbreite des Durchlasses über der Tiefe, µm */
 function schnitt(ae) { const s = durchlass(ae); let i = 1; while (i < NZ - 1 && s[i] > s[0] / 2) i++; return 2 * DZ * (i - 1 + (s[i - 1] - s[0] / 2) / (s[i - 1] - s[i])); }
 function anteile(p) {
   const s = durchlass(p.ae), e = EBENEN.map((z) => bei(s, z - p.z)), i = EBENEN.reduce((m, z, k) => (Math.abs(z - p.z) < Math.abs(EBENEN[m] - p.z) ? k : m), 0), summe = e[0] + e[1] + e[2];
-  return { e, i, signal: e[i], fremd: 1 - e[i] / summe };
+  // Liegt keine Ebene im Schnitt, ist alles gezählte Licht Untergrund
+  return { fokus: s[0], fremd: Math.abs(EBENEN[i] - p.z) <= schnitt(p.ae) / 2 ? 1 - e[i] / summe : 1 };
 }
 
 /* ---------- Bild: drei Ebenen mit verschiedenen Strukturen ---------- */
@@ -79,28 +90,28 @@ export default {
     ['Scanspiegel', 'Er kippt den Strahl und führt den Fokus durch die Probe. Auf dem Rückweg hebt er das auf.'],
     ['optischer Schnitt', 'Tiefenbereich, aus dem Licht zum Detektor kommt, als Halbwertsbreite.'],
   ],
-  grenze: 'Tiefe, Kegel und Loch sind verschieden stark vergrößert, schwaches Licht ist aufgehellt. Die Dicke folgt aus einer skalaren Wellenrechnung für dünne Ebenen. Die übliche Faustformel liegt ab 1 AE fast doppelt so hoch. Streuung und Bleichen fehlen.',
+  grenze: 'Tiefe, Kegel und Loch sind verschieden stark vergrößert, schwaches Licht ist aufgehellt. Fokuslicht meint eine leuchtende Ebene, ein einzelner Punkt käme bei 1 AE zu rund 80 % durch. Scan- und Tubuslinse fehlen, ein Spiegel kippt in beide Richtungen.',
   frage: {
     text: 'Die Lochblende hält Licht aus fremden Ebenen fern. Wird die Probe dort auch vor dem Laser geschützt?',
     antworten: [{ t: 'Ja, dorthin kommt kein Laserlicht mehr' }, { t: 'Ja, aber nur bei fast geschlossener Blende' }, { t: 'Nein, sie leuchtet und bleicht in der ganzen Tiefe', richtig: true }],
     warum: '**Nein.** Die Blende sitzt vor dem Detektor, der Laser weiß nichts von ihr. Jede Ebene im Kegel bekommt gleich viele Laserphotonen, nur verschieden verteilt. Für einen Stapel aus 30 Schnitten wird jede Ebene also 30-mal belichtet. Zwei Photonen (Kapitel 16) und das Lichtblatt (Kapitel 17) umgehen genau das.',
   },
-  abb: 'Blau hin, grün zurück, in Zeitlupe. Nur Licht aus dem Fokus trifft das Loch, das übrige landet auf der Platte. Verschiebe Probe und Blende.',
+  abb: 'Blau hin, grün zurück, in Zeitlupe. Nur Licht aus dem Fokus trifft das Loch (gestrichelt: tiefere Ebene, dünn: nähere). Das Bild entsteht zeilenweise.',
   regler: [
     { id: 'ae', name: 'Lochblende', min: 0.3, max: 8, schritt: 0.05, wert: 1, einheit: 'AE', stellen: 2, log: true },
     { id: 'z', name: 'Fokusebene *z*', min: -2, max: 2, schritt: 0.05, wert: 0, einheit: 'µm', stellen: 2 },
   ],
   werte: (p) => { const a = anteile(p); return [
     { name: 'optischer Schnitt', wert: fest(schnitt(p.ae), 2), einheit: 'µm' },
-    { name: 'Fokuslicht im Loch', wert: fest(a.signal * 100, a.signal < 0.095 ? 1 : 0), einheit: '%' },
+    { name: 'Fokuslicht im Loch', wert: fest(a.fokus * 100, 0), einheit: '%' },
     { name: 'Untergrund', wert: fest(a.fremd * 100, a.fremd < 0.095 ? 1 : 0), einheit: '%' },
   ]; },
   rechnung: (p) => {
     const b = 0.88 * EM / (N - Math.sqrt(N * N - NA * NA)) / 1000, g = Math.SQRT2 * N * p.ae * AE / NA;
     return [`1 AE = 1,22 · ${EM} nm / 1,4 = ${fest(AE * 1000, 0)} nm, Loch: ${fest(p.ae * AE, 2)} µm`,
-      p.ae >= 1 ? `Faustformel: *d* < √(${fest(b, 2)}² + ${fest(g, 2)}²) µm = ${fest(konfokalSchnitt(EX, EM, NA, N, p.ae) / 1000, 2)} µm` : `Unter 1 AE hält die Beugung den Schnitt bei ${fest(schnitt(p.ae), 2)} µm fest.`];
+      p.ae >= 1 ? `Faustformel, zu hoch: *d* ≈ √(${fest(b, 2)}² + ${fest(g, 2)}²) µm = ${fest(konfokalSchnitt(EX, EM, NA, N, p.ae) / 1000, 2)} µm` : `Die Beugung bremst: *d* = ${fest(schnitt(p.ae), 2)} µm, nie unter ${fest(schnitt(0.05), 2)} µm.`];
   },
-  aufgabe: { text: 'Hole mindestens 60 % des Fokuslichts durch das Loch und halte den Schnitt unter 0,60 µm.', geschafft: (p) => anteile(p).signal >= 0.6 && schnitt(p.ae) < 0.6, lob: 'Knapp über 1 AE liegt der beste Handel. Weiter zu kostet viel Licht für wenig Schnitt, weiter auf bringt vor allem fremdes Licht.' },
+  aufgabe: { text: 'Hole mindestens 60 % des Fokuslichts durch das Loch und halte den Schnitt unter 0,60 µm.', geschafft: (p) => anteile(p).fokus >= 0.6 && schnitt(p.ae) < 0.6, lob: 'Knapp über 1 AE liegt der beste Kompromiss. Weiter zu kostet viel Licht für wenig Schnitt, weiter auf bringt vor allem fremdes Licht.' },
   demo: [
     { text: 'Der Laser beleuchtet einen Punkt. In den Ebenen davor und dahinter leuchtet es ebenfalls, nur breiter verteilt.', dauer: 6, p: { ae: 1, z: 0 }, kamera: { hoehe: 32, drehung: -16, breite: 17, mitte: -1.5 } },
     { text: 'Zurück im Gerät: Nur das Licht aus dem Fokus läuft im Loch zusammen. Der Rest trifft die Platte.', dauer: 6, kamera: { hoehe: 34, drehung: -18, breite: 15.5, mitte: 2.5 } },
@@ -117,7 +128,7 @@ export default {
     // U-förmiger Aufbau. Vorn: Scanspiegel, Objektiv, Probe. Hinten: Teiler, Linse, Lochblende, Detektor. Der Fokus der Linse liegt im Loch.
     const { t, l, b, THREE } = k, V = (x, y, z) => new THREE.Vector3(x, y, z);
     const YV = 2.3, ZV = 1.7, YH = 3.5, ZH = -1.2, XS = -8.4, XT = -5.7, XL = -2.2, XP = 4, XD = 7, R = 0.8; // vorn, hinten, Spiegel, Teiler, Linse, Loch, Detektor, Strahlradius
-    const FD = XL - XS, XO = -2, WA = 3, XF = XO + WA, RO = 1.35, TIEFE = 0.75, STEIL = R / FD; // Brennweite, Frontlinse, Arbeitsabstand, Fokus, Einheiten je µm
+    const FD = XL - XS, XO = -2, WA = 3, XF = XO + WA, RO = 1.35, TIEFE = 0.7, STEIL = R / FD; // Brennweite, Frontlinse, Arbeitsabstand, Fokus, Einheiten je µm
     const UNSCHARF = 0.32 / 1.5, HUB = 0.5; // Zeichnungsradius auf der Platte je µm; Weg des Fokus beim Abtasten
     const S1 = V(XS, YV, ZV), S2 = V(XS, YH, ZH), zwischen = S1.clone().sub(S2).normalize(), nZ = V(0, 0, 1), nY = V(0, 1, 0);
     const stativ = (x, h, z, r = 0.42) => { const s = k.zeige(t.drehkoerper([[0, 0], [r, 0], [r, 0.12], [0.2, 0.2], [0.13, 0.3], [0.13, h], [0, h]], { teile: 20 })); s.position.set(x, 0, z); return s; };
@@ -132,7 +143,7 @@ export default {
     const det = k.zeige(b.detektor({ achse: 'x', r: 0.85, laenge: 2.4 })); det.position.set(XD, YH, ZH);
     stativ(XT, YH - 1, ZH); stativ(XS, YH - 1, ZH); stativ(XS, YV - 1, ZV); stativ(-4.6, YV - 1.6, ZV, 0.8); stativ(XL, YH - 1.35, ZH); stativ(XP, YH - 1.4, ZH); stativ(XD + 1.2, YH - 0.8, ZH, 0.6); stativ(XT, YH - 0.9, ZH - 3.4, 0.6);
     // Probe: Block mit drei Ebenen, verschiebbar
-    const probe = k.zeige(t.gruppe()), block = t.quader(3 * TIEFE + 0.5, 2.7, 2.7, { glas: true, px: 1.5, alpha: 0.2 }); probe.add(block); probe.position.set(XF, YV, ZV);
+    const probe = k.zeige(t.gruppe()), block = t.quader(3 * TIEFE + 0.3, 2.7, 2.7, { glas: true, px: 1.5, alpha: 0.2 }); probe.add(block); probe.position.set(XF, YV, ZV);
     const h = 1.25, blatt = []; for (const z of EBENEN) { const x = z * TIEFE; blatt.push([[x, -h, -h], [x, h, -h]], [[x, h, -h], [x, h, h]], [[x, h, h], [x, -h, h]], [[x, -h, h], [x, -h, -h]]); }
     probe.add(t.striche(blatt, { px: 1.4, hand: 0.6 }));
     const halt = stativ(0, YV - 1.35, 0, 0.6); probe.add(halt); halt.position.set(0, -YV, 0);
@@ -163,8 +174,13 @@ export default {
       g.font = `${B / 14}px "STIX Buch"`; g.textAlign = 'center'; for (const z of EBENEN) g.fillText(fest(z, 1), x(z), y(0) + B / 12); g.textAlign = 'left'; g.fillText('100 %', x(-3.3), y(1) - B / 40); g.textAlign = 'right'; g.fillText('µm', x(3.4), y(0) + B / 12);
     });
     // Blick auf die Lochblende, von vorn gesehen und vergrößert
-    const lupe = tafel(5, 3.9, 7.2, 1.55, 2.1, -0.85, (g, B) => { g.font = `${B / 13}px "STIX Buch"`; g.textAlign = 'center'; g.fillText('Blick auf das Loch', B / 2, B / 11); }), sicht = l.schirm(4.6, 3.1, { nx: 92, ny: 62, nm: EM }); sicht.position.set(0, -0.2, 0.02); lupe.add(sicht);
-    const rand = t.kreis(1, { achse: 'z', px: 2, hand: 0.3 }); rand.position.set(0, -0.2, 0.06); lupe.add(rand);
+    const eins = (ae) => 1.45 / (1.6 + 0.36 * ae); // Zeichnungseinheiten je Airy-Einheit: zoomt mit, damit Loch und Fleck groß bleiben
+    const lupe = tafel(5, 3.9, 7.2, 1.55, 2.1, -0.85, (g, B, H, st) => {
+      const e = B / 5, y = H - 0.13 * e; g.font = `${B / 13}px "STIX Buch"`; g.textAlign = 'center'; g.fillText('Blick auf das Loch', B / 2, B / 11.5);
+      g.font = `${B / 15.5}px "STIX Buch"`; g.textAlign = 'left'; g.fillText('Kreis: Lochrand', 0.22 * e, y); g.textAlign = 'right'; const l = eins(p.ae) * e; g.fillText('1 AE', 4.68 * e - l, y);
+      g.strokeStyle = st.tusche; g.lineWidth = B / 100; g.beginPath(); g.moveTo(4.78 * e - l, y - 0.1 * e); g.lineTo(4.78 * e, y - 0.1 * e); g.stroke();
+    }), sicht = l.schirm(4.6, 2.9, { nx: 138, ny: 87, nm: EM }); sicht.position.set(0, -0.08, 0.02); lupe.add(sicht);
+    const rand = t.kreis(1, { achse: 'z', px: 2.2, hand: 0.3 }), GRUEN = farbe(EM); rand.position.set(0, -0.08, 0.06); lupe.add(rand);
     k.schild('Laser', [XT, YH + 0.9, ZH - 3.4], { dx: -44, dy: -26 }); k.schild('Scanspiegel', () => [XS, YV - 0.9, ZV + 0.5], { dx: 10, dy: 40 });
     k.schild('drei Ebenen', () => [probe.position.x, YV - 1.35, ZV + 1.35], { dx: 0, dy: 18 }); k.schild('Strahlteiler', [XT - 0.85, YH + 1, ZH + 0.85], { dx: -62, dy: -52, handy: false }); k.schild('Lochblende', [XP, YH + 1.3, ZH], { dx: -50, dy: -8 });
     k.schild('Detektor', [XD + 1.5, YH + 0.8, ZH], { dx: 34, dy: -22, handy: false });
@@ -185,7 +201,7 @@ export default {
     // Loch und unscharfer Fleck im selben Maßstab: Randstrahlen einer Ebene d µm neben dem Fokus treffen d · tan(alpha) neben die Achse
     const SCHUB = UNSCHARF / STEIL, lochR = (ae) => Math.max(0.028, UNSCHARF / Math.tan(Math.asin(NA / N)) * ae * AE / 2), tMax = Math.cos(Math.asin(NA / N));
     return {
-      neu(p) {
+      neu(p, id) {
         s = durchlass(p.ae); probe.position.x = XF - p.z * TIEFE; loch.setze(lochR(p.ae)); dz = EBENEN.map((z) => z - p.z);
         dz.forEach((d, i) => {
           // Tiefere Ebene (d > 0, gestrichelt): Brennpunkt vor dem Loch. Ebene näher am Objektiv: Brennpunkt dahinter
@@ -197,10 +213,11 @@ export default {
         });
         zurueck.alpha = 0.7 * Math.max(...dz.map((d) => klemm(1 - Math.abs(d) / 0.35, 0.12, 1))); durch.alpha = klemm(bei(s, 0) * zurueck.alpha * 1.3, 0.06, 1);
         punkt.alpha = Math.max(...dz.map((d) => klemm(1 - Math.abs(d) / 0.3, 0.05, 1)));
-        const r = zufall(9), hell = 46; bilder = [p.ae, Infinity].map((ae) => { const m = aufnahme(p, ae); return Float64Array.from(m, (v) => poisson(v * hell + 0.3, r) / hell); });
-        const q = (d) => Math.sqrt(1.88 * (1 + (Math.sqrt(Math.PI / 0.2142) * KEGEL * d / AE) ** 2)), loch2 = p.ae / 2;
-        sicht.male((u, v) => { const x = u * 4.6 / 2 / EINS, y = v * 3.1 / 2 / EINS, ra = Math.hypot(x, y); let I = 0; for (const d of dz) { const g = Math.abs(d) < 0.06 ? 1 : q(d), w = 7.664 * ra / g; I += (g < 1.2 ? airy(w) : Math.exp(-w * w / 4)) / (g * g); } return (I ** 0.3) * (ra < loch2 ? 1 : 0.7); });
-        rand.scale.setScalar(loch2 * EINS); kurve.neu();
+        const r = zufall(9), hell = 46; bilder = [p.ae, Infinity].map((ae) => { const m = aufnahme(p, ae); return [0, 1].map(() => Float64Array.from(m, (v) => poisson(v * hell + 0.3, r) / hell)); }); // zwei Durchgänge mit verschiedenem Rauschen
+        // Blick auf das Loch: gerechnete Bilder der drei Ebenen. Innen dunkel mit Lichtfleck, außen die schraffierte Platte, auf der das fremde Licht landet
+        const e1 = eins(p.ae), loch2 = p.ae / 2, flecke = dz.map(lochbild), fein = 60, ton = Array.from({ length: 170 }, (_, i) => { const I = flecke.reduce((m, f) => m + f(i / fein / e1 * AE), 0), h = Math.min(1, I) ** 0.3, k = Math.max(0, I - 0.6); return GRUEN.map((c) => (c + (1 - c) * k) * h); });
+        sicht.maleRGB((u, v, i, j) => { const q = Math.hypot(u * 2.3, v * 1.45), [r, g, b] = ton[Math.round(q * fein)]; if (q / e1 < loch2) return [r, g, b]; const w = (i + j) % 8 < 2 ? 0.27 : 0.17; return [w + r * 0.42, w + g * 0.42, w + b * 0.42]; });
+        rand.scale.setScalar(loch2 * e1); if (id !== 'z') lupe.neu(); kurve.neu();
       },
       bild(zeit, dt, p) {
         const f = (zeit % T) / T * ZEILEN, zeile = Math.floor(f), vor = zeile % 2 === 0, sp = vor ? f - zeile : 1 - (f - zeile), v = 1 - 2 * (zeile + 0.5) / ZEILEN, u = 2 * sp - 1;
@@ -210,8 +227,9 @@ export default {
         lege(hin, S1, S1.clone().addScaledVector(rick, XO - 4.4 - XS)); lege(innen, S1.clone().addScaledVector(rick, XO - 4.4 - XS), mitte, R, RO);
         kegel.position.copy(mitte); kegel.quaternion.setFromUnitVectors(nY, fokus.clone().sub(mitte).normalize()); punkt.position.copy(fokus);
         dz.forEach((d, i) => { const q = 1 + d * TIEFE / WA; fleck[i].position.set(XF + d * TIEFE, YV + (fokus.y - YV) * q, ZV + (fokus.z - ZV) * q); });
-        const j = Math.min(PX - 1, Math.floor(sp * PX)), oben = PX - 1 - zeile;
-        bild.forEach((m, i) => m.male((_, __, x, y) => { const fertig = y > oben || (y === oben && (vor ? x <= j : x >= j)); return x === j && y === oben ? 1 : bilder[i][y * PX + x] * 0.8 * (fertig ? 1 : 0.22); }));
+        // Wie am Gerät: Die laufende Zeile überschreibt das Bild des letzten Durchgangs
+        const j = Math.min(PX - 1, Math.floor(sp * PX)), oben = PX - 1 - zeile, lauf = Math.floor(zeit / T) % 2;
+        bild.forEach((m, i) => m.male((_, __, x, y) => { const neu = y > oben || (y === oben && (vor ? x <= j : x >= j)), h = bilder[i][neu ? lauf : 1 - lauf][y * PX + x] * 0.8; return y === oben ? (x === j ? 1 : Math.max(h, 0.3)) : h; }));
         teil.forEach((q, i) => {
           if (!q.w || (q.s += dt * 9 / q.w.l2.at(-1)) >= 1) { if (q.w) q.s = 0; const e = i % 3; q.w = weg(e, Math.min(1, Math.sqrt(Math.max(0, 1 / mische(1, tMax, k.zufall()) ** 2 - 1)) / Math.tan(Math.acos(tMax))), k.zufall() * 6.283); }
           const { aus, l2 } = q.w, L = q.s * l2.at(-1); let a = 1; while (a < l2.length - 1 && l2[a] < L) a++; const x = aus[a - 1].clone().lerp(aus[a], (L - l2[a - 1]) / Math.max(l2[a] - l2[a - 1], 1e-6));

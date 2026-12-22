@@ -27,24 +27,25 @@ export default {
     ['Dichroit', 'Spiegel aus dünnen Schichten: Er lenkt kurze Wellenlängen um und lässt lange durch.'],
     ['Kasha-Regel', 'Geleuchtet wird fast immer aus dem untersten Niveau von *S*_1_.'],
   ],
-  grenze: 'Die Spektren sind geglättete Näherungen, nur ihre Maxima sind Messwerte. Kanten und Bänder der Filter sind Beispiele. Echtes Leuchten ist 10^4^ bis 10^6^ Mal schwächer als die Anregung, alle Filter zusammen müssen also weit mehr als 10^6^-fach sperren.',
+  grenze: 'Die Spektren sind geglättet, nur ihre Maxima sind Messwerte, die Filterkanten Beispiele. Nicht jede Anregung endet im Leuchten: bei EGFP 60 %, bei mCherry 22 %. Das Leuchten ist 10^4^ bis 10^6^ Mal schwächer als die Anregung. Die Tubuslinse vor der Kamera fehlt.',
   frage: {
     text: 'Du regst EGFP erst mit 488 nm an, dann mit 440 nm. Was ändert sich am Leuchten?',
     antworten: [{ t: 'Es wird schwächer, die Farbe bleibt', richtig: true }, { t: 'Es wird blauer, denn die Photonen haben mehr Energie' }, { t: 'Es wird heller, denn jedes Photon bringt mehr Energie' }],
     warum: '**Nur die Helligkeit ändert sich.** Die zusätzliche Energie geht in Pikosekunden als Wärme verloren. Geleuchtet wird aus dem untersten Niveau von *S*_1_, egal wie hoch der Sprung war. EGFP absorbiert bei 440 nm aber deutlich schlechter als bei 488 nm. Es entstehen weniger Photonen, und jedes ist so grün wie vorher.',
   },
-  abb: 'Offener Filterwürfel. Ändere die Wellenlänge. Im Spektrum: gestrichelt die Kante des Dichroits, grau das Band des Sperrfilters.',
+  abb: 'Offener Filterwürfel. Im Spektrum gestrichelt die Kante des Dichroits, grau das Band des Sperrfilters. 100 % Anregung: genau im Absorptionsmaximum.',
   regler: [
     { id: 'nm', name: 'Anregung *λ*_ein_', min: 350, max: 640, schritt: 1, wert: 460, einheit: 'nm', art: 'spektrum' },
     { id: 'farbstoff', name: 'Farbstoff', art: 'wahl', wahl: [['dapi', 'DAPI'], ['egfp', 'EGFP'], ['mcherry', 'mCherry']], wert: 'egfp' },
   ],
   werte: (p) => [
-    { name: 'angeregt', wert: fest(angeregt(p) * 100, 0), einheit: '%' },
+    { name: 'Anregung, relativ', wert: fest(angeregt(p) * 100, 0), einheit: '%' },
     { name: 'Leuchten *λ*_aus_', wert: dunkel(p) ? 'keines' : fest(FARBSTOFF[p.farbstoff].em, 0), einheit: dunkel(p) ? '' : 'nm' },
     { name: 'Energieverlust', wert: dunkel(p) ? 'entfällt' : fest(verlust(p) * 100, 1), einheit: dunkel(p) ? '' : '%' },
   ],
   rechnung: (p) => {
     const f = FARBSTOFF[p.farbstoff], ein = photonEV(p.nm), aus = photonEV(f.em);
+    if (p.nm > f.kante && !dunkel(p)) return [`*E*_ein_ = 1239,8 eV·nm / ${p.nm.toFixed(0)} nm = ${fest(ein, 2)} eV`, `Der Spiegel lenkt nur noch ${fest(umgelenkt(f, p.nm) * 100, 0)} % zur Probe um.`];
     if (p.nm > f.kante) return [`*E*_ein_ = 1239,8 eV·nm / ${p.nm.toFixed(0)} nm = ${fest(ein, 2)} eV`, `Über ${f.kante} nm lässt der Spiegel das Licht durch.`];
     if (dunkel(p)) return [`*E*_ein_ = 1239,8 eV·nm / ${p.nm.toFixed(0)} nm = ${fest(ein, 2)} eV`, `Bei ${p.nm.toFixed(0)} nm absorbiert ${f.name} fast nichts.`];
     return [`*E*_ein_ − *E*_aus_ = ${fest(ein, 3)} eV − ${fest(aus, 3)} eV = ${fest(ein - aus, 2)} eV`, `Verlust = 1 − ${p.nm.toFixed(0)}/${f.em} = ${fest(verlust(p) * 100, 1)} %`];
@@ -53,7 +54,7 @@ export default {
   demo: [
     { text: 'Der Filter lässt aus dem Lampenlicht nur Blau durch. Der Spiegel lenkt es zur Zelle, und sie leuchtet grün.', dauer: 7, p: { farbstoff: 'egfp', nm: 488 } },
     { text: 'Kürzere Wellenlänge, höherer Sprung. Der Überschuss wird Wärme, die Farbe des Leuchtens bleibt.', dauer: 7, p: { nm: 440 }, kamera: { drehung: 9, hoehe: 40, mitte: 0.4, zoom: 1.02 } },
-    { text: 'Über 500 nm geht das Licht gerade durch den Spiegel. Zur Zelle kommt nichts, sie bleibt dunkel.', dauer: 6, p: { nm: 540 }, kamera: { drehung: -12, hoehe: 46, mitte: -0.6, zoom: 1.04 } },
+    { text: 'Über 500 nm geht das Licht gerade durch den Spiegel. Es hätte auch zu wenig Energie, um EGFP anzuregen.', dauer: 6, p: { nm: 540 }, kamera: { drehung: -12, hoehe: 46, mitte: -0.6, zoom: 1.04 } },
     { text: 'Ein anderer Farbstoff braucht anderes Licht, einen anderen Spiegel und einen anderen Sperrfilter.', dauer: 7, p: { farbstoff: 'mcherry', nm: 587 } },
   ],
   kamera: { hoehe: 42, drehung: -4, breite: 21, oben: 8.4 },
@@ -80,14 +81,15 @@ export default {
     const zelle = b.zelle({ r: 1.62, hoehe: 0.5, saat: 1 }); zelle.rotation.x = Math.PI / 2; zelle.scale.set(1.12, 1, 1.05); setz(zelle, X, Y + 0.1, ZP - 0.05);
 
     /* ---- Licht ---- */
-    const weiss = [410, 465, 520, 580, 635].map((nm, i) => k.zeige(l.strahl([[XL, Y, Z + (i - 2) * 0.32], [XF - 0.1, Y, Z + (i - 2) * 0.32]], { nm, px: 3.2, fluss: 4, abstand: 1.6, alpha: 0.9 })));
+    const LAMPE = [365, 430, 500, 570, 630], weiss = LAMPE.map((nm, i) => k.zeige(l.strahl([[XL, Y, Z + (i - 2) * 0.32], [XF - 0.1, Y, Z + (i - 2) * 0.32]], { nm, px: 3.2, fluss: 4, abstand: 1.6, alpha: 0.9 })));
     const ex = [l.buendel([[0, 0.62], [X - XF, 0.62]]), l.buendel([[0, 0.62], [Z - ZF - 0.9, 0.62], [Z - ZF, 0.5], [Z - ZP, 0.95]]), l.buendel([[0, 0.62], [W - 0.05, 0.62]])];
     setz(ex[0], XF, Y, Z); ex[1].rotation.set(-Math.PI / 2, 0, 0); setz(ex[1], X, Y, Z); setz(ex[2], X, Y, Z);
     const em = l.buendel([[0, 0.12], [ZF - ZP, 0.58], [ZF - ZP + 0.8, 0.95], [ZS - ZP, 0.95], [ZS - ZP + 0.6, 0.6]], { achse: 'z' }); setz(em, X, Y, ZP);
     // Jeder Farbstoff sitzt an einer anderen Stelle: DAPI im Zellkern, EGFP überall in der Zelle, mCherry in den Mitochondrien
+    const umriss = (o) => { const q = o.geometry.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), g = kontur(Math.atan2(z, x)); q.setX(i, x * g); q.setZ(i, z * g); } q.needsUpdate = true; return o; };
     const ellipse = (rx, ry, tief) => { const o = l.buendel([0, 0.35, 0.7, 0.9, 1].map((q) => [tief * Math.sqrt(1 - q * q), Math.max(q, 0.01)]).reverse(), { achse: 'z' }); o.scale.set(rx, 1, ry); return o; };
     const kern = t.gruppe(ellipse(0.62, 0.62, 0.3), l.glut(1.9)); kern.position.set(0.2, 0, 0.28);
-    const leib = t.gruppe(ellipse(1.62, 1.16, 0.4), l.glut(3.6)); leib.position.z = 0.1;
+    const leib = t.gruppe(umriss(ellipse(LEIB[0], LEIB[1], 0.4)), l.glut(3.6)); leib.position.z = 0.1;
     const wuermer = [];
     for (let v = 0; v < 900 && wuermer.length < 24; v++) {
       // Mitochondrien: kurze gebogene Fäden, zufällig um den Kern verteilt, mit Abstand zueinander
@@ -119,6 +121,7 @@ export default {
       neu(p) {
         const f = FARBSTOFF[p.farbstoff], R = umgelenkt(f, p.nm), I = angeregt(p), sicht = Math.sqrt(I);
         ex.forEach((e, i) => { e.nm = p.nm; e.alpha = 0.8 * [1, R, 1 - R][i]; });
+        const nah = LAMPE.reduce((m, nm, i) => (Math.abs(nm - p.nm) < Math.abs(LAMPE[m] - p.nm) ? i : m), 0); weiss.forEach((w, i) => { w.nm = i === nah ? p.nm : LAMPE[i]; w.material.uniforms.uPx.value = i === nah ? 5 : 2.6; }); // die Strähne, die der Filter durchlässt
         em.nm = f.em; em.alpha = 0.75 * sicht;
         for (const [id, g] of Object.entries(glueh)) { g.visible = id === p.farbstoff; g.children.forEach((o, i) => { o.nm = f.em; o.alpha = i ? 0.55 * sicht : sicht; }); }
         sch.male((u, v) => I * bildDerZelle(p.farbstoff, u * 1.4, v * 0.98, wuermer), { nm: f.em });
@@ -150,17 +153,19 @@ export default {
   },
 };
 
+/** Umriss der Zelle wie in b.zelle mit saat 1: Abstand vom Mittelpunkt über dem Winkel, dazu die Halbachsen des leuchtenden Leibs */
+const kontur = (w) => 1 + 0.13 * Math.sin(w * 2 + 1) + 0.08 * Math.sin(w * 3 + 2.7) + 0.05 * Math.sin(w * 5 + 1.3), LEIB = [1.62 * 1.12 * 0.96, 1.62 * 0.85 * 1.05 * 0.96];
 /** Startpunkt eines Photons in der Zelle, je nach Farbstoff */
 function ort(id, q, wuermer) {
   if (id === 'mcherry') { const w = wuermer[Math.floor(q.r * (wuermer.length - 0.01))][2]; return [w[0], w[1]]; }
-  const [a, b, x] = id === 'dapi' ? [0.55, 0.55, 0.2] : [1.5, 1.05, 0]; return [x + Math.cos(q.a) * q.r * a, Math.sin(q.a) * q.r * b];
+  const [a, b, x] = id === 'dapi' ? [0.55, 0.55, 0.2] : [...LEIB, 0], g = id === 'dapi' ? 1 : 0.95 * kontur(-q.a); return [x + Math.cos(q.a) * q.r * a * g, Math.sin(q.a) * q.r * b * g];
 }
 const HOHL = [[-0.9, 0.35, 0.16], [-0.75, -0.3, 0.2], [-1.15, -0.05, 0.12], [1.15, 0.2, 0.15], [0.95, -0.45, 0.13], [-0.3, 0.75, 0.13], [-0.25, -0.78, 0.11]]; // Vakuolen: dort ist kein Farbstoff
 const KOERNER = [[0.05, 0.2, 0.12], [0.42, 0.28, 0.09], [0.36, -0.12, 0.14], [-0.08, -0.2, 0.1], [0.12, -0.4, 0.08], [0.6, 0, 0.08], [0.18, 0.44, 0.07]]; // dicht gepackte DNA
 /** Helligkeit des Kamerabilds; u, v wie in der Zelle, etwa -2 bis 2 */
 function bildDerZelle(id, u, v, wuermer) {
   const x = u * 1.65, y = v * 1.65, g = (d) => 1 / (1 + Math.exp(d * 14));
-  const kern = Math.hypot((x - 0.2) / 0.62, y / 0.62), leib = Math.hypot(x / 1.7, y / 1.2) / (1 + 0.1 * Math.sin(Math.atan2(y, x) * 2 + 1) + 0.06 * Math.sin(Math.atan2(y, x) * 3 + 2.7));
+  const kern = Math.hypot((x - 0.2) / 0.62, y / 0.62), xl = x / LEIB[0], yl = y / LEIB[1], leib = Math.hypot(xl, yl) / kontur(Math.atan2(-yl, xl)); // Hochachse des Bilds zeigt gegen die z-Achse der liegenden Zelle
   if (id === 'dapi') return g(kern - 1) * Math.min(1, 0.5 + KOERNER.reduce((n, [a, b, c]) => n + 0.5 * Math.exp(-((x - a) ** 2 + (y - b) ** 2) / (c * c)), 0));
   if (id === 'egfp') { let loch = 0; for (const [a, b, c] of HOHL) loch += Math.exp(-((x - a) ** 2 + (y - b) ** 2) / (c * c)); return g(leib - 1) * Math.max(0.12, 0.58 + 0.34 * g(kern - 1) - 0.42 * loch); }
   let m = 9; for (const w of wuermer) for (const q of w) m = Math.min(m, (x - q[0]) ** 2 + (y - q[1]) ** 2); return 0.04 * g(leib - 1) + Math.exp(-m / 0.006);
@@ -168,17 +173,19 @@ function bildDerZelle(id, u, v, wuermer) {
 
 /* ---------- Termschema: Pfeillängen im gleichen Maßstab wie die Photonenenergie ---------- */
 const EMAX = 3.75, hoehe = (e) => 0.9 - 0.82 * e / EMAX, SPALTE = { ab: 0.36, em: 0.7 }, STUFE = 0.15;
+/** Reicht die Energie knapp nicht von ganz unten bis S1, hilft Wärme mit: Der Sprung beginnt auf einem angeregten Schwingungsniveau von S0 */
+const start = (p) => (dunkel(p) ? 0 : Math.max(0, FARBSTOFF[p.farbstoff].e00 - photonEV(p.nm)));
 /** Bahn der Kugel: z 0..1 nach [x, y, Blitz]; Blitz > 0 Anregung, < 0 Leuchten */
 function termPlan(p) {
-  const f = FARBSTOFF[p.farbstoff], E = photonEV(p.nm), I = angeregt(p), oben = E, geht = I > 0.005 && E > photonEV(f.em), s1 = f.e00, unten = f.e00 - photonEV(f.em), m = (a, b, q) => a + (b - a) * klemm(q, 0, 1);
+  const f = FARBSTOFF[p.farbstoff], E = photonEV(p.nm), tief = start(p), oben = tief + E, geht = !dunkel(p), s1 = f.e00, unten = f.e00 - photonEV(f.em), m = (a, b, q) => a + (b - a) * klemm(q, 0, 1);
   return (z) => {
     if (!geht) return [SPALTE.ab, hoehe(0), 0];
-    if (z < 0.12) return [SPALTE.ab, hoehe(0), 0];
-    if (z < 0.17) return [SPALTE.ab, hoehe(m(0, oben, (z - 0.12) / 0.05)), 0.9];
+    if (z < 0.12) return [SPALTE.ab, hoehe(tief), 0];
+    if (z < 0.17) return [SPALTE.ab, hoehe(m(tief, oben, (z - 0.12) / 0.05)), 0.9];
     if (z < 0.42) { const q = (z - 0.17) / 0.25; return [m(SPALTE.ab, SPALTE.em, q), hoehe(m(oben, s1, Math.min(q * 1.25, 1))), Math.max(0, 0.9 - q * 6)]; }
     if (z < 0.74) return [SPALTE.em, hoehe(s1), 0];
     if (z < 0.79) return [SPALTE.em, hoehe(m(s1, unten, (z - 0.74) / 0.05)), -1];
-    const q = (z - 0.79) / 0.21; return [m(SPALTE.em, SPALTE.ab, q), hoehe(m(unten, 0, q * 1.6)), Math.min(0, -1 + q * 5)];
+    const q = (z - 0.79) / 0.21; return [m(SPALTE.em, SPALTE.ab, q), hoehe(m(unten, tief, q * 1.6)), Math.min(0, -1 + q * 5)];
   };
 }
 function schreiber(g, B, stil) {
@@ -189,7 +196,7 @@ function schreiber(g, B, stil) {
     zehn: (e, x, y) => { g.textAlign = 'left'; g.fillText('10', x, y); const b = g.measureText('10').width; schrift(0.68); g.fillText(e, x + b + 1, y - px * 0.42); const c = g.measureText(e).width; schrift(); g.fillText(' s', x + b + c + 1, y); } };
 }
 function maleTermschema(g, B, H, stil, p) {
-  const f = FARBSTOFF[p.farbstoff], E = photonEV(p.nm), eEm = photonEV(f.em), I = angeregt(p), geht = I > 0.005, w = schreiber(g, B, stil), y = (e) => hoehe(e) * H, x0 = 0.15 * B, x1 = 0.93 * B;
+  const f = FARBSTOFF[p.farbstoff], E = photonEV(p.nm), eEm = photonEV(f.em), I = angeregt(p), geht = !dunkel(p), w = schreiber(g, B, stil), y = (e) => hoehe(e) * H, x0 = 0.15 * B, x1 = 0.93 * B;
   const linie = (a, b, c, d, dick, farbe = stil.tusche, st = []) => { g.setLineDash(st); g.lineWidth = dick; g.strokeStyle = farbe; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); g.setLineDash([]); };
   // Grundzustand und angeregter Zustand mit Schwingungsniveaus; nach oben blasser
   for (const [e0, name] of [[0, '0'], [f.e00, '1']]) {
@@ -198,7 +205,7 @@ function maleTermschema(g, B, H, stil, p) {
   }
   const pfeil = (x, a, b, farbe, dick, alpha = 1) => { const v = Math.sign(b - a), sp = w.px * 0.9; g.globalAlpha = alpha; linie(x, a, x, b - v * sp * 0.8, dick, farbe); g.fillStyle = farbe; g.beginPath(); g.moveTo(x, b); g.lineTo(x - sp * 0.55, b - v * sp); g.lineTo(x + sp * 0.55, b - v * sp); g.fill(); g.globalAlpha = 1; g.fillStyle = stil.tusche; };
   const xa = SPALTE.ab * B, xe = SPALTE.em * B, matt = 0.35 + 0.65 * Math.sqrt(I);
-  pfeil(xa, y(0), y(E), stil.licht(p.nm), 9, geht ? matt : 0.55); const my = y(Math.min(E, f.e00) * 0.62);
+  pfeil(xa, y(start(p)), y(start(p) + E), stil.licht(p.nm), 9, geht ? matt : 0.55); const my = y(Math.min(E, f.e00) * 0.62);
   const xt = xa - w.px * 4;
   w.text(`${p.nm.toFixed(0)} nm`, xt, my); w.text(`${fest(E, 2)} eV`, xt, my + w.px * 1.15); if (geht) w.zehn('−15', xt, my + w.px * 2.3);
   if (!geht) { w.text(p.nm > f.kante && E < f.e00 ? 'zu wenig Energie' : 'kaum Absorption', xe, y(f.e00 * 0.5), 'center'); return; }
