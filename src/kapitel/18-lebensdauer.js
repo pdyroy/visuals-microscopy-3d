@@ -4,7 +4,7 @@ import { ankunftszeit, lebensdauerAusMittel, fretAusAbstand, fretEffizienz, phas
 const T = 12.5, PULSE = 80;               // Periode in ns und Pulsrate in MHz
 const TREFFER = 0.01;                     // nachgewiesene Photonen je Puls bei Farbstoffmenge 1: 0,8 MHz, ein Prozent der Pulse
 const R0 = 5;                             // Förster-Radius in nm, typischer Wert
-const TAKT = 80;                          // gezeigte Photonen je Sekunde bei Menge 1: 0,8 MHz, 10 000-fach verlangsamt
+const TAKT = 80;                          // gezeigte Photonen je Sekunde bei Menge 1: 0,8 MHz, 10.000-fach verlangsamt
 const NS = 0.2;                           // Sekunden im Bild je Nanosekunde: 200 Millionen Mal verlangsamt
 const KANAELE = 50, BREIT = T / KANAELE;  // Histogramm mit 0,25 ns je Kanal
 
@@ -20,7 +20,7 @@ const kanalAnteil = (t, tau) => (Math.exp(-(t - BREIT / 2) / tau) - Math.exp(-(t
 /** Faktor F in sigma = F tau / Wurzel(N): 1 im Idealfall, größer, wenn das Fenster von 12,5 ns den Zerfall abschneidet */
 const guete = (tau) => { const x = T / tau; return x > 60 ? 1 : tau / Math.sqrt(tau * tau - T * T * Math.exp(x) / Math.expm1(x) ** 2); };
 const messung = (szene) => { const { n = 0, tau = Infinity } = szene?.stand?.() || {}, gut = n >= 10 && Number.isFinite(tau) && tau < 40; return { n, tau, gut, F: gut ? guete(tau) : 1, sigma: gut ? guete(tau) * tau / Math.sqrt(n) : Infinity }; };
-const ganz = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
+const ganz = (n) => fest(n, 0);           // Tausender mit Punkt wie im ganzen Buch
 
 /* Falschfarben des Lebensdauerbilds, 0 bis 6 ns */
 const FARBEN = [[226, 58, 46], [246, 160, 40], [104, 196, 78], [44, 180, 206], [74, 98, 226]];
@@ -33,16 +33,16 @@ export default {
   formelText: '*I* Photonen je Zeitkanal, *t* Zeit seit dem Puls, *τ* Lebensdauer, *σ* ihr Fehler bei *N* Photonen, *F* Gütefaktor, bestenfalls 1',
   begriffe: [
     ['Pile-up', 'Kommen nach einem Puls zwei Photonen, zählt nur das erste. *τ* erscheint zu kurz.'],
-    ['FRET', 'Ein Partner im Abstand weniger Nanometer übernimmt Energie. Das verkürzt *τ*.'],
+    ['FRET', 'Förster-Energietransfer: Ein Partner in wenigen Nanometern Abstand übernimmt Energie, *τ* sinkt.'],
     ['Phasor', 'Jeder Zerfall wird ein Punkt. Kurze *τ* liegen rechts, Mischungen im Inneren.'],
   ],
-  grenze: 'Hier gibt es je Pixel nur ein *τ*, keinen Untergrund und eine perfekte Uhr. Echte Detektoren verschmieren die Zeit, echte Proben mischen oft mehrere Lebensdauern. Gezeigt sind nur Pulse, die den Farbstoff anregen. Der Förster-Radius ist mit 5 nm angenommen.',
+  grenze: 'Hier gibt es je Pixel nur ein *τ*, keinen Untergrund und eine perfekte Uhr. Echte Detektoren verschmieren die Zeit, echte Proben mischen oft mehrere Lebensdauern. Gezeigt sind nur Pulse, die anregen. Bei 5 nm Abstand (Förster-Radius) geht hier die Hälfte über.',
   frage: {
     text: 'Du verdünnst den Farbstoff auf ein Zehntel. Was passiert mit der gemessenen Lebensdauer?',
-    antworten: [{ t: 'Sie sinkt, denn es kommt weniger Licht an' }, { t: 'Sie bleibt gleich, die Messung dauert nur länger', richtig: true }, { t: 'Sie steigt, denn die Photonen kommen in größerem Abstand' }],
+    antworten: [{ t: 'Sie sinkt, denn es kommt weniger Licht an' }, { t: 'Sie bleibt gleich, die Messung dauert nur länger', richtig: true }, { t: 'Sie steigt, denn die Photonen kommen seltener' }],
     warum: '**Sie bleibt gleich.** Jedes Molekül würfelt für sich, wann es leuchtet. Weniger Moleküle liefern weniger Photonen pro Sekunde, aber dieselben Wartezeiten. Das Histogramm wächst langsamer und bekommt dieselbe Form. Erst sehr dicht gepackte Farbstoffe löschen sich gegenseitig, dann sinkt *τ*.',
   },
-  abb: 'Jede Stoppzeit fällt in ihren Kanal. Zellbild: *τ* in Falschfarben, das Quadrat ist der Messpunkt. Zeitlupe: Uhr 2 · 10^8^-fach, Zählen 10\u202f000-fach.',
+  abb: 'Jede Stoppzeit fällt in ihren Kanal. Zellbild: *τ* in Falschfarben, das Quadrat ist der Messpunkt. Zeitlupe: Uhr 2 · 10^8^-fach, Zählen 10.000-fach.',
   regler: [
     { id: 'tau', name: 'Lebensdauer *τ*', min: 0.3, max: 6, schritt: 0.1, wert: 2.6, einheit: 'ns' },
     { id: 'menge', name: 'Farbstoffmenge', min: 0.1, max: 10, schritt: 0.1, wert: 1, log: true, format: (v) => `${fest(v, 1)}-fach` },
@@ -68,8 +68,8 @@ export default {
   aufgabe: { text: 'Bringe den Punkt im Phasordiagramm auf den höchsten Punkt des Halbkreises.', geschafft: (p) => Math.abs(tauWahr(p) - T / (2 * Math.PI)) < 0.035, lob: 'Dort ist *τ* = 12,5 ns / 2π = 1,99 ns. Rechts vom Scheitel liegen kürzere Lebensdauern, links längere. Das liest man ganz ohne Kurvenanpassung ab.' },
   demo: [
     { text: 'Ein blauer Puls regt den Farbstoff an und startet die Uhr. Nach zufälliger Wartezeit hält ein Photon sie an.', dauer: 7, p: { tau: 2.6, menge: 1, partner: 'ohne' }, kamera: { hoehe: 42, drehung: 3, breite: 19.8, oben: 5.8 } },
-    { text: 'Jede Stoppzeit fällt in ihren Kanal. Aus lauter Zufällen wächst eine glatte Exponentialkurve.', dauer: 6, kamera: { hoehe: 26, drehung: -16, breite: 17, oben: 6 } },
-    { text: 'Zehnmal so viel Farbstoff: Das Histogramm wächst zehnmal so schnell. Seine Form bleibt.', dauer: 7, p: { menge: 10 }, kamera: { hoehe: 28, drehung: -10, breite: 19.5, oben: 6.4 } },
+    { text: 'Jede Stoppzeit fällt in ihren Kanal. Aus lauter Zufällen wächst eine glatte Exponentialkurve.', dauer: 6, kamera: { hoehe: 36, drehung: -12, breite: 18.8, oben: 6.8 } },
+    { text: 'Zehnmal so viel Farbstoff: Das Histogramm wächst zehnmal so schnell. Seine Form bleibt.', dauer: 7, p: { menge: 10 }, kamera: { hoehe: 36, drehung: -8, breite: 19.8, oben: 6.2 } },
     { text: 'Ein Partner in 5 nm Abstand übernimmt die Hälfte der Anregungen. Die Lebensdauer halbiert sich.', dauer: 7, p: { menge: 3, partner: '5' }, kamera: { hoehe: 38, drehung: 6, breite: 20, oben: 6.8 } },
     { text: 'Der Partner sitzt nur im Zellkern. Dort wird der Farbstoff dunkler, und im Zellbild wechselt die Farbe.', dauer: 7, p: { partner: '4' }, kamera: { hoehe: 44, drehung: 0, breite: 15.5, mitte: 2.6, oben: 8.4 } },
   ],
@@ -104,15 +104,15 @@ export default {
     const anreg = setz(l.glut(1.5, { nm: EIN }), XD, Y, Z), blitz = setz(l.glut(2.6, { nm: AUS }), XD, Y, Z), klick = setz(l.glut(1.5, { nm: AUS }), XP, Y, Z), rot = k.zeige(l.glut(2.1, { nm: ROT })), sprung = k.zeige(l.glut(0.8, { nm: EIN }));
     const ph = k.zeige(l.photonen(8, { nm: AUS, px: 15 }));
     /* ---- Uhr: ein Umlauf ist genau eine Pulsperiode ---- */
-    const RU = 1.6, uhr = setz(t.gruppe(t.zylinder(RU + 0.12, RU + 0.12, 0.42, { achse: 'z' })), 7.5, 1.08, 2.25); uhr.rotation.x = -0.95;
+    const RU = 1.6, XU = 8.15, uhr = setz(t.gruppe(t.zylinder(RU + 0.12, RU + 0.12, 0.42, { achse: 'z' })), XU, 0.95, 2.3); uhr.rotation.x = -0.95; uhr.scale.setScalar(0.84); // klein und rechts vorn: Die Zeitachse bleibt bis 12,5 ns frei
     const krone = t.zylinder(0.2, 0.2, 0.2); krone.position.y = RU + 0.2; const knopf = t.zylinder(0.34, 0.34, 0.18); knopf.position.y = RU + 0.38; const kopfstueck = t.gruppe(krone, knopf); kopfstueck.rotation.z = -0.7; uhr.add(kopfstueck);
     const blattU = l.karte(2 * RU, 2 * RU, maleUhr, { dichte: 100 }); blattU.geometry.dispose(); blattU.geometry = new THREE.CircleGeometry(RU, 56); blattU.position.z = 0.225; uhr.add(blattU);
     const zeiger = (px, r, r2) => { const g = t.gruppe(t.strich([[0, -r2, 0], [0, r, 0]], { px, hand: 0.2 })); g.position.z = 0.27; uhr.add(g); return g; };
     const laeufer = zeiger(1.6, 1.62, 0.4), stopp = zeiger(4.2, 1.18, 0.25), nabe = t.zylinder(0.12, 0.12, 0.12, { achse: 'z', ton: 1, px: 1 }); nabe.position.z = 0.28; uhr.add(nabe);
     const uglut = l.glut(1.3, { nm: AUS }); uglut.position.z = 0.3; stopp.add(uglut); uglut.position.set(0, 1.18, 0.05);
-    setz(t.quader(1.6, 1, 0.5), 7.5, 0.5, 1.45);
+    setz(t.quader(1.35, 0.8, 0.45), XU, 0.4, 1.6);
     /* Kabel: Startsignal vom Laser, Stoppsignal vom Detektor. Der Punkt ist das Signal */
-    const kabelA = [[XL - 2.7, 0.9, Z - 0.3], [XL - 2.8, 0.3, 0.4], [-9.1, 0.08, -0.45], [-4, 0.08, -0.5], [1, 0.08, -0.5], [4.4, 0.08, -0.4], [5.4, 0.2, 0.3], [6.2, 0.9, 1.4]], kabelB = [[XP + 2.2, Y, Z], [XP + 2.7, 0.9, 1.7], [XP + 3.1, 0.55, 1.9], [XP + 3.5, 0.55, 2.05], [5.62, 0.8, 2.1]];
+    const kabelA = [[XL - 2.7, 0.9, Z - 0.3], [XL - 2.8, 0.3, 0.4], [-9.1, 0.08, -0.45], [-4, 0.08, -0.5], [1, 0.08, -0.5], [4.4, 0.08, -0.4], [5.9, 0.2, 0.3], [7, 0.8, 1.5]], kabelB = [[XP + 2.2, Y, Z], [XP + 2.7, 0.9, 1.7], [XP + 3.1, 0.55, 1.9], [XP + 3.8, 0.55, 2.05], [6.62, 0.75, 2.15]];
     for (const q of [kabelA, kabelB]) { const glatt = new THREE.CatmullRomCurve3(q.map((o) => new THREE.Vector3(...o)), false, 'centripetal').getPoints(q.length * 6).map((o) => o.toArray()); q.splice(0, q.length, ...glatt); k.zeige(t.strich(q, { px: 2.2, hand: 0.4 })); }
     const signalA = k.zeige(t.kugel(0.13, { ton: 1, px: 1 })), signalB = k.zeige(t.kugel(0.13, { ton: 1, px: 1 }));
 
@@ -123,6 +123,8 @@ export default {
       const e = W / (B + 0.7), x = (ns) => (0.35 + ns / T * B) * e; g.lineWidth = 3; g.font = `${H * 0.52}px "STIX Buch", serif`; g.textAlign = 'center';
       for (let i = 0; i <= 25; i++) { const gross = i % 5 === 0; g.beginPath(); g.moveTo(x(i / 2), 0); g.lineTo(x(i / 2), H * (gross ? 0.3 : 0.16)); g.stroke(); if (gross) g.fillText(i ? `${fest(i / 2, i % 2 ? 1 : 0)} ns` : '0', klemm(x(i / 2), H * 0.35, W - H), H * 0.8); }
     }), X0 + B / 2, 0.24, ZH + TIEF / 2 + 0.62); skala.rotation.x = -1.1;
+    // Fallhöhe des Regens: links hoch, rechts vor den Karten so niedrig, dass kein Photon wie ein Messpunkt im Phasor aussieht
+    const fall = (x, oben) => mische(2.6, klemm(1.2 - oben, 0.45, 1.1), klemm((x + 4.2) / 1.6, 0, 1));
     const turm = tuerme(THREE, l, KANAELE, AUS); k.zeige(turm.m); const tropf = k.zeige(l.photonen(REGEN, { nm: AUS, px: 7 }));
     const kurve = k.zeige(t.strich(Array.from({ length: 61 }, () => [0, 0, 0]), { px: 3, hand: 0.3 })), kurveD = k.zeige(t.strich(Array.from({ length: 61 }, () => [0, 0, 0]), { px: 1.8, hand: 0.3, strich: 0.4 }));
     const fahne = k.zeige(t.striche([[[0, 0, 0], [0, 0, 0]], [[0, 0, 0], [0, 0, 0]], [[0, 0, 0], [0, 0, 0]], [[0, 0, 0], [0, 0, 0]]], { px: 2.4, hand: 0.2 }));
@@ -154,14 +156,14 @@ export default {
     const zeichneHistogramm = () => {
       const h = HH / Sd, z0 = ZH - TIEF / 2, z1 = ZH + TIEF / 2, tau = tauWahr(p), n = erwartet();
       for (let i = 0; i < KANAELE; i++) turm.kasten(i, X0 + i * dx, X0 + (i + 0.94) * dx, YH, YH + zahlen[i] * h, z0, z1, zahlen[i] / q, 0.68);
-      regen.forEach((r, j) => { if (!r.an) return tropf.setze(j, 0, 0, 0, { a: 0 }); tropf.setze(j, X0 + (r.i + 0.47) * dx, YH + zahlen[r.i] * h + 2.6 * (1 - r.s * r.s), ZH, { a: Math.min(1, r.s * 4) }); });
+      regen.forEach((r, j) => { if (!r.an) return tropf.setze(j, 0, 0, 0, { a: 0 }); const x = X0 + (r.i + 0.47) * dx, oben = YH + zahlen[r.i] * h; tropf.setze(j, x, oben + fall(x, oben) * (1 - r.s * r.s), ZH, { a: Math.min(1, r.s * 4) }); });
       tropf.fertig(); turm.fertig();
       const linie = (tt, nn) => Array.from({ length: 61 }, (_, i) => { const ns = BREIT / 2 + (T - BREIT) * (i / 60) ** 1.6; return [xt(ns), YH + nn * kanalAnteil(ns, tt) * h, z1 + 0.04]; });
       kurve.setze(linie(tau, n)); kurveD.visible = p.partner !== 'ohne'; if (kurveD.visible) kurveD.setze(linie(p.tau, n * kanalAnteil(BREIT / 2, tau) / kanalAnteil(BREIT / 2, p.tau)));
       // Fahne bei der geschätzten Lebensdauer, Klammer: eine Standardabweichung nach links und rechts
       const m = messung({ stand }); fahne.visible = m.gut; if (!m.gut) return;
       const x = xt(Math.min(m.tau, T)), a = xt(klemm(m.tau - m.sigma, 0, T)), e = xt(klemm(m.tau + m.sigma, 0, T)), zv = z1 + 0.08, yk = YH + n * kanalAnteil(Math.max(m.tau, BREIT / 2), tau) * h, yb = YH + 0.3;
-      fahne.setze([[[x, YH, zv], [x, yk + 0.75, zv]], [[a, yb, zv], [e, yb, zv]], [[a, yb - 0.13, zv], [a, yb + 0.13, zv]], [[e, yb - 0.13, zv], [e, yb + 0.13, zv]]]); schildOrt[0] = x; schildOrt[1] = yk + 0.75; schildOrt[2] = zv;
+      fahne.setze([[[x, YH, zv], [x, yk + 0.75, zv]], [[a, yb, zv], [e, yb, zv]], [[a, yb - 0.13, zv], [a, yb + 0.13, zv]], [[e, yb - 0.13, zv], [e, yb + 0.13, zv]]]); schildOrt[0] = x; schildOrt[1] = YH; schildOrt[2] = zv; // Schild am Fuß der Fahne, neben der Fehlerklammer
     };
     const maleZellen = () => {
       // Der Messpunkt liegt im Kern. Ohne Partner kommen von gleich viel Farbstoff mehr Photonen, N0
@@ -181,7 +183,7 @@ export default {
     const schildOrt = [xt(p.tau), 3, ZH];
     const sch = {
       f: k.schild('Farbstoff', [XD - 0.3, Y - 0.5, Z + 0.4], { dx: -20, dy: 44 }), p: k.schild('Partner', () => [ort2[0] + 0.7, 0.4, ort2[2]], { dx: 72, dy: 6 }), d: k.schild('Detektor', [XP + 1.3, Y - 0.3, Z + 0.6], { dx: 6, dy: 42, handy: false }), l: k.schild('Pulslaser', [XL - 1.6, Y - 0.3, Z + 0.6], { dx: -4, dy: 38, handy: false }),
-      u: k.schild('Stoppuhr', [8.95, 0.3, 2.7], { dx: 26, dy: 16, linie: false }), b: k.schild('', () => [X0 + dx, YH + Math.max(zahlen[0], zahlen[1], zahlen[2]) * HH / Sd + 0.1, ZH - 0.3], { dx: 34, dy: k.handy ? -72 : -36 }), t: k.schild('*τ*', () => (p.partner === 'ohne' ? [Math.max(schildOrt[0], xt(p.tau)), schildOrt[1], schildOrt[2]] : schildOrt), { dx: k.handy ? 40 : 60, dy: k.handy ? -56 : -8, linie: false }), o: k.schild('ohne Partner', () => griffOrt(), { dx: -2, dy: -56, handy: false }),
+      u: k.schild('Stoppuhr', [XU - 1.1, 0.1, 2.9], { dx: -34, dy: k.handy ? 2 : 10, linie: false }), b: k.schild('', () => [X0 + dx, YH + Math.max(zahlen[0], zahlen[1], zahlen[2]) * HH / Sd + 0.1, ZH - 0.3], { dx: 34, dy: k.handy ? -72 : -36 }), t: k.schild('*τ*', () => schildOrt, { dx: k.handy ? 48 : 64, dy: -9, linie: false }), o: k.schild('ohne Partner', () => griffOrt(), { dx: -2, dy: -56, handy: false }),
     };
     k.griff('tau', () => griffOrt(), { richtung: [1, 0, 0], proEinheit: T / B });
     const beschrifte = () => { sch.b.text = `1 Baustein = ${ganz(q)} Photon${q > 1 ? 'en' : ''}`; const m = messung({ stand }); sch.o.sichtbar = sch.p.sichtbar = p.partner !== 'ohne'; sch.d.sichtbar = sch.u.sichtbar = !sch.o.sichtbar; sch.t.sichtbar = m.gut; sch.t.text = `*τ* = ${fest(m.tau, 2)} ns`; };
@@ -205,7 +207,7 @@ export default {
         zeichneHistogramm(); maleZellen(); phasorPunkt(); beschrifte(); phas.m.neu();
       },
       bild(zeit, dt, p) {
-        /* Zählen, 10 000-fach verlangsamt */
+        /* Zählen, 10.000-fach verlangsamt */
         const E = uebertrag(p), tau = tauWahr(p); rest += dt * TAKT * p.menge * (1 - E);
         for (const r of regen) if (r.an && (r.s += dt / 0.55) >= 1) { r.an = false; zaehle(r.ns); }
         while (rest >= 1) { rest--; lege(); }
@@ -225,7 +227,7 @@ export default {
             else { glueh.kl = Math.max(glueh.kl, Math.exp(-(c - 0.38) * 6)); if (c < LAUF) sB = aufWeg(kabelB, (c - 0.38) / 0.12); }
             const h = c - LAUF; if (h >= 0 && n * PER + tEm > letzter) { letzter = n * PER + tEm; stoppNs = ns % T; glueh.uh = Math.max(0.35, Math.exp(-h * 2)); }
             // Der Baustein dieser Messung fliegt von der Uhr zu seinem Kanal
-            if (h >= 0 && h < 0.75) { const s = h / 0.75, kn = Math.min(KANAELE - 1, Math.floor((ns % T) / BREIT)), ex = X0 + (kn + 0.5) * dx, ey = YH + zahlen[kn] * HH / Sd; ph.setze(i++, mische(7.5, ex, s), mische(1.5, ey, s) + 4.2 * s * (1 - s) * 1.6, mische(1.8, ZH, s), { nm: AUS, gr: 17 }); }
+            if (h >= 0 && h < 0.75) { const s = h / 0.75, kn = Math.min(KANAELE - 1, Math.floor((ns % T) / BREIT)), ex = X0 + (kn + 0.5) * dx, ey = YH + zahlen[kn] * HH / Sd; ph.setze(i++, mische(XU, ex, s), mische(1.4, ey, s) + 4 * s * (1 - s), mische(1.8, ZH, s), { nm: AUS, gr: 17 }); }
             if (h >= 0.75 && n > gezaehlt) { gezaehlt = n; if (h < 1.2 && dt) zaehle(ns % T); }
           }
           if (c >= 0 && fret) {

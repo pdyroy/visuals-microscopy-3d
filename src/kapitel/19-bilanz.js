@@ -1,38 +1,40 @@
 // Schlusskapitel: Photonenbilanz vom Farbstoff bis zum Detektor, Vergleich der Verfahren
-import { sammelanteil, halbwertsbreite, poisson, zufall, klemm, fest, zahl } from '../physik.js';
+import { sammelanteil, halbwertsbreite, zweiPhotonenVolumen, poisson, zufall, klemm, fest, zahl } from '../physik.js';
 
 const NM = 520, NP = 1.333; // Fluoreszenz in nm, Brechzahl um den Farbstoff (Wasser), nicht die des Immersionsmediums
-// Typische Durchlässe: Optik, Strahlteiler mit Sperrfilter (ohne Strahlteiler beim Lichtblatt), Lochblende bei 1 AE, Quantenausbeute
+// Halbwertsbreite des Flecks in nm: Mit Kamera zählt das Leuchten, beim Abtasten der Laserfleck (konfokal bei 1 AE 488 nm, Zwei Photonen 920 nm)
+const weit = (NA) => halbwertsbreite(NM, NA), punktweise = (NA) => halbwertsbreite(488, NA), zweifach = (NA) => 2 * Math.sqrt(Math.LN2) * zweiPhotonenVolumen(920, NA, NP).wxy;
+// Typische Durchlässe: Optik, Strahlteiler mit Sperrfilter (ohne Strahlteiler beim Lichtblatt), Lochblende bei 1 AE (Energie im ersten dunklen Ring), Quanteneffizienz
 // Faustwerte 0 bis 4 für die Karte: optischer Schnitt, Tiefe, Schonung der Probe, Tempo
 const VERFAHREN = [
-  { name: 'Weitfeld', nr: 14, filter: 0.68, blende: 1, qe: 0.82, faust: [0, 1, 2, 4] },
-  { name: 'Konfokal', nr: 15, filter: 0.68, blende: 0.84, qe: 0.45, faust: [3, 2, 1, 2] },
-  { name: 'Zwei Photonen', nr: 16, filter: 0.68, blende: 1, qe: 0.45, faust: [3, 4, 2, 2] },
-  { name: 'Lichtblatt', nr: 17, filter: 0.8, blende: 1, qe: 0.82, faust: [3, 2, 4, 4] },
-  { name: 'FLIM', nr: 18, filter: 0.68, blende: 0.84, qe: 0.45, faust: [3, 2, 1, 1] },
+  { name: 'Weitfeld', nr: 14, fleck: weit, filter: 0.68, blende: 1, qe: 0.82, faust: [0, 1, 2, 4] },
+  { name: 'Konfokal', nr: 15, fleck: punktweise, filter: 0.68, blende: 0.84, qe: 0.45, faust: [3, 2, 1, 2] },
+  { name: 'Zwei Photonen', nr: 16, fleck: zweifach, filter: 0.68, blende: 1, qe: 0.45, faust: [3, 4, 2, 2] },
+  { name: 'Lichtblatt', nr: 17, fleck: weit, filter: 0.8, blende: 1, qe: 0.82, faust: [3, 2, 4, 4] },
+  { name: 'FLIM', nr: 18, fleck: punktweise, filter: 0.68, blende: 0.84, qe: 0.45, faust: [3, 2, 1, 1] },
 ];
 const OPTIK = 0.85, art = (p) => Math.round(p.verfahren); // die Vorführung fährt auch durch Zwischenwerte
 /** Anteile nach jeder Station: ausgesandt, gesammelt, Optik, Filter, Blende, erkannt */
 const stufen = (p) => { const k = VERFAHREN[art(p)], a = [1]; for (const t of [sammelanteil(p.NA, NP), OPTIK, k.filter, k.blende, k.qe]) a.push(a[a.length - 1] * t); return a; };
-const eta = (p) => stufen(p)[5], erkannt = (p) => p.N0 * eta(p), sigma = (p) => halbwertsbreite(NM, p.NA) / 2.3548, genau = (p) => sigma(p) / Math.sqrt(erkannt(p));
+const eta = (p) => stufen(p)[5], erkannt = (p) => p.N0 * eta(p), sigma = (p) => VERFAHREN[art(p)].fleck(p.NA) / 2.3548, genau = (p) => sigma(p) / Math.sqrt(erkannt(p));
 const rund = (x, n = 3) => zahl(Number(x.toPrecision(n)), n), prozent = (a) => `${fest(a * 100, a < 0.0995 ? 1 : 0)} %`;
 export default {
   id: 'bilanz', titel: 'Wo jedes Photon bleibt', raum: 'dunkel',
-  text: 'Von hundert Photonen, die ein Farbstoff aussendet, zählt der Detektor am Ende nur wenige. Die meisten fliegen am Objektiv vorbei (Kapitel 5), andere bleiben in Glas, Filter, Lochblende (15) oder Detektor (10) hängen. Weil jedes Molekül einmal ausbleicht, ist sein Vorrat endlich. Jedes Verfahren ist eine andere Art, ihn auszugeben.',
+  text: 'Von hundert Photonen, die ein Farbstoff aussendet, zählt der Detektor am Ende nur wenige. Die meisten fliegen am Objektiv vorbei (Kapitel 5), andere bleiben in Glas, Filter, Lochblende (Kapitel 15) oder Detektor (Kapitel 10) hängen. Weil jedes Molekül irgendwann ausbleicht, ist sein Vorrat endlich. Jedes Verfahren ist eine andere Art, ihn auszugeben.',
   formel: '*N* = *N*_0_ · *η*     *η* = *η*_NA_ · *T* · *QE*',
-  formelText: '*N*_0_ ausgesandte Photonen, *η*_NA_ Sammelanteil des Objektivs, *T* Durchlass von Optik, Filter und Blende, *QE* Quantenausbeute',
+  formelText: '*N*_0_ ausgesandte Photonen, *η*_NA_ Sammelanteil des Objektivs, *T* Durchlass von Optik, Filter und Blende, *QE* Quanteneffizienz',
   begriffe: [
     ['Vorrat', 'Photonen, die ein Molekül im Mittel aussendet, bis es ausbleicht. Typisch 10^4^ bis 10^6^.'],
-    ['Quantenausbeute', 'Anteil der eintreffenden Photonen, den der Detektor wirklich zählt.'],
-    ['Ortsgenauigkeit', 'Breite *σ* des Flecks geteilt durch √*N*. Vierfaches Licht halbiert den Fehler.'],
+    ['Quanteneffizienz', 'Anteil der eintreffenden Photonen, den der Detektor wirklich zählt.'],
+    ['Ortsgenauigkeit', 'Standardabweichung *σ* des Flecks (Halbwertsbreite / 2,35) geteilt durch √*N*.'],
   ],
-  grenze: 'Gezeichnet ist die Menge des Lichts, nicht seine Richtung. Die Durchlässe sind typische Werte: Optik 85 %, Filter 68 % (Lichtblatt 80 %), Blende 84 %, Kamera 82 %, Photomultiplier 45 %. Untergrund fehlt. Die Punkte auf der Karte sind Faustwerte.',
+  grenze: 'Typische Werte: Optik 85 %, Filter 68 % (Lichtblatt 80 %), Kamera 82 %, Photomultiplier 45 %, Blende 84 % (1 AE, ein Punkt im Fokus; Kapitel 15 rechnet mit einer Ebene). Beim Abtasten bestimmt der Laserfleck *σ*. FLIM ist konfokal gerechnet. Untergrund fehlt.',
   frage: {
     text: 'Dein Bild rauscht. Du verdoppelst die Laserleistung. Wie viele Photonen liefert ein Molekül, bis es ausbleicht?',
     antworten: [{ t: 'Doppelt so viele' }, { t: 'Gleich viele oder weniger', richtig: true }, { t: 'Mehr, bis der Detektor gesättigt ist' }],
     warum: '**Gleich viele oder weniger.** Mehr Leistung gibt den Vorrat nur schneller aus, bei hoher Intensität bleichen viele Farbstoffe sogar früher. Das einzelne Bild wird heller, der Film dafür kürzer. Mehr holst du mit höherer *NA*, besseren Filtern und Detektoren und einem Verfahren, das nur beleuchtet, was du ansiehst.',
   },
-  abb: 'Die Breite des Lichtstroms ist maßstäblich: links alles, was ein Molekül aussendet, rechts, was der Detektor zählt. Blass ist verloren.',
+  abb: 'Die Breite des Stroms ist die Menge des Lichts, nicht seine Richtung: links alles, rechts, was der Detektor zählt. Punkte auf der Karte: Faustwerte.',
   regler: [
     { id: 'NA', name: 'Apertur *NA*', min: 0.2, max: 1.2, schritt: 0.01, wert: 0.8, format: (v) => `${fest(v, 2)} ${v <= 0.95 ? 'Luft' : 'Wasser'}` },
     { id: 'N0', name: 'Vorrat *N*_0_', min: 1e4, max: 1e7, schritt: 1000, wert: 1e5, log: true, format: (v) => rund(v, 2) },
@@ -50,9 +52,9 @@ export default {
   aufgabe: { text: 'Finde die Mitte eines Moleküls auf 1 nm genau, mit einem Vorrat von höchstens 100.000 Photonen.', geschafft: (p) => p.N0 <= 1e5 && genau(p) <= 1, lob: 'Geschafft. Hohe *NA* zählt doppelt: Sie sammelt mehr Photonen und macht den Fleck kleiner. Und die Kamera zählt mehr davon als ein Photomultiplier.' },
   demo: [
     { text: 'Von hundert Photonen fliegen neunzig am Objektiv vorbei. Von den übrigen zehn zählt die Kamera fünf.', dauer: 6, p: { NA: 0.8, N0: 1e5, verfahren: 0 } },
-    { text: 'Höhere *NA*: Der Strom wird breiter, und der Fleck rechts wird kleiner.', dauer: 6, p: { NA: 1.2 }, kamera: { hoehe: 26, drehung: -18 } },
-    { text: 'Konfokal: Die Lochblende bringt den optischen Schnitt und kostet Licht. Der Photomultiplier zählt kaum jedes zweite.', dauer: 6, p: { verfahren: 1 }, kamera: { hoehe: 28, drehung: 16 } },
-    { text: 'Bleicht der Farbstoff früh, bleibt ein körniger Fleck. Mehr Laserleistung leert den Vorrat nur schneller.', dauer: 6, p: { N0: 1e4 }, kamera: { hoehe: 28, drehung: 16 } },
+    { text: 'Höhere *NA*: Der Strom wird breiter, und der Fleck rechts wird kleiner.', dauer: 6, p: { NA: 1.2 }, kamera: { hoehe: 34, drehung: -12 } },
+    { text: 'Konfokal: Die Lochblende bringt den optischen Schnitt und kostet Licht. Der Photomultiplier zählt kaum jedes zweite.', dauer: 6, p: { verfahren: 1 }, kamera: { hoehe: 30, drehung: 8 } },
+    { text: 'Bleicht der Farbstoff früh, bleibt ein körniger Fleck. Mehr Laserleistung leert den Vorrat nur schneller.', dauer: 6, p: { N0: 1e4 }, kamera: { hoehe: 30, drehung: 8 } },
     { text: 'Kein Verfahren kann alles. Wähle nach Schnitt, Tiefe, Schonung und Tempo, und geh sparsam mit jedem Photon um.', dauer: 7, p: { verfahren: 3, N0: 1e5 }, kamera: { hoehe: 34, drehung: 0 } },
   ],
   kamera: { hoehe: 32, drehung: -6 },
@@ -104,7 +106,7 @@ export default {
     /* ---------- Vergleichskarte ---------- */
     const karte = k.zeige(l.karte(11.4, 4, (g, B, H, stil) => {
       const px = H / 8.2, zh = H / 6.35, sp = [0.48, 0.628, 0.782, 0.93].map((q) => q * B); g.textBaseline = 'middle';
-      g.font = `italic ${px}px "STIX Buch", serif`; g.textAlign = 'left'; g.fillText('Kapitel, Faustwerte', B * 0.03, zh * 0.62); g.textAlign = 'center'; g.font = `italic ${px * 0.92}px "STIX Buch", serif`; ['Schnitt', 'Tiefe', 'Schonung', 'Tempo'].forEach((s, i) => g.fillText(s, sp[i], zh * 0.62)); g.fillRect(B * 0.02, zh * 1.1, B * 0.96, 2);
+      g.font = `italic ${px}px "STIX Buch", serif`; g.textAlign = 'left'; g.fillText('Verfahren', B * 0.03, zh * 0.62); g.textAlign = 'center'; g.font = `italic ${px * 0.92}px "STIX Buch", serif`; ['Schnitt', 'Tiefe', 'Schonung', 'Tempo'].forEach((s, i) => g.fillText(s, sp[i], zh * 0.62)); g.fillRect(B * 0.02, zh * 1.1, B * 0.96, 2);
       VERFAHREN.forEach(({ name, nr, faust }, z) => {
         const y = zh * (1.72 + z * 0.96), an = z === art(p); if (an) { g.fillStyle = stil.tusche; g.fillRect(B * 0.012, y - zh * 0.46, B * 0.976, zh * 0.92); }
         g.fillStyle = an ? stil.papier : stil.tusche; g.strokeStyle = g.fillStyle; g.lineWidth = 2; g.textAlign = 'right'; g.font = `${px}px "STIX Buch", serif`; g.fillText(String(nr), B * 0.075, y); g.textAlign = 'left'; g.font = `${an ? 650 : 400} ${px * 1.08}px "STIX Buch", serif`; g.fillText(name, B * 0.1, y);
@@ -122,8 +124,8 @@ export default {
     /* ---------- Beschriftung ---------- */
     const kipp = (x, y) => [x, Y + y * Math.cos(0.6), -y * Math.sin(0.6)];
     k.schild('ausgesandt: 100 %', () => kipp(-7.6, 3.5), { dx: 0, dy: -18, linie: false });
-    const s1 = k.schild('gesammelt', [-3.6, Y - 1.6, 0.6], { dx: 0, dy: 40 }), s2 = k.schild('nach den Filtern', [0.6, Y - 1.1, 0.3], { dx: 10, dy: 62, handy: false }), s3 = k.schild('nach der Blende', [2.2, Y - 1.1, 0.3], { dx: 34, dy: 86, handy: false }), s4 = k.schild('erkannt', [5, Y - 1.05, 0.7], { dx: 60, dy: 40 });
-    const s5 = k.schild('Fleck', [8.35, 4.4, -0.6], { dy: -20, linie: false });
+    const s1 = k.schild('gesammelt', [-3.6, Y - 1.6, 0.6], { dx: 0, dy: 40 }), s2 = k.schild('nach den Filtern', [0.6, Y - 1.1, 0.3], { dx: 10, dy: 62, handy: false }), s3 = k.schild('nach der Blende', [2.2, Y - 1.1, 0.3], { dx: -14, dy: 96, handy: false }), s4 = k.schild('erkannt', [4.4, Y - 1.05, 0.7], { dx: 16, dy: 64 });
+    const s5 = k.schild('Fleck', [8.35, 0.1, 1], { dy: 22, linie: false });
 
     k.griff('NA', () => kipp(-5.75, a[1] * W / 2), { richtung: [0, Math.cos(0.6), -Math.sin(0.6)], proEinheit: 1 });
 
@@ -136,7 +138,7 @@ export default {
         verlust.setze([0, 1, 2, 3, 4].flatMap((i) => [zweig(i, 1), zweig(i, -1)]));
         rand.setze([0, 1, 2, 3, 4].flatMap((i) => [1, -1].map((v) => strecke(i, i ? 2 : MH).map((x) => [x, v * h[i] * (i ? 1 : auf(x)), 0]))));
         blende.visible = s3.sichtbar = konf; blende.children[0].setze(h[4]); kamera.visible = cam; roehre.visible = !cam; st.visible = v !== VERFAHREN[3];
-        s1.text = `gesammelt: ${prozent(a[1])}`; s2.text = `nach den Filtern: ${prozent(a[3])}`; s3.text = `nach der Blende: ${prozent(a[4])}`; s5.text = `${k.handy ? '' : `Fleck ${fest(halbwertsbreite(NM, p.NA), 0)} nm, `}Mitte ± ${rund(genau(p), 2)} nm`;
+        s1.text = `gesammelt: ${prozent(a[1])}`; s2.text = `nach den Filtern: ${prozent(a[3])}`; s3.text = `nach der Blende: ${prozent(a[4])}`; s5.text = `${k.handy ? '' : `Fleck *σ* ${fest(sigma(p), 0)} nm, `}Mitte ± ${rund(genau(p), 2)} nm`;
         male(); if (v !== gezeigt) { gezeigt = v; karte.neu(); } if (id !== 'N0') zahlen = [0, 0]; s4.text = `erkannt: ${prozent(a[5])}`;
       },
       bild(zeit, dt) {
@@ -148,7 +150,7 @@ export default {
           wolke.setze(i, q.x, y, 0.06, { a: s > 0 ? 0.7 * (1 - s) : n ? 1 : 0.75, gr: n ? 10 : 7 });
         });
         wolke.fertig(); blinkt = Math.max(0, blinkt - dt * 3); blitz.alpha = 0.25 + 0.75 * blinkt; takt += dt;
-        if (takt > 0.5 && zahlen[0] > 0 && !k.handy) { takt = 0; s4.text = `erkannt: ${prozent(a[5])}, gezählt ${zahlen[1]} von ${zahl(zahlen[0], 4)}`; }
+        if (takt > 0.5 && zahlen[0] > 0 && !k.handy) { takt = 0; s4.text = `erkannt: ${prozent(a[5])}, hier ${zahlen[1]} von ${zahl(zahlen[0], 4)}`; }
       },
     };
   },

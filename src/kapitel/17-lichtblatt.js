@@ -1,25 +1,25 @@
 // Lichtblatt: von der Seite beleuchten, nur die scharfe Ebene leuchtet
 import { rayleighLaenge, strahlradius, klemm, fest, zahl } from '../physik.js';
 
-const NM = 473, EM = 530, N = 1.33, DICK = 500; // Anregung und Fluoreszenz in nm, Brechzahl von Wasser, Fischdicke in µm
+const NM = 473, EM = 530, N = 1.333, DICK = 500; // Anregung und Fluoreszenz in nm, Brechzahl von Wasser, Fischdicke in µm
 const feld = (w0) => 2 * rayleighLaenge(w0, NM, N), dicke = (p) => 2 * p.w0, blatt = (p) => p.verfahren === 'blatt';
 export default {
   id: 'lichtblatt', titel: 'Lichtblattmikroskopie', raum: 'dunkel',
-  text: 'Die meisten Mikroskope durchstrahlen die ganze Probe, obwohl nur eine Ebene scharf ist. Ein Lichtblatt kommt von der Seite und trifft genau diese Ebene. Ein zweites Objektiv schaut senkrecht darauf, und eine Kamera nimmt den ganzen Schnitt auf einmal auf. Der Rest des Fisches bleibt dunkel und bleicht nicht aus.',
+  text: 'Die meisten Mikroskope durchstrahlen die ganze Probe, obwohl nur eine Ebene scharf ist. Ein Lichtblatt kommt von der Seite und trifft genau diese Ebene. Ein zweites Objektiv schaut senkrecht darauf, und eine Kamera nimmt den ganzen Schnitt auf einmal auf. Der Rest der Probe, hier einer Fischlarve, bleibt dunkel und bleicht nicht aus.',
   formel: '*z*_R_ = π · *n* · *w*_0_^2^ / *λ*     *d* = 2 *w*_0_',
-  formelText: '*w*_0_ Radius der Taille (1/e^2^ der Intensität), *d* Blattdicke, *z*_R_ Rayleighlänge, *n* Brechzahl, *λ* Wellenlänge im Vakuum. Feld: 2 *z*_R_',
+  formelText: 'Gauß-Strahl: *w*_0_ Radius der Taille (1/e^2^ der Intensität), *d* Blattdicke, *z*_R_ Rayleighlänge, *n* Brechzahl, *λ* Wellenlänge im Vakuum. Feld: 2 *z*_R_',
   begriffe: [
-    ['Taille', 'Dünnste Stelle des Blatts. *w*_0_ ist dort der Radius, die Dicke ist 2 *w*_0_.'],
+    ['Taille', 'Dünnste Stelle, dort ist der Radius *w*_0_ und die Dicke 2 *w*_0_ (Halbwertsbreite 1,18 *w*_0_).'],
     ['Rayleighlänge', 'Abstand von der Taille, bei dem das Blatt √2-mal so dick ist.'],
-    ['Lichtdosis', 'Für jede Ebene durchstrahlt Konfokal den ganzen Fisch, das Blatt nur die Dicke *d*.'],
+    ['Lichtdosis', 'Konfokal wird für jede Ebene der ganze Fisch durchstrahlt, mit dem Blatt nur die Dicke *d*.'],
   ],
-  grenze: 'Das Blatt ist längs 10-fach, in der Dicke 20-fach größer gezeichnet als der Fisch (3,3 mm lang, 0,5 mm dick). Gerechnet ist ein idealer Gauß-Strahl, 473 nm in Wasser. Echtes Gewebe streut: Nach hinten wird das Blatt dicker und wirft Streifen.',
+  grenze: 'Das Blatt ist längs 10-fach, in der Dicke 20-fach größer gezeichnet als der Fisch (3,3 mm lang), auch im Kamerabild. Die Schärfentiefe der Detektion fehlt. Echtes Gewebe streut: Das Blatt wird nach hinten dicker, und dichte Stellen werfen Schattenstreifen.',
   frage: {
     text: 'Du machst das Blatt in der Taille halb so dick. Wie lang ist dann der Bereich, in dem es dünn bleibt?',
     antworten: [{ t: 'Ein Viertel so lang', richtig: true }, { t: 'Halb so lang' }, { t: 'Genauso lang, nur die Dicke ändert sich' }],
     warum: '**Ein Viertel.** Die Rayleighlänge wächst mit dem *Quadrat* der Taille. Ein dünneres Blatt braucht einen steileren Lichtkegel, und der läuft hinter der Taille schneller auseinander. Darum macht man das Blatt nicht so dünn wie möglich, sondern nur so dünn, wie es das gewünschte Bildfeld erlaubt.',
   },
-  abb: 'Schiebe den Fisch durch das blaue Blatt: Nur im Schnitt leuchtet er. Hinten links das Kamerabild, der weiße Balken darin ist das Feld 2 *z*_R_.',
+  abb: 'Schiebe den Fisch durch das blaue Blatt: Nur im Schnitt leuchtet er. Hinten links das Kamerabild, gestrichelt die Grenzen des Felds 2 *z*_R_.',
   regler: [
     { id: 'w0', name: 'Taille *w*_0_', min: 1, max: 10, schritt: 0.1, wert: 2.5, einheit: 'µm' },
     { id: 'z', name: 'Probenlage *z*', min: -240, max: 240, schritt: 10, wert: 0, einheit: 'µm' },
@@ -34,7 +34,7 @@ export default {
     { name: 'Dosis / Lichtblatt', wert: fest(DICK / dicke(p), 0), einheit: '×' },
   ]),
   rechnung: (p) => (blatt(p) ? [
-    `2 *z*_R_ = 2π · 1,33 · (${fest(p.w0, 1)} µm)^2^ / 0,473 µm = ${zahl(feld(p.w0), 3)} µm`,
+    `2 *z*_R_ = 2π · 1,333 · (${fest(p.w0, 1)} µm)^2^ / 0,473 µm = ${zahl(feld(p.w0), 3)} µm`,
     `Bei gleichem Licht je Ebene: Dosis = ${fest(dicke(p), 1)} µm / ${DICK} µm = ${fest(dicke(p) / DICK * 100, 1)} %`,
   ] : [
     `Ein Stapel im Abstand *d* = ${fest(dicke(p), 1)} µm hat rund ${fest(DICK / dicke(p), 0)} Ebenen.`,
@@ -44,7 +44,7 @@ export default {
   demo: [
     { text: 'Das Blatt kommt von links und trifft nur eine Ebene. Nur dort leuchtet der Fisch.', dauer: 5, p: { verfahren: 'blatt', w0: 3, z: -170 } },
     { text: 'Der Fisch wandert durch das Blatt. Schnitt für Schnitt wächst hinten rechts der Stapel.', dauer: 7, p: { z: 200 }, kamera: { hoehe: 34, drehung: 8 } },
-    { text: 'Sehr dünnes Blatt: scharf nur in der Taille. Links und rechts läuft es auseinander, das Bild verschwimmt.', dauer: 7, p: { w0: 1, z: 0 }, kamera: { hoehe: 50, drehung: 0 } },
+    { text: 'Sehr dünnes Blatt: dünn nur in der Taille. Links und rechts läuft es auseinander, und fremde Ebenen mischen sich ins Bild.', dauer: 7, p: { w0: 1, z: 0 }, kamera: { hoehe: 50, drehung: 0 } },
     { text: 'Konfokal leuchtet für jede Ebene der ganze Fisch. Über den Stapel bekommt er ein Vielfaches an Licht.', dauer: 7, p: { verfahren: 'konfokal', w0: 3 }, kamera: { hoehe: 30, drehung: -16 } },
   ],
   kamera: { hoehe: 34, drehung: -8 },
@@ -57,6 +57,8 @@ export default {
     // Blattebene ist z = Z0, das Licht läuft nach +x durch die Taille bei x = X0. Detektion nach hinten (−z).
     const { t, l, b, THREE } = k, Y = 3.3, X0 = 2, Z0 = 1.2, L = 9.6, XF = X0 - 0.4, XO = -4, HB = 1.42;
     const FI = 340, LA = 34, QU = 17; // Maßstab in µm je Einheit: Fisch, Blatt längs, Blatt quer
+    // Höhe des Bündels: Die Zylinderlinse bei XZ sammelt sie in der hinteren Brennebene XB des Objektivs, hinter dem Objektiv läuft sie parallel. Die Dicke fokussiert erst das Objektiv
+    const XZ = -9.4, XB = -7.5, HE = 1.1, hoehe = (x) => (x < XZ ? -HE : Math.min(HB, HE * (x - XB) / (XB - XZ)));
     const breite = (x, w0) => strahlradius((x - X0) * LA, w0, NM, N) / QU; // 1/e²-Radius in Einheiten
 
     /* ---------- Der Fisch als Rechenmodell: Fluoreszenz je Volumenelement ---------- */
@@ -115,14 +117,15 @@ export default {
       let o = 0;
       for (const f of SCHALE) for (const [k1, k2, staerke] of SEITEN) for (let i = 0; i <= S; i++) {
         const x = xb(i), w = breite(Math.max(x, XO), w0), d = deckung((0.3 + 0.7 * Math.sqrt(w0 / QU / w)) * staerke * klemm((X2 - x) / 2.4, 0, 1));
-        for (const [v, s] of [k1, k2]) { bp[o * 3] = x; bp[o * 3 + 1] = Y + v * HB; bp[o * 3 + 2] = Z0 + s * w * f; bu[o * 2] = d; o++; }
+        for (const [v, s] of [k1, k2]) { bp[o * 3] = x; bp[o * 3 + 1] = Y + v * hoehe(x); bp[o * 3 + 2] = Z0 + s * w * f; bu[o * 2] = d; o++; }
       }
       bg.attributes.position.needsUpdate = bg.attributes.uv.needsUpdate = true;
-      kante.setze([[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([v, s]) => Array.from({ length: 41 }, (_, i) => { const x = XO + (X2 - 2.4 - XO) * i / 40; return [x, Y + v * HB, Z0 + s * breite(x, w0)]; })));
+      vergleich.setze([[1, 1], [1, -1], [-1, 1], [-1, -1]].flatMap(([v, s]) => Array.from({ length: 12 }, (_, i) => [i, i + 1].map((q) => { const x = XF - L / 2 + L * q / 12; return [x, Y + v * HB, Z0 + s * breite(x, w0)]; }))));
+      kante.setze([[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([v, s]) => Array.from({ length: 41 }, (_, i) => { const x = X1 + (X2 - 2.4 - X1) * i / 40; return [x, Y + v * hoehe(x), Z0 + s * breite(Math.max(x, XO), w0)]; })));
     };
 
     /* ---------- Geräte ---------- */
-    const zyl = k.zeige(t.platte(Array.from({ length: 13 }, (_, i) => { const w = -0.85 + 1.7 * i / 12; return [2.1 * Math.cos(w) - 1.6, 2.1 * Math.sin(w)]; }), 3.2, { glas: true, px: 1.6, kante: 50 })); zyl.rotation.x = -Math.PI / 2; zyl.position.set(-9.4, Y, Z0); // Zylinderlinse: wölbt sich nur quer zum Blatt
+    const zyl = k.zeige(t.platte(Array.from({ length: 13 }, (_, i) => { const w = -0.85 + 1.7 * i / 12; return [1.6 - 2.1 * Math.cos(w), -2.1 * Math.sin(w)]; }), 3.2, { glas: true, px: 1.6, kante: 50 })); zyl.position.set(XZ, Y, Z0); // Zylinderlinse: wölbt sich nur in der Blattebene, also in der Höhe
     const bel = k.zeige(t.gruppe(b.objektiv({ achse: 'x', r: 1.95, laenge: 4.2, spitze: 1.6, schnitt: true, offen: -140 }))); bel.rotation.y = Math.PI; bel.position.set(XO, Y, Z0);
     const f1 = k.zeige(b.fuss(1.5)); f1.position.set(-6.3, 0, Z0);
     const det = k.zeige(t.gruppe(b.objektiv({ achse: 'z', r: 1.6, laenge: 3.1, spitze: 0.95 }))); det.rotation.y = Math.PI; det.position.set(X0, Y, -0.75);
@@ -138,7 +141,7 @@ export default {
     const tafel = k.zeige(t.gruppe()), KB = 9.2, KH = KB * BY / BX, rahmen = t.quader(KB + 0.36, KH + 0.36, 0.14), schirm = l.schirm(KB, KH, { nx: NX, ny: NY }); schirm.position.z = 0.08; schirm.material.fog = false; tafel.add(rahmen, schirm); tafel.rotation.x = -0.4; tafel.position.set(-4.9, 4.5, -3.7);
     for (const x of [-8.4, -1.6]) { const st = k.zeige(t.zylinder(0.09, 0.09, 3.3)); st.position.set(x, 1.65, -3.6); }
     k.zeige(t.strich([[X0 - 0.9, Y, -4.9], [0.6, 3.1, -5.1], [0.1, 2.9, -4.9], [-0.35, 3.9, -4.2]], { px: 2 }));
-    const F = 0.58, XS = 7, YS = 4.4, ZS = -3.2, ZF = 2.4, EB = 13, tiefe = (n) => 240 - 40 * n; // Ebene n liegt im Fisch bei dieser Tiefe in µm
+    const F = 0.58, XS = 7, YS = 4.4, ZS = -3.2, ZF = 3.4, EB = 13, tiefe = (n) => 240 - 40 * n; // Ebene n liegt im Fisch bei dieser Tiefe in µm
     const oval = (x, y, a, c, n) => Array.from({ length: n + 1 }, (_, i) => [x + Math.cos(i / n * 6.2832) * a, y + Math.sin(i / n * 6.2832) * c]);
     const umriss = (n) => {
       const d = tiefe(n) / FI, xs = [], aus = []; for (let i = 0; i <= 60; i++) { const x = (i / 60 - 0.5) * L; if (R(x) > Math.abs(d) + 1e-4) xs.push(x); }
@@ -147,7 +150,7 @@ export default {
       if (Math.abs(Math.abs(d) - AUGE.z) < 0.09) aus.push(oval(AUGE.x, AUGE.y, AUGE.r, AUGE.r, 12));
       return aus.map((q) => q.map(([x, v]) => [XS + x * F, YS + v * F, ZS + d * F * ZF]));
     };
-    const ebenen = Array.from({ length: EB }, (_, n) => umriss(n)), stapel = k.zeige(l.strahlen(ebenen.flat(), { nm: EM, px: 1.5, alpha: 0.6 })), neueste = k.zeige(l.strahlen([...ebenen].sort((a, c) => c.flat().length - a.flat().length)[0], { nm: EM, px: 3 }));
+    const ebenen = Array.from({ length: EB }, (_, n) => umriss(n)), stapel = k.zeige(l.strahlen(ebenen.flat(), { nm: EM, px: 1.1, alpha: 0.32 })), neueste = k.zeige(l.strahlen([...ebenen].sort((a, c) => c.flat().length - a.flat().length)[0], { nm: EM, px: 3 }));
     const kx = L * F / 2 + 0.15, ky = 0.9, kz = 0.75 * F * ZF, ecke = (a, c, d) => [XS + a * kx, YS - 0.1 + c * ky, ZS + d * kz], kasten = []; // Käfig um den Stapel
     for (const a of [-1, 1]) for (const c of [-1, 1]) kasten.push([ecke(a, c, -1), ecke(a, c, 1)], [ecke(a, -1, c), ecke(a, 1, c)], [ecke(-1, a, c), ecke(1, a, c)]);
     k.zeige(t.striche(kasten, { px: 1, alpha: 0.7 })); for (const a of [-1, 1]) for (const d of [-1, 1]) { const st = k.zeige(t.zylinder(0.05, 0.05, YS - 0.1 - ky)); st.position.set(XS + a * kx, (YS - 0.1 - ky) / 2, ZS + d * kz); }
@@ -156,6 +159,8 @@ export default {
     const mass = k.zeige(t.pfeil([-1, 0, 0], [1, 0, 0], { doppelt: true, px: 1.8, spitze: 0.28 })), marken = k.zeige(t.striche([[[0, 0, 0], [0, 1, 0]], [[0, 0, 0], [0, 1, 0]]], { px: 1.6, strich: 0.2 }));
     const kegel = k.zeige(l.buendel([[Z0, 1.3, 0.4], [-0.75, 0.9, 1], [-3.8, 0.8, 1]], { nm: EM, alpha: 0.5, achse: 'z' })); kegel.position.set(X0, Y, 0);
     const doppel = k.zeige(l.buendel([[-0.75, 0.82, 0.7], [Z0, 0.04, 1], [2.85, 0.69, 0.5]], { nm: NM, alpha: 1, achse: 'z' })), brenn = k.zeige(l.glut(1.1, { nm: NM }));
+    const randst = k.zeige(l.strahlen(Array.from({ length: 10 }, (_, i) => { const w = i / 10 * 6.2832, q = (r, z) => [Math.cos(w) * r, Math.sin(w) * r, z]; return [q(0.82, -0.75), q(0, Z0), q(-0.69, 2.85)]; }), { nm: NM, px: 1.5, alpha: 0.85 })); // Randstrahlen des Doppelkegels
+    const vergleich = k.zeige(t.striche(Array.from({ length: 48 }, () => [[0, 0, 0], [0, 0, 0]]), { px: 1.5, strich: 0.3, hand: 0.3 })); // Umriss des Lichtblatts, während Konfokal gewählt ist
     const rumpf = l.buendel(Array.from({ length: 31 }, (_, i) => { const x = (i / 30 - 0.5) * L; return [x, R(x) * 0.97, 1]; }), { nm: EM, alpha: 0.75 }); rumpf.scale.x = 1.25; fisch.add(rumpf);
     const M = 210, ph = k.zeige(l.photonen(M, { nm: NM, px: 8 })), WEG = 5.2, teil = Array.from({ length: M }, () => ({ s: 0, neu: true, rest: k.zufall() }));
     const start = (q, o) => { // Weg eines Photons: blau bis zum Farbstoff, dann grün in irgendeine Richtung. o ist die Probenlage in Einheiten
@@ -177,24 +182,24 @@ export default {
       neu(p, id) {
         const bl = blatt(p), o = p.z / FI, zr = feld(p.w0) / 2 / LA;
         fisch.position.set(XF, Y, Z0 + o); rechne(p); if (id !== 'z') setzeBlatt(p.w0);
-        licht.visible = kante.visible = bl; doppel.visible = brenn.visible = rumpf.visible = !bl;
-        // gleiche Helligkeitsskala für Schirm und Schnitt; der weiße Balken am unteren Bildrand ist das Feld 2 z_R
-        schirm.maleRGB((u, v, i, j) => { const x = XF + zx(i); if (bl && (j === 3 || j === 4) && Math.abs(x - X0) < zr) return [1, 1, 1]; const I = Math.min(bild[i * NY + j] * 1.15, 1), h = I ** 0.8, w = Math.max(0, I - 0.7); return [w, h, h * 0.5 + w]; });
+        licht.visible = kante.visible = bl; doppel.visible = brenn.visible = rumpf.visible = randst.visible = vergleich.visible = !bl;
+        // gleiche Helligkeitsskala für Schirm und Schnitt; die gestrichelten Marken begrenzen das Feld 2 z_R
+        schirm.maleRGB((u, v, i, j) => { const x = XF + zx(i); if (bl && j % 6 < 4 && Math.abs(Math.abs(x - X0) - zr) < 0.04) return [0.9, 0.9, 0.9]; const I = Math.min(bild[i * NY + j] * 1.15, 1), h = I ** 0.8, w = Math.max(0, I - 0.7); return [w, h, h * 0.5 + w]; });
         for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) gu.setXY(j * GX + i, deckung(bild[2 * i * NY + 2 * (GY - 1 - j)] * 1.3), 0.5); gu.needsUpdate = true;
         const n = klemm(Math.floor((p.z + 240) / 40 + 1e-6) + 1, 1, EB); stapel.setze(ebenen.slice(0, n).flat()); neueste.setze(ebenen[n - 1]); st.text = `Stapel: ${n} von ${EB} Ebenen`;
-        const a = Math.max(X0 - zr, XO + 0.3), e = Math.min(X0 + zr, 9.6), y = Y - HB - 0.25; mass.setze([a, y, Z0], [e, y, Z0]); marken.setze([a, e].map((x) => [[x, y - 0.2, Z0], [x, Y + HB, Z0]])); mass.visible = sf.sichtbar = sd.sichtbar = bl; marken.visible = bl && X0 + zr < 9.6;
-        sf.text = `Feld ${zahl(feld(p.w0), 3)} µm${X0 + zr < 9.6 ? '' : ', länger als die Zeichnung'}`; sd.text = `*d* = ${fest(dicke(p), 1)} µm`; sb.text = bl ? 'Beleuchtung' : 'ohne Licht'; se.text = bl ? 'Detektion' : 'Laser und Detektion'; sk.text = bl ? 'Kamerabild' : 'Bild aus dem Abtasten';
+        const a = Math.max(X0 - zr, XO + 0.3), e = Math.min(X0 + zr, 9.6), y = Y - HB - 0.25; mass.setze([a, y, Z0], [e, y, Z0]); marken.setze([a, e].map((x) => [[x, y - 0.2, Z0], [x, Y + HB, Z0]])); mass.visible = sf.sichtbar = bl; marken.visible = bl && X0 + zr < 9.6;
+        sf.text = `Feld ${zahl(feld(p.w0), 3)} µm${X0 + zr < 9.6 ? '' : ', länger als die Zeichnung'}`; sd.text = `${bl ? '' : 'zum Vergleich: Blatt, '}*d* = ${fest(dicke(p), 1)} µm`; sb.text = bl ? 'Beleuchtung' : 'ohne Licht'; se.text = bl ? 'Detektion' : 'Laser und Detektion'; sk.text = bl ? (X0 + zr < 6.5 && !k.handy ? 'Kamerabild, gestrichelt: Feld' : 'Kamerabild') : 'Bild aus dem Abtasten';
         for (const q of teil) if (q.bl !== bl) q.neu = true;
       },
       bild(zeit, dt, p) {
         const bl = blatt(p), o = p.z / FI;
         ort[0] = XF - 0.1 + 4.3 * Math.sin(zeit * 1.1); ort[1] = Y + 0.45 * Math.sin(zeit * 0.23);
-        doppel.position.set(ort[0], ort[1], 0); brenn.position.set(ort[0], ort[1], Z0);
+        doppel.position.set(ort[0], ort[1], 0); randst.position.copy(doppel.position); brenn.position.set(ort[0], ort[1], Z0);
         teil.forEach((q, i) => {
           if (q.neu) { start(q, o); q.s = q.rest * 3.4; }
           q.s += dt; const xa = bl ? X1 : 0, bis = bl ? (q.trifft ? q.x : X2) - xa : (q.trifft ? q.z : 3) + 0.75, w = q.s * WEG;
           if (w < bis) {
-            if (bl) { const x = xa + w; ph.setze(i, x, Y + q.y, Z0 + q.g * breite(Math.max(x, XO), p.w0), { nm: NM, a: x > 7 ? Math.max(0, (X2 - x) / 2.6) : 0.9, gr: 7 }); }
+            if (bl) { const x = xa + w; ph.setze(i, x, Y + q.y * hoehe(x) / HB, Z0 + q.g * breite(Math.max(x, XO), p.w0), { nm: NM, a: x > 7 ? Math.max(0, (X2 - x) / 2.6) : 0.9, gr: 7 }); }
             else { const z = -0.75 + w, r = q.off[1] * (z - Z0) / (Z0 + 0.75); ph.setze(i, ort[0] + Math.cos(q.off[0]) * r, ort[1] + Math.sin(q.off[0]) * r, z, { nm: NM, a: 0.9, gr: 7 }); if (q.trifft) q.x = ort[0] + Math.cos(q.off[0]) * r; q.y0 = ort[1] + Math.sin(q.off[0]) * r; }
           } else if (q.trifft) {
             const v = w - bis, z0 = q.z, zum = q.r[2] === -1, y0 = bl ? q.y + Y : q.y0 ?? Y, z = z0 + q.r[2] * v;
