@@ -78,14 +78,16 @@ export function beschrifteOberflaeche() {
 
 /* ---------- Regler ---------- */
 const spektrum = (a, b) => { const s = []; for (let i = 0; i <= 24; i++) { const [r, g, bl] = farbe(a + (b - a) * i / 24); s.push(`rgb(${r * 255 | 0},${g * 255 | 0},${bl * 255 | 0})`); } return `linear-gradient(90deg,${s.join(',')})`; };
-export const reglerText = (r, v) => (r.format ? r.format(v) : `${fest(v, r.stellen ?? (r.schritt >= 1 ? 0 : r.schritt >= 0.1 ? 1 : 2))}${r.einheit ? ' ' + r.einheit : ''}`);
+/** Einheit mit geschütztem Leerzeichen, das Gradzeichen direkt an der Zahl */
+const einheit = (e) => (e ? (e === '°' ? '' : '\u00a0') + e : '');
+export const reglerText = (r, v) => (r.format ? r.format(v) : `${fest(v, r.stellen ?? (r.schritt >= 1 ? 0 : r.schritt >= 0.1 ? 1 : 2))}${einheit(r.einheit)}`);
 const klaenge = (r) => r.wahl.reduce((n, [, t]) => n + klartext(t).length, 0) + (r.wahl.length > 3 ? 4 : 0);
 /** Baut die Regler. Gibt eine Funktion zurück, die Anzeigen nachführt */
 export function baueRegler(kap, p, setze) {
   const ziel = $('regler'); ziel.replaceChildren(); const nach = {};
   for (const r of kap.regler || []) {
     if (r.art === 'wahl') {
-      const f = el('fieldset', { class: klaenge(r) > 13 ? 'breit' : '' }, `<legend class="sr">${klartext(r.name)}</legend><div class="kopf" aria-hidden="true"><span>${html(r.name)}</span></div><div class="wahl">${r.wahl.map(([w, t]) => `<label><input type="radio" name="r-${r.id}" id="r-${r.id}-${w}" value="${w}"><span>${html(t)}</span></label>`).join('')}</div>`);
+      const f = el('fieldset', { class: klaenge(r) > 13 ? 'lang' : '' }, `<legend class="sr">${klartext(r.name)}</legend><div class="kopf" aria-hidden="true"><span>${html(r.name)}</span></div><div class="wahl">${r.wahl.map(([w, t]) => `<label><input type="radio" name="r-${r.id}" id="r-${r.id}-${w}" value="${w}"><span>${html(t)}</span></label>`).join('')}</div>`);
       f.addEventListener('change', (e) => { const w = r.wahl.find(([v]) => String(v) === e.target.value); setze(r.id, w[0], true); }); ziel.append(f);
       nach[r.id] = (v) => { const i = $(`r-${r.id}-${v}`); if (i) i.checked = true; };
     } else {
@@ -105,18 +107,19 @@ export function baueRegler(kap, p, setze) {
 export function zeigeWerte(liste) {
   const d = $('werte');
   if (d.children.length !== liste.length) d.replaceChildren(...liste.map(() => el('div', {}, '<dt></dt><dd></dd>')));
-  liste.forEach((w, i) => { const [dt, dd] = d.children[i].children, a = html(w.name), b = `${html(String(w.wert))}${w.einheit ? ` <small>${html(w.einheit)}</small>` : ''}`; if (dt.innerHTML !== a) dt.innerHTML = a; if (d.children[i].dataset.b !== b) { dd.innerHTML = b; d.children[i].dataset.b = b; } });
+  liste.forEach((w, i) => { const [dt, dd] = d.children[i].children, a = html(w.name), b = `${html(String(w.wert))}${w.einheit ? `${w.einheit === '°' ? '' : '\u00a0'}<small>${html(w.einheit)}</small>` : ''}`; if (dt.innerHTML !== a) dt.innerHTML = a; if (d.children[i].dataset.b !== b) { dd.innerHTML = b; d.children[i].dataset.b = b; } });
 }
 
 /* ---------- Textfassung ---------- */
 export function kapitelHtml(k, { wahl = -1, offen = false, zeilen = [], statisch = false } = {}) {
   const antworten = k.frage.antworten.map((a, i) => (statisch ? `<li>${html(a.t)}</li>` : `<button class="antwort" data-antwort="${i}" aria-pressed="${wahl === i}">${html(a.t)}</button>`)).join('');
   return `<p class="teil">${html(k.teil)}, ${wort('kapitel')} ${k.nr}</p><h2>${html(k.titel)}</h2><p>${html(k.text)}</p>
-  <div class="formel"><b>${html(k.formel)}</b><small>${html(k.formelText)}</small></div>
+  <div class="formel">${k.formel.split(/ {2,}/).map((f) => `<b>${html(f)}</b>`).join('')}<small>${html(k.formelText)}</small></div>
   ${zeilen.length ? `<h3>${wort('werte')}</h3><div class="rechnung">${zeilen.map((z) => `<p>${html(z)}</p>`).join('')}</div>` : ''}
   <h3>${wort('begriffe')}</h3><dl>${k.begriffe.map(([w, e]) => `<dt>${html(w)}</dt><dd>${html(e)}</dd>`).join('')}</dl>
   <h3>${html(k.frage.text)}</h3>${statisch ? `<ul>${antworten}</ul>` : antworten}
   <details${offen || statisch ? ' open' : ''}><summary>${wort('warum')}</summary><p>${html(k.frage.warum)}</p></details>
+  <h3>${wort('abbildung')}</h3><p>${html(k.abb)}</p>
   <h3>${wort('grenze')}</h3><p>${html(k.grenze)}</p>
   <h3>${wort('aufgabe')}</h3><p>${html(k.aufgabe.text)}</p>
   <h3>${wort('quellen')}</h3><ul>${k.quellen.map((q) => `<li><a href="${q.url}">${html(q.titel)}</a></li>`).join('')}</ul>`;

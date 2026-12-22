@@ -36,9 +36,9 @@ export function maleLinks(cv, kap, wahl = -1) {
   // Formel
   ton(g, 1.7, 8.02, 12.6, 2.5, 0.42);
   const bruch = kap.formel.includes('[['); // ein Nenner braucht Platz nach unten
-  zeile(g, kap.formel, 2.05, bruch ? 8.93 : 8.97, bruch ? 0.7 : 0.92, { maxBreite: 11.9 });
-  let kp = 0.46; while (absatz(g, kap.formelText, 2.05, 9.84, kp, 11.9, { nurMessen: true, zeilenhoehe: 1.18 }) > 10.42 && kp > 0.34) kp -= 0.01;
-  absatz(g, kap.formelText, 2.05, 9.84, kp, 11.9, { zeilenhoehe: 1.18 });
+  zeile(g, kap.formel, 2.05, bruch ? 8.84 : 8.97, bruch ? 0.7 : 0.92, { maxBreite: 11.9 });
+  let kp = 0.46; while (absatz(g, kap.formelText, 2.05, 9.9, kp, 11.9, { nurMessen: true, zeilenhoehe: 1.18 }) > 10.42 && kp > 0.34) kp -= 0.01;
+  absatz(g, kap.formelText, 2.05, 9.9, kp, 11.9, { zeilenhoehe: 1.18 });
   // rechte Spalte
   let y = 4.65; const x = 15.5, b = 6.9;
   zeile(g, `**${wort('begriffe')}**`, x, y, 0.52); y += 0.74;
@@ -65,10 +65,11 @@ export function maleLinks(cv, kap, wahl = -1) {
   return felder;
 }
 
-/** Rechte Seite: nur Kopf und Bildunterschrift, darüber steht die Zeichnung */
-export function maleRechts(cv, kap) {
+/** Rechte Seite: Seitenzahl und Bildunterschrift, darüber steht die Zeichnung. ohneText: am Handy, dort steht beides in der Textfassung */
+export function maleRechts(cv, kap, ohneText = false) {
   const g = start(cv);
-  if (kap.nr) zeile(g, `${kap.titel}     ${kap.seite + 1}`, 22.4, 1.25, 0.44, { ausrichtung: 'rechts' });
+  if (kap.nr) zeile(g, String(kap.seite + 1), 22.4, 1.25, 0.44, { ausrichtung: 'rechts' }); // kein Kolumnentitel: er schaute als Wortrest hinter der Zeichnung hervor
+  if (ohneText) return;
   const passt = (t, x, b, px) => { while (absatz(g, t, x, 15.2, px, b, { nurMessen: true, zeilenhoehe: 1.27 }) > 17.4 && px > 0.36) px -= 0.01; absatz(g, t, x, 15.2, px, b, { zeilenhoehe: 1.27 }); };
   if (kap.nr) { passt(`**${wort('abb')} ${kap.nr}**  ${kap.abb}`, 1.7, 8.9, 0.5); passt(`**${wort('grenze')}**  ${kap.grenze}`, 11.6, 10.8, 0.5); } else passt(kap.abb, 1.7, 20, 0.54);
 }

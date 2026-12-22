@@ -141,9 +141,10 @@ function naechster() {
   d.t = 0; d.von = { ...p }; $('aufgabe').className = 'demo'; $('aufgabe').innerHTML = `<span>${html(s.text)}</span>`; messe();
   buch.rahme('figur', { ...(k.kamera || {}), ...(s.kamera || {}) }, 1.6);
 }
+const istWahl = (id) => kap().regler.find((r) => r.id === id)?.art === 'wahl';
 function bildDemo(dt) {
   const d = z.demo, s = kap().demo[d.i]; d.t += dt; const t = P.klemm(d.t / Math.max(s.dauer * 0.75, 0.1), 0, 1), q = buch.still ? 1 : t * t * (3 - 2 * t);
-  for (const [id, ziel] of Object.entries(s.p || {})) setze(id, typeof ziel === 'number' ? P.mische(d.von[id], ziel, q) : ziel);
+  for (const [id, ziel] of Object.entries(s.p || {})) setze(id, typeof ziel === 'number' && q < 1 && !istWahl(id) ? P.mische(d.von[id], ziel, q) : ziel);
   if (d.t >= s.dauer) naechster();
 }
 function endeDemo(zurueck) {
@@ -160,7 +161,9 @@ function eingaben() {
     const v = finger.get(e.pointerId);
     if (!v) { const t = buch.treffer(e.clientX, e.clientY); c.classList.toggle('klick', !!t && t.id !== 'rechts'); return; }
     const dx = e.clientX - v[0], dy = e.clientY - v[1]; v[0] = e.clientX; v[1] = e.clientY;
-    if (finger.size === 2) { const [a, b] = [...finger.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (abstand) buch.zug.zoom = P.klemm(buch.zug.zoom * n / abstand, 0.7, 5); abstand = n; return; }
+    if (finger.size === 2) { // zwei Finger schieben und zoomen
+      buch.zug.x = P.klemm(buch.zug.x + dx / 2, -innerWidth, innerWidth); buch.zug.y = P.klemm(buch.zug.y + dy / 2, -innerHeight, innerHeight);
+      const [a, b] = [...finger.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (abstand) buch.zug.zoom = P.klemm(buch.zug.zoom * n / abstand, 0.7, 5); abstand = n; return; }
     weg += Math.hypot(dx, dy); if (weg < 6) return; c.classList.add('zieht');
     buch.zug.drehung = P.klemm(buch.zug.drehung - dx * 0.28, -85, 85); buch.zug.hoehe = P.klemm(buch.zug.hoehe + dy * 0.22, 8 - buch.blick.hoehe, 87 - buch.blick.hoehe);
   });
@@ -189,7 +192,7 @@ function eingaben() {
     if (e.key === 'ArrowRight' || e.key === 'PageDown') blaettern(1); else if (e.key === 'ArrowLeft' || e.key === 'PageUp') blaettern(-1);
   });
   addEventListener('hashchange', () => { const i = KAPITEL.findIndex((k) => k.id === location.hash.slice(1)); if (i >= 0 && i !== z.nr) gehe(i); });
-  let warte; addEventListener('resize', () => { groesse(); clearTimeout(warte); warte = setTimeout(() => ansicht(standard(), 0), 60); });
+  let warte, schmal = innerWidth < 900; addEventListener('resize', () => { groesse(); clearTimeout(warte); warte = setTimeout(() => { if (schmal !== (schmal = innerWidth < 900) && !z.beschaeftigt) buch.setze(kap(), liste(), merk().wahl); ansicht(standard(), 0); }, 60); });
   new MutationObserver(() => raum()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => raum()); ruhig.addEventListener('change', () => { buch.still = ruhig.matches; });
 }

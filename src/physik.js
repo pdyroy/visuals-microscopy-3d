@@ -300,6 +300,8 @@ export function farbe(nm) {
 export const sichtbar = (nm) => nm >= 390 && nm <= 720;
 
 /* ---------- Zahlen auf Deutsch ---------- */
+/** Tausender trennt im Deutschen ein schmales geschütztes Leerzeichen, im Englischen ein Komma */
+const lies = (x, o) => { const t = x.toLocaleString(ort(), { useGrouping: 'min2', ...o }).replace('-', '−'); return sag(t.replace(/\./g, '\u202f'), t); };
 /** Zahl mit Dezimalkomma und sinnvollen Stellen. stellen = signifikante Stellen */
 export function zahl(x, stellen = 3) {
   if (x === Infinity) return '∞';
@@ -310,10 +312,10 @@ export function zahl(x, stellen = 3) {
   if (a >= 1e6 || a < 1e-3) {
     let e = Math.floor(Math.log10(a)), m = x / pow(10, e);
     if (abs(Number(m.toPrecision(stellen))) >= 10) { m /= 10; e += 1; }
-    return `${m.toLocaleString(ort(), { maximumSignificantDigits: stellen }).replace('-', '−')} · 10^${String(e).replace('-', '−')}^`;
+    return `${lies(m, { maximumSignificantDigits: stellen })} · 10^${String(e).replace('-', '−')}^`;
   }
-  return x.toLocaleString(ort(), { maximumSignificantDigits: max(stellen, a >= 1000 ? 4 : 0), useGrouping: 'min2' }).replace('-', '−');
+  return lies(x, { maximumSignificantDigits: max(stellen, a >= 1000 ? 4 : 0) });
 }
 /** Zahl mit fester Zahl von Nachkommastellen */
 export const fest = (x, n = 1) => (Number.isFinite(x)
-  ? x.toLocaleString(ort(), { minimumFractionDigits: n, maximumFractionDigits: n, useGrouping: 'min2' }).replace('-', '−') : zahl(x));
+  ? lies(x, { minimumFractionDigits: n, maximumFractionDigits: n }) : zahl(x));

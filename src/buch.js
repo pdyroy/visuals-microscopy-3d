@@ -43,7 +43,7 @@ export class Buch {
     this.bew = []; // laufende Bewegungen
     this.still = false; this.dunkelZiel = 0; this.dunkel = 0;
     this.blick = { ziel: new THREE.Vector3(), abstand: 80, hoehe: 58, drehung: 0, ox: 0, oy: 0 };
-    this.zug = { drehung: 0, hoehe: 0, zoom: 1 };
+    this.zug = { drehung: 0, hoehe: 0, zoom: 1, x: 0, y: 0 };
     this.frei = { x: 0, y: 0, b: 1280, h: 800 };
     this.modus = 'buch'; this.phi = Math.PI; // Einband: 0 zu, pi offen
     this._licht(); this._tisch(); this._einband(); this._seiten();
@@ -96,12 +96,13 @@ export class Buch {
   _einband() {
     const bd = B + 0.55, hd = H + 0.8, stoff = new THREE.MeshLambertMaterial({ map: this._stoff(12, 9, false) });
     const deckel = new THREE.MeshLambertMaterial({ map: this._stoff(bd, hd, true) });
+    this.schnitte = [];
     // Buchblock mit Farbschnitt: der Vorderschnitt zeigt das sichtbare Spektrum von 400 bis 700 nm
     const schnitt = (von, bis, l) => {
       const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 64; const g = cv.getContext('2d');
       for (let x = 0; x < 1024; x++) { const [r, gg, b] = farbe(mische(von, bis, x / 1023)); g.fillStyle = `rgb(${r * 235},${gg * 225},${b * 235})`; g.fillRect(x, 0, 1, 64); }
       for (let y = 0; y < 64; y += 3) { g.fillStyle = `rgba(${y % 2 ? '255,255,255' : '10,12,20'},.16)`; g.fillRect(0, y, 1024, 1.4); }
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return new THREE.MeshLambertMaterial({ map: t });
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; const m = new THREE.MeshLambertMaterial({ map: t }); this.schnitte.push(m); return m;
     };
     const weiss = new THREE.MeshLambertMaterial(); weiss.color = FARBE.papier; const weg = new THREE.MeshBasicMaterial({ visible: false });
     const block = (vz) => {
@@ -161,7 +162,7 @@ export class Buch {
   }
   _druck(cvL, cvR, kap, liste, wahl) {
     const f = kap.nr ? maleLinks(cvL, kap, wahl) : maleInhalt(cvL, liste);
-    maleRechts(cvR, kap); return f;
+    maleRechts(cvR, kap, !!kap.nr && this.gr.x < 900); return f;
   }
   /** Zeigt eine Doppelseite ohne Bewegung */
   setze(kap, liste, wahl = -1) {
@@ -227,9 +228,9 @@ export class Buch {
   /** Passt die Kamera so ein, dass der Käfig in die freie Fläche (CSS-Pixel) passt. zusatz: {hoehe, drehung, zoom, ecken} */
   rahme(modus = this.modus, zusatz = {}, dauer = 0.9) {
     this.modus = modus; const k = { ...Buch.KAEFIGE[modus], ...zusatz };
-    if (modus === 'figur') { const b = (k.breite || 20.6) / 2, o = k.oben || 8.8, m = B / 2 + (k.mitte || 0); k.ecken = [[m - b, 0, -2.5], [m - b, 0, 5], [m + b, 0, -2.5], [m + b, 0, 5], [m - b, o, 1.4], [m + b, o, 1.4]]; }
+    if (modus === 'figur') { const b = (k.breite || 20.6) / 2 * (this.gr.x < 640 ? 0.92 : 1), o = k.oben || 8.8, m = B / 2 + (k.mitte || 0); k.ecken = [[m - b, 0, -2.5], [m - b, 0, 5], [m + b, 0, -2.5], [m + b, 0, 5], [m - b, o, 1.4], [m + b, o, 1.4]]; }
     const neu = this._berechne(k), alt = { ...this.blick, ziel: this.blick.ziel.clone() };
-    this.zug.drehung = 0; this.zug.hoehe = 0; this.zug.zoom = 1;
+    this.zug.drehung = 0; this.zug.hoehe = 0; this.zug.zoom = 1; this.zug.x = this.zug.y = 0;
     if (dauer <= 0) { Object.assign(this.blick, neu); return Promise.resolve(); }
     return this.lauf('kamera', dauer, (t) => {
       const q = sanft(t); this.blick.ziel.lerpVectors(alt.ziel, neu.ziel, q);
@@ -269,7 +270,7 @@ export class Buch {
   _dunkel(d) {
     this.dunkel = d; setzeDunkel(d);
     this.himmel.intensity = mische(1.8, 1.7, d); this.sonne.intensity = mische(1.6, 1.1, d);
-    this.tisch.material.color.setScalar(mische(1, 0.055, d));
+    this.tisch.material.color.setScalar(mische(1, 0.055, d)); for (const m of this.schnitte) m.color.setScalar(mische(1, 0.34, d));
     for (const g of [this.links, this.rechts]) for (const m of g.userData.deckel.material) m.color.setScalar(mische(1, 0.3, d));
     this.ruecken.material.color.setScalar(mische(1, 0.3, d));
     this.szene.background.lerpColors(this._bh ||= new THREE.Color('#c3c7cc'), this._bd ||= new THREE.Color('#0a0c11'), d); this.szene.fog.color.copy(this.szene.background);
@@ -281,7 +282,7 @@ export class Buch {
     for (const b of [...this.bew]) { b.t = Math.min(1, b.t + dt / b.dauer); b.fn(b.t); if (b.t >= 1) { this.bew.splice(this.bew.indexOf(b), 1); b.fertig(); } }
     this._stelle(this.kamera, this.blick, this.zug);
     const weit = Math.max(1, this.blick.abstand / 80); this.szene.fog.near = 62 * weit; this.szene.fog.far = 135 * weit; // auf dem Handy steht die Kamera weiter weg
-    const { x: W, y: Hh } = this.gr; this.kamera.setViewOffset(W, Hh, this.blick.ox, this.blick.oy, W, Hh); this.kamera.updateMatrixWorld();
+    const { x: W, y: Hh } = this.gr; this.kamera.setViewOffset(W, Hh, this.blick.ox - this.zug.x, this.blick.oy - this.zug.y, W, Hh); this.kamera.updateMatrixWorld();
   }
   zeichne() { this.r.render(this.szene, this.kamera); }
 }

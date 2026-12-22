@@ -1,9 +1,13 @@
 // Kleiner Schriftsatz für Text und Formeln, gleich für Buchseite (Canvas) und HTML.
 // Auszeichnung: *kursiv*  **fett**  tief_gestellt_  hoch^gestellt^  Bruch [[Zähler|Nenner]]
 
+// Zahl und Einheit sowie Gleichheitszeichen und Zahl bleiben auf einer Zeile (geschütztes Leerzeichen)
+const EINHEIT = /([\d^)]) (?=(?:[µmnpfkMG]?(?:m|s|W|J|g|L|Hz|K)|eV|%|AE|AU|GM|e⁻|°C|km\/s|mol|Bit|bit)(?![\p{L}\d]))/gu;
+export const binde = (t) => t.replace(EINHEIT, '$1\u00a0').replace(/([=≈<>≤≥]) (?=[−+]?\d)/g, '$1\u00a0').replace(/(\d) (?=[·×] ?\d)/g, '$1\u00a0').replace(/([·×]) (?=10\^)/g, '$1\u00a0');
+
 /** Zerlegt Auszeichnung in Stücke: {t, i, b, h} oder {bruch:[zähler, nenner]} */
 export function zerlege(text) {
-  const aus = [];
+  const aus = []; text = binde(String(text));
   let i = false, b = false, h = null, puffer = '';
   const ab = () => { if (puffer) { aus.push({ t: puffer, i, b, h }); puffer = ''; } };
   for (let k = 0; k < text.length; k++) {

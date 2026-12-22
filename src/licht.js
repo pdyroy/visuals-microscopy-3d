@@ -71,7 +71,7 @@ export class Licht {
           if (uStrich > 0.0) a *= step(fract(vWeg / uStrich), 0.55);
           float puls = 1.0;
           if (uFluss != 0.0) { float s = fract((vWeg - uZeit * uFluss) / uAbstand); puls = 0.62 + 0.38 * smoothstep(0.55, 0.8, s) * (1.0 - smoothstep(0.86, 1.0, s)) * 2.0; }
-          gl_FragColor = lichtAus(a * min(puls, 1.0), (1.0 - r) * 0.8);
+          gl_FragColor = lichtAus(a * min(puls, 1.0), (1.0 - r) * 0.45);
         }`),
     });
     const m = new THREE.Mesh(strichGeometrie(flach(punkte)), mat);
