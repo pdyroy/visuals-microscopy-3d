@@ -88,7 +88,7 @@ export function maleInhalt(cv, buch, kapitel) {
       felder.push({ id: `kapitel:${k.nr}`, x: x - 0.1, y: y - 0.6, b, h: 0.86 }); y += 0.88;
     }
   });
-  linie(g, 9.6, 14.75, 22.4); absatz(g, buch.vorbild.text, 9.6, 15.5, 0.46, 12.8, { zeilenhoehe: 1.3 });
+  linie(g, 9.6, 14.75, 22.4); absatz(g, `${buch.vorbild.text} ${buch.lizenz}`, 9.6, 15.5, 0.46, 12.8, { zeilenhoehe: 1.3 });
   return felder;
 }
 

@@ -23,7 +23,8 @@ import bilanz from './19-bilanz.js';
 export const TEILE = ['Grundlagen der Abbildung', 'Kontrast', 'Lasermikroskopie'];
 export const BUCH = { titel: 'Jedes Photon', untertitel: 'Ein Buch über das Licht im Mikroskop. Dinge sind Tusche, nur Licht hat Farbe.',
   // Nennung der Vorlage: Format übernommen, Inhalt neu. Keine Verbindung zum Autor behaupten
-  vorbild: { text: 'Das Format ist angeregt durch „Every Joule“ von Techartist. Code, Texte und Zeichnungen dieses Buchs sind neu und unabhängig entstanden.', url: 'https://iamtechartist.com/every-joule/' } };
+  vorbild: { text: 'Idee und Format stammen von „Every Joule“ von Techartist. Code, Texte und Zeichnungen dieses Buchs sind neu geschrieben.', url: 'https://iamtechartist.com/every-joule/' },
+  lizenz: 'Code: MIT. Texte und Zeichnungen: CC BY 4.0, Nennung „Jedes Photon“ von pdyroy.' };
 const grund = [licht, brechung, linse, mikroskop, apertur, aufloesung, koehler, abbe, tiefe, kamera];
 const kontrast = [dunkelfeld, phase, polarisation, fluoreszenz];
 const laser = [konfokal, zweiphotonen, lichtblatt, lebensdauer, bilanz];

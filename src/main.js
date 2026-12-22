@@ -9,7 +9,7 @@ import { html, klartext } from './satz.js';
 import { $, Beschriftung, baueRegler, zeigeWerte, kapitelHtml } from './ui.js';
 import { KAPITEL, BUCH } from './kapitel/index.js';
 
-const VORBILD = `${html(BUCH.vorbild.text)} <a href="${BUCH.vorbild.url}">Zur Vorlage</a>`;
+const VORBILD = `${html(BUCH.vorbild.text)} <a href="${BUCH.vorbild.url}">Zur Vorlage</a><br>${html(BUCH.lizenz)}`;
 const fehler = [];
 addEventListener('error', (e) => fehler.push(String(e.message)));
 addEventListener('unhandledrejection', (e) => fehler.push(String(e.reason?.stack || e.reason)));
