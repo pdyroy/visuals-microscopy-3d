@@ -1,15 +1,15 @@
 // Licht: Unterwegs eine Welle, beim Ankommen einzelne Photonen
-import { photonEV, photonJ, photonenRate, zahl, fest, klemm, mische, C } from '../physik.js';
+import { photonEV, photonJ, photonenRate, zahl, fest, klemm, mische } from '../physik.js';
 
-// Der Regler lp ist der Zehnerlogarithmus der Leistung in Watt
-const rate = (p) => photonenRate(10 ** (p.lp + 3), p.nm);
+// Der Regler lp ist der Zehnerlogarithmus der Leistung in Watt. Gerechnet wird mit genau den zwei Stellen, die er anzeigt
+const leistung = (lp) => Number((10 ** lp).toPrecision(2)), rate = (p) => photonenRate(leistung(p.lp) * 1000, p.nm);
 const VORSILBE = [[-18, 'a'], [-15, 'f'], [-12, 'p'], [-9, 'n'], [-6, 'µ'], [-3, 'm'], [0, ''], [3, 'k']];
 /** Zahl mit passender Vorsilbe als [Wert, Einheit] */
 function vorsilbe(x, einheit, stellen = 2) {
   const e = Math.log10(x) + 1e-9, [z, v] = [...VORSILBE].reverse().find(([q]) => e >= q) || VORSILBE[0];
   return [zahl(Number((x / 10 ** z).toPrecision(stellen)), stellen), v + einheit];
 }
-const watt = (lp) => vorsilbe(10 ** lp, 'W').join(' ');
+const watt = (lp) => vorsilbe(leistung(lp), 'W').join(' ');
 const NM = 200, FENSTER = 0.1, BINS = 50; // 1 cm = 200 nm; ein Balken des Schreibers = 0,1 s
 
 export default {
@@ -19,28 +19,28 @@ export default {
   formelText: '*E* Energie eines Photons, *h* Planck-Konstante, *f* Frequenz, *c* Lichtgeschwindigkeit, *λ* Wellenlänge im Vakuum',
   begriffe: [
     ['Photon', 'Kleinste Portion Licht. Ein Detektor nimmt sie ganz auf oder gar nicht.'],
-    ['Elektronenvolt', 'Energie, die ein Elektron bei 1 Volt gewinnt: 1 eV = 1,602 · 10^−19^ J.'],
+    ['Elektronenvolt', 'Energie, die ein Elektron beim Durchlaufen von 1 Volt gewinnt: 1\u00a0eV = 1,602\u00a0·\u00a010^−19^\u00a0J.'],
     ['Schrotrauschen', 'Photonen treffen zufällig ein. Bei *N* Klicks schwankt die Zahl um √*N*.'],
   ],
-  grenze: 'Kein Photon ist ein Stück dieser Kurve. Die Welle sagt, wie wahrscheinlich es wo ankommt. In Glas schrumpft *λ*, die Energie bleibt gleich. Der Detektor hier ist vollkommen: Echte verpassen Photonen und klicken auch im Dunkeln.',
+  grenze: 'Kein Photon ist ein Stück dieser Kurve. Die Welle sagt, wie wahrscheinlich es wo ankommt. In Glas schrumpft *λ*, die Energie bleibt gleich. Echte Detektoren verpassen Photonen und klicken auch im Dunkeln. Unsichtbares ist in Ersatzfarbe gezeichnet.',
   frage: {
-    text: 'Ein blauer Strahl (450 nm) und ein roter (650 nm) haben beide 1 mW. Welcher bringt mehr Photonen pro Sekunde?',
+    text: 'Ein blauer Strahl (470 nm) und ein roter (650 nm) haben beide 1 mW. Welcher bringt mehr Photonen pro Sekunde?',
     antworten: [{ t: 'Der rote', richtig: true }, { t: 'Der blaue' }, { t: 'Beide gleich viele, die Leistung ist ja gleich' }],
-    warum: '**Der rote.** Ein Milliwatt ist ein Tausendstel Joule pro Sekunde, egal in welcher Farbe. Ein blaues Photon trägt 2,76 eV, ein rotes nur 1,91 eV. Für dieselbe Leistung braucht es im Roten also 1,44-mal so viele. Dafür kann ein einzelnes blaues Photon Farbstoffe anregen, für die ein rotes zu schwach ist.',
+    warum: '**Der rote.** Ein Milliwatt ist ein Tausendstel Joule pro Sekunde, egal in welcher Farbe. Ein blaues Photon trägt 2,64 eV, ein rotes nur 1,91 eV. Für dieselbe Leistung braucht es im Roten also 1,38-mal so viele. Dafür kann ein einzelnes blaues Photon Farbstoffe anregen, für die ein rotes zu schwach ist.',
   },
   abb: 'Die Welle, 50 000-fach vergrößert und in extremer Zeitlupe, ihre Höhe nur angedeutet. Die Klicks laufen in Echtzeit. Zieh die Marke im Spektrum.',
   regler: [
     { id: 'nm', name: 'Wellenlänge *λ*', min: 380, max: 1000, schritt: 1, wert: 532, art: 'spektrum', format: (v) => `${Math.round(v)} nm` },
     { id: 'lp', name: 'Leistung *P*', min: -18, max: -3, schritt: 0.1, wert: -17.5, format: watt },
   ],
-  werte: (p) => { const [w, e] = vorsilbe(C / rate(p), 'm', 3); return [
+  werte: (p) => { const [w, e] = vorsilbe(1 / rate(p), 's', 3); return [
     { name: 'je Photon', wert: fest(photonEV(p.nm), 2), einheit: 'eV' },
     { name: 'Photonen pro s', wert: zahl(rate(p), 3) },
-    { name: 'Photonenabstand', wert: w, einheit: e },
+    { name: 'mittlere Wartezeit', wert: w, einheit: e },
   ]; },
   rechnung: (p) => [
-    `*E* = 1239,8 eV nm / ${Math.round(p.nm)} nm = ${fest(photonEV(p.nm), 2)} eV = ${zahl(photonJ(p.nm), 3)} J`,
-    `*P* / *E* = ${watt(p.lp)} / ${zahl(photonJ(p.nm), 3)} J = ${zahl(rate(p), 3)} pro s`,
+    `*E* = 1239,8 eV nm / ${Math.round(p.nm)} nm = ${fest(photonEV(p.nm), 3)} eV = ${zahl(photonJ(p.nm), 4)} J`,
+    `*P* / *E* = ${watt(p.lp)} / ${zahl(photonJ(p.nm), 4)} J = ${zahl(rate(p), 3)} pro s`,
   ],
   aufgabe: {
     text: 'Stelle unsichtbares Licht ein, das den Detektor etwa 100-mal pro Sekunde klicken lässt.',
@@ -48,12 +48,12 @@ export default {
     lob: 'Rund 20 aW genügen. Kein Auge sieht dieses Infrarot, der Detektor zählt es trotzdem. In Kapitel 16 regt es Farbstoffe an, immer zu zweit.',
   },
   demo: [
-    { text: 'Ein grüner Laser mit 3 aW. Unterwegs ist sein Licht eine Welle, am Detektor klickt es rund achtmal pro Sekunde.', dauer: 6, p: { nm: 532, lp: -17.5 } },
+    { text: 'Ein Laser mit 3,2 Attowatt (aW). Unterwegs ist sein Licht eine Welle, am Detektor klickt es rund neunmal pro Sekunde.', dauer: 6, p: { nm: 532, lp: -17.5 } },
     { text: 'Kürzere Wellenlänge: Die Welle rückt zusammen, jedes Photon trägt mehr Energie.', dauer: 6, p: { nm: 400 }, kamera: { hoehe: 34, drehung: -4 } },
     { text: 'Über etwa 780 nm sieht das Auge nichts mehr. Der Detektor klickt weiter, mit kleineren Portionen.', dauer: 6, p: { nm: 920 }, kamera: { hoehe: 24, drehung: -22 } },
     { text: 'Mehr Leistung bei gleicher Farbe: Aus einzelnen Klicks wird ein glatter Strom. Die Portion bleibt gleich groß.', dauer: 7, p: { nm: 532, lp: -9 }, kamera: { hoehe: 26, drehung: -10 } },
   ],
-  kamera: { hoehe: 27, drehung: -10, breite: 20.5, oben: 8.6 },
+  kamera: { hoehe: 27, drehung: -10, breite: 20.5, oben: 9 },
   quellen: [
     { titel: 'NIST: Conversion factors for energy equivalents (CODATA 2022)', url: 'https://pml.nist.gov/cuu/pdf/factors_2022.pdf' },
     { titel: 'CIE e-ILV 17-21-003: visible radiation', url: 'https://cie.co.at/eilvterm/17-21-003' },
@@ -73,7 +73,7 @@ export default {
     const mass = k.zeige(t.pfeil([0, 0, 0], [1, 0, 0], { px: 1.5, spitze: 0.3, doppelt: true })), hilf = k.zeige(t.striche(paare(2), { px: 1, alpha: 0.6 }));
     // Schreiber: jeder Balken zählt die Klicks einer Zehntelsekunde
     const SB = 10.4, SH = 2.4, x0 = -SB / 2 + 3.3, x1 = SB / 2 - 0.35, y0 = -SH / 2 + 0.4, y1 = SH / 2 - 0.4, SX = 3.2, S = k.zeige(t.gruppe());
-    S.position.set(SX, 5.95, -2.5); S.rotation.x = -0.45;
+    S.position.set(SX, 6.5, -2.5); S.rotation.x = -0.45;
     let voll = 4, mittel = 1;
     const blatt = l.karte(SB, SH, (g, B, H, stil) => {
       const px = B / SB, X = (x) => (x + SB / 2) * px, YY = (y) => (SH / 2 - y) * px, schrift = (q, kursiv) => { g.font = `${kursiv ? 'italic ' : ''}${q * px}px "STIX Buch", serif`; };
@@ -85,8 +85,8 @@ export default {
       g.strokeStyle = stil.blass; g.setLineDash([0.16 * px, 0.14 * px]); g.beginPath(); const m = YY(mische(y0, y1, mittel / voll)); g.moveTo(X(x0), m); g.lineTo(X(x1), m); g.stroke();
     });
     S.add(blatt); const w = (x1 - x0) / BINS, balken = t.striche(paare(BINS), { px: 2.5, hand: 0, vor: 0.02 }); S.add(balken);
-    const mast = t.zylinder(0.15, 0.15, 5.7), sockel = t.zylinder(0.7, 0.7, 0.16), quer = t.quader(SB - 1, 0.24, 0.12); quer.position.z = -0.42; S.add(quer); mast.position.set(7.4, 2.85, -3); sockel.position.set(7.4, 0.08, -3); k.zeige(mast, sockel);
-    k.zeige(t.strich([[XD + 2.82, Y, 0], [XD + 3.25, Y + 0.02, -0.1], [XD + 3.5, Y + 0.3, -0.6], [XD + 3.4, Y + 1.1, -1.5], [XD + 2.9, Y + 1.9, -2.3], [SX + 4.9, 5.3, -2.45]], { px: 3 }));
+    const mast = t.zylinder(0.15, 0.15, 6.25), sockel = t.zylinder(0.7, 0.7, 0.16), quer = t.quader(SB - 1, 0.24, 0.12); quer.position.z = -0.42; S.add(quer); mast.position.set(7.4, 3.125, -3); sockel.position.set(7.4, 0.08, -3); k.zeige(mast, sockel);
+    k.zeige(t.strich([[XD + 2.82, Y, 0], [XD + 3.25, Y + 0.02, -0.1], [XD + 3.5, Y + 0.3, -0.6], [XD + 3.4, Y + 1.1, -1.5], [XD + 2.9, Y + 1.9, -2.3], [SX + 4.9, 5.85, -2.45]], { px: 3 }));
     // Pult mit dem Spektrum: Höhe der Fläche = Energie je Photon
     const PB = 19.4, PH = 2.45, u0 = -PB / 2 + 1.5, u1 = PB / 2 - 0.5, v0 = -PH / 2 + 0.76, EV = 0.45, U = (nm) => mische(u0, u1, (nm - 380) / 620), pult = k.zeige(t.gruppe());
     pult.position.set(0, 1.04, 2.62); pult.rotation.x = -0.75;
@@ -107,15 +107,15 @@ export default {
       g.fillText('3 eV', X(u0 - 0.2), YY(v0 + 3 * EV)); g.fillText('0', X(u0 - 0.2), YY(v0));
       g.textAlign = 'center'; g.font = `italic ${0.52 * px}px "STIX Buch", serif`; g.fillText('unsichtbar', X(U(890)), YY(v0 + 0.29));
     });
-    pult.add(skala); const saeule = l.strahl([[0, 0, 0], [0, 1, 0]], { px: 7 }), kopf = l.glut(1.1), marke = t.striche(paare(3), { px: 2, hand: 0.3 }); pult.add(saeule, kopf, marke);
+    pult.add(skala); const saeule = l.strahl([[0, 0, 0], [0, 1, 0]], { px: 7 }), kopf = l.glut(1.1), marke = t.striche(paare(3), { px: 2, hand: 0.3 }), faden = t.strich(leer(2), { px: 1.3 }); pult.add(saeule, kopf, marke, faden);
     const keil = t.quader(PB, 0.14, 0.7); k.zeige(keil).position.set(0, 0.07, 3.3);
     const cp = Math.cos(0.75), sp = Math.sin(0.75), aufPult = (x, y) => [x, 1.04 + y * cp + 0.05, 2.62 - y * sp];
     const schild = {
       l: k.schild('', () => [mitte, Y + hoch * 1.25 + 0.4, 0], { dy: -16, linie: false }), e: k.schild('', () => aufPult(U(p.nm), v0 + photonEV(p.nm) * EV), { dx: 52, dy: -17 }),
     };
     k.schild('Laser', [XL - 2.4, Y + 0.85, 0], { dx: -18, dy: -42, handy: false }); k.schild('Detektor', [XD + 1.9, Y - 0.6, 0.8], { dx: 30, dy: 34, handy: false });
-    k.schild('elektrisches Feld', () => [xE, Y + aE * 0.94, 0], { dx: -62, dy: -56 }); k.schild('Magnetfeld', () => [xB, Y, aE * 0.94], { dx: 40, dy: 26 });
-    k.griff('nm', () => aufPult(U(p.nm), v0 - 0.12), { richtung: [1, 0, 0], proEinheit: 620 / (u1 - u0) });
+    k.schild(k.handy ? '*E*-Feld' : 'elektrisches Feld', () => [xE, Y + aE * 0.94, 0], { dx: k.handy ? -84 : -62, dy: k.handy ? -22 : -56 }); k.schild('Magnetfeld', () => [xB, Y, aE * 0.94], { dx: 40, dy: 26 });
+    k.griff('nm', () => aufPult(U(p.nm), PH / 2 + 0.05), { richtung: [1, 0, 0], proEinheit: 620 / (u1 - u0) });
 
     let phase = 0, hoch = 1.8, mitte = 0, xE = 0, xB = 0, aE = 1, uhr = 0;
     const klicks = Array.from({ length: BINS }, () => wurf());
@@ -132,7 +132,7 @@ export default {
       // Maßpfeil läuft mit zwei Bergen mit und springt nach einem Durchgang zurück
       const berg = XL + phase / K, a = berg - la * Math.floor((berg + 5.4) / la), y = Y + hoch * 1.25 + 0.3; mitte = a + la / 2;
       mass.setze([a, y, 0], [a + la, y, 0]); hilf.setze([a, a + la].map((x) => [[x, Y + hoch + 0.06, 0], [x, y + 0.2, 0]]));
-      xE = a + la * Math.ceil((-5.4 - a) / la); xB = a + la * Math.floor((4.4 - a) / la); aE = hoch;
+      xE = a + la * Math.ceil((-5.4 - a) / la); xB = a + la * Math.floor(((k.handy && p.nm > 650 ? -1.5 : 4.4) - a) / la); aE = hoch;
     }
     function schreibe() {
       balken.setze(klicks.map((q, i) => { const x = x1 - (i + uhr / FENSTER) * w, y = mische(y0, y1, klemm(zahlVon(q, mittel) / voll, 0, 1)); return x < x0 + 0.05 ? [[x0, y0, 0.03], [x0, y0, 0.03]] : [[x, y0, 0.03], [x, y, 0.03]]; }));
@@ -141,8 +141,8 @@ export default {
       neu(p) {
         for (const o of [eF, eK, bF, bK, blitz, saeule, kopf]) o.nm = p.nm;
         const s = (p.lp + 18) / 15, e = photonEV(p.nm) * EV, u = U(p.nm); hoch = mische(1.15, 1.75, s);
-        saeule.setze([[u, v0, 0.04], [u, v0 + e, 0.04]]); kopf.position.set(u, v0 + e, 0.06); marke.setze([[[u, v0, 0.05], [u - 0.2, v0 - 0.3, 0.05]], [[u, v0, 0.05], [u + 0.2, v0 - 0.3, 0.05]], [[u - 0.2, v0 - 0.3, 0.05], [u + 0.2, v0 - 0.3, 0.05]]]);
-        schild.l.text = `*λ* = ${Math.round(p.nm)} nm`; schild.e.text = `${fest(photonEV(p.nm), 2)} eV`; schild.e.dx = p.nm > 620 ? -52 : 52;
+        saeule.setze([[u, v0, 0.04], [u, v0 + e, 0.04]]); faden.setze([[u, v0 + e, 0.05], [u, PH / 2, 0.05]]); kopf.position.set(u, v0 + e, 0.06); marke.setze([[[u, v0, 0.05], [u - 0.2, v0 - 0.3, 0.05]], [[u, v0, 0.05], [u + 0.2, v0 - 0.3, 0.05]], [[u - 0.2, v0 - 0.3, 0.05], [u + 0.2, v0 - 0.3, 0.05]]]);
+        schild.l.text = `*λ* = ${Math.round(p.nm)} nm`; schild.e.text = `${fest(photonEV(p.nm), 2)} eV`; schild.e.dx = (p.nm > 620 ? -1 : 1) * (k.handy ? 84 : 52);
         // Skala des Schreibers: runde Zahl, unter der auch die Schwankung um den Mittelwert Platz hat
         mittel = rate(p) * FENSTER; const platz = Math.max(4, 2 * mittel, mittel + 3 * Math.sqrt(mittel)), z = 10 ** Math.floor(Math.log10(platz));
         voll = [1, 2, 3, 4, 5, 6, 8, 10].find((f) => f * z >= platz * 0.9999) * z; blatt.neu(); welle(); schreibe();

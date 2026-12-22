@@ -4,19 +4,19 @@ import { airy, besselJ, zweiPunkteEinsattelung, fest } from '../physik.js';
 const FELD = 1600, TIEFE = 500, NM = 0.01; // Ausschnitt in nm, Maßstab: 1 cm im Buch = 100 nm in der Probe
 const rayleigh = (p) => 0.61 * p.nm / p.na;
 const tal = (p) => Math.max(0, zweiPunkteEinsattelung(p.d, p.nm, p.na));
-const urteil = (p) => (p.d >= rayleigh(p) ? 'getrennt' : tal(p) > 0.001 ? 'kaum getrennt' : 'verschmolzen');
+const urteil = (p) => (p.d >= rayleigh(p) ? 'getrennt' : tal(p) > 0.001 ? 'teilweise' : 'ein Fleck');
 const SCHRIFT = '"STIX Buch", "Times New Roman", serif';
 export default {
   id: 'aufloesung', titel: 'Auflösung',
   text: 'Kein Objektiv bildet einen Punkt als Punkt ab. Licht wird an seiner runden Öffnung gebeugt und bildet ein Scheibchen mit blassen Ringen. Zwei nahe Punkte ergeben zwei Scheibchen, deren Helligkeiten sich addieren. Ob du noch *zwei* Punkte siehst, hängt davon ab, wie tief das Tal zwischen den beiden Gipfeln ist.',
   formel: '*d*_R_ = 0,61 · *λ* / *NA*',
-  formelText: '*d*_R_ Rayleigh-Abstand in der Probe, *λ* Wellenlänge des Leuchtens in Vakuum, *NA* numerische Apertur',
+  formelText: '*d*_R_ Rayleigh-Abstand in der Probe, *λ* Wellenlänge des Lichts im Vakuum, *NA* numerische Apertur',
   begriffe: [
     ['Airy-Scheibe', 'Das helle Beugungsscheibchen bis zum ersten dunklen Ring, Radius *d*_R_.'],
     ['Rayleigh-Kriterium', 'Der Gipfel des einen Punkts liegt auf dem ersten dunklen Ring des anderen.'],
     ['Einsattelung', 'So viel dunkler als die Gipfel ist die Mitte. Bei *d*_R_ sind es rund 26,5 %.'],
   ],
-  grenze: 'Beide Punkte leuchten gleich hell und unabhängig voneinander, also inkohärent wie zwei Farbstoffe. Im Gleichtakt schwingend wären sie bei *d*_R_ noch verschmolzen. Rauschen fehlt, und Rayleigh ist eine Vereinbarung, keine Naturgrenze.',
+  grenze: 'Beide Punkte leuchten gleich hell und unabhängig voneinander, wie zwei Farbstoffe. Im Gleichtakt wären sie bei *d*_R_ noch verschmolzen. Rauschen fehlt, und bei hoher *NA* sind echte Scheibchen gut 10 % breiter. Rayleigh ist Vereinbarung, keine Naturgrenze.',
   frage: {
     text: 'Zwei grüne Punkte, 150 nm entfernt, verschmelzen bei 60×/1,4. Was zeigt ein Objektiv 100×/1,4?',
     antworten: [{ t: 'Denselben Fleck, nur größer', richtig: true }, { t: 'Zwei Punkte, weil es stärker vergrößert' }, { t: 'Zwei Punkte, aber dunkler' }],
@@ -45,14 +45,14 @@ export default {
     { text: 'Mehr *NA* macht jeden Berg schmaler. Das Tal kommt zurück.', dauer: 6, p: { na: 1.45 }, kamera: { hoehe: 28, drehung: 12, zoom: 1.12 } },
     { text: 'Kürzere Wellen helfen genauso. Violett trennt feiner als Grün.', dauer: 6, p: { nm: 420 }, kamera: { hoehe: 34, drehung: 0 } },
   ],
-  kamera: { hoehe: 35, drehung: -5, breite: 20.8, oben: 7.6 },
+  kamera: { hoehe: 35, drehung: -5, breite: 20.8, oben: 9 },
   quellen: [
     { titel: 'Nikon MicroscopyU: The Diffraction Barrier in Optical Microscopy', url: 'https://www.microscopyu.com/techniques/super-resolution/the-diffraction-barrier-in-optical-microscopy' },
     { titel: 'Evident Scientific: Numerical Aperture and Image Resolution', url: 'https://evidentscientific.com/en/microscope-resource/tutorials/imageformation/rayleighdisks' },
     { titel: 'Latychevskaia: Lateral and axial resolution criteria, arXiv 1905.02774', url: 'https://arxiv.org/pdf/1905.02774' },
   ],
   szene(k, p) {
-    const { t, l } = k, B = FELD * NM, T = TIEFE * NM, Z0 = 0, Y0 = 0.22, H = 3.4; // Gebirge B x T, Mitte bei z = Z0, Fuß bei Y0
+    const { t, l } = k, B = FELD * NM, T = TIEFE * NM, Z0 = 0, Y0 = 0.22, H = 2.8, HOCH = 2.6; // Gebirge B x T, Mitte bei z = Z0, Fuß bei Y0
     let g = {};
     /** Helligkeit in der Bildebene, x und z in nm, höchster Gipfel 1 */
     const eins = (x, z, x0) => airy(g.q * Math.hypot(x - x0, z)) / g.max;
@@ -80,7 +80,7 @@ export default {
     const mass = k.zeige(t.pfeil([-1, 0, 0], [1, 0, 0], { doppelt: true, spitze: 0.22, px: 1.7 }));
 
     // Hinten: Schnittkurve und Kamerabild, beide nach hinten gekippt
-    const staffel = (b, h, x, z, neig, y = 1.05) => {
+    const staffel = (b, h, x, z, neig, y = HOCH) => {
       const s = t.gruppe(), rahmen = t.quader(b + 0.24, h + 0.24, 0.16);
       for (const v of [-1, 1]) { const q = k.zeige(t.quader(0.2, y - 0.02, 0.2)); q.position.set(x + v * b * 0.36, (y - 0.02) / 2, z - 0.46); }
       rahmen.position.set(0, h / 2, -0.1); s.add(rahmen); s.position.set(x, y, z); s.rotation.x = neig; return k.zeige(s);
@@ -98,7 +98,7 @@ export default {
       // Rayleigh-Abstand vom linken Gipfel aus: Endet er vor dem rechten Gipfel, sind die Punkte getrennt
       const a = X(-p.d / 2), b = X(Math.min(-p.d / 2 + rayleigh(p), FELD / 2)), z = X(p.d / 2), yr = yt - e * 0.55, s = e * 0.3;
       c.strokeStyle = st.blass; c.setLineDash([e * 0.2, e * 0.25]); c.beginPath(); for (const x of [a, z]) { c.moveTo(x, yb); c.lineTo(x, yt - e * 0.2); } c.stroke(); c.setLineDash([]);
-      c.strokeStyle = st.tusche; c.lineWidth = e * 0.13; c.beginPath(); c.moveTo(a, yr - s); c.lineTo(a, yr + s); c.moveTo(a, yr); c.lineTo(b, yr); if (rayleigh(p) - p.d / 2 < FELD / 2) { c.moveTo(b, yr - s); c.lineTo(b, yr + s); } c.stroke();
+      c.strokeStyle = st.tusche; c.lineWidth = e * 0.13; c.beginPath(); c.moveTo(a, yr - s); c.lineTo(a, yr + s); c.moveTo(a, yr); c.lineTo(b, yr); if (rayleigh(p) - p.d / 2 < FELD / 2) { c.moveTo(b, yr - s); c.lineTo(b, yr + s); } else { c.moveTo(b - s * 1.4, yr - s); c.lineTo(b, yr); c.lineTo(b - s * 1.4, yr + s); } c.stroke(); // Pfeil: Der Abstand reicht über die Karte hinaus
       c.textAlign = 'left'; c.fillText(`Rayleigh ${fest(rayleigh(p), 0)} nm`, Math.min(a, W - e * 9), yr - e * 0.55);
       const dip = tal(p); if (dip > 0.02) { // Tiefe des Tals
         const xm = X(0), ym = Y(g.mitte); c.lineWidth = e * 0.09; c.beginPath(); c.moveTo(X(-g.gipfel), yt); c.lineTo(X(g.gipfel), yt); c.moveTo(xm, yt); c.lineTo(xm, ym); if (ym - yt > e * 0.8) { c.moveTo(xm - e * 0.24, ym - e * 0.42); c.lineTo(xm, ym); c.lineTo(xm + e * 0.24, ym - e * 0.42); } c.stroke();
@@ -116,7 +116,7 @@ export default {
 
     k.schild('zwei Punkte', () => [-p.d / 2 * NM, Y0, zp], { dx: -74, dy: -26 });
     const sattel = k.schild('Sattel', () => [0, Y0 + g.mitte * H, Z0], { dx: 0, dy: -36 });
-    k.schild('Kamerabild', [5.15, 5.2, -4.6], { dx: 0, dy: -22, linie: false }); k.schild('Schnitt durch beide Gipfel', [-4.75, 5.2, -4.6], { dx: 0, dy: -22, linie: false, handy: false });
+    k.schild('Kamerabild', [5.15, HOCH + 4.15, -4.6], { dx: 0, dy: -22, linie: false }); k.schild('Schnitt durch beide Gipfel', [-4.75, HOCH + 4.15, -4.6], { dx: 0, dy: -22, linie: false, handy: false });
     k.griff('d', () => [p.d / 2 * NM + 0.75, Y0 + 0.1, zp], { richtung: [1, 0, 0], proEinheit: 200 });
     return {
       neu(p) {
