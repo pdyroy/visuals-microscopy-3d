@@ -1,7 +1,7 @@
 # Ein Kapitel schreiben
 
 Jedes Kapitel ist ein Modul `src/kapitel/NN-id.js` mit `export default {...}`. Vorbilder: `03-linse.js` und `05-apertur.js`.
-Kapitel importieren nur aus `../physik.js` (und `../satz.js`), nie aus three.js: Node lädt sie im Test ohne Browser.
+Kapitel importieren nur aus `../physik.js`, `../sprache.js` und `../satz.js`, nie aus three.js: Node lädt sie im Test ohne Browser.
 Alles aus der 3D-Welt kommt über das Argument `k` von `szene(k, p)`.
 
 ## Leitgedanke
@@ -42,6 +42,17 @@ Auszeichnung in allen Texten: `*kursiv*` für Formelzeichen, `**fett**`, `tief_g
 Keine Gedankenstriche (weder – noch —), Bereiche mit "bis". Minuszeichen ist `−` (U+2212), Malzeichen `·` und `×`.
 Keine Ausrufezeichen, keine Werbesprache, keine rhetorischen Fragen im Fließtext.
 
+## Zwei Sprachen
+
+Deutsch ist die Urfassung. Jeder feste Text steht ein zweites Mal im Block `en: {...}` desselben Kapitels, direkt vor `szene`:
+`{ titel, text, formel?, formelText, begriffe, grenze, frage: { text, antworten: [3 Texte], warum }, abb, regler: { id: { name, einheit?, wahl?: { wert: text } } }, aufgabe: { text, lob }, demo: [Text je Schritt], quellen?: [Titel] }`.
+Alles, was berechnet oder in der Szene gezeichnet wird (`werte`, `rechnung`, `format`, `k.schild`, `fillText` auf Karten), ruft `sag('deutsch', 'english')` aus `../sprache.js` auf.
+`sag` nie beim Laden des Moduls aufrufen, nur in Funktionen, sonst bleibt die Sprache stehen. Konstante Tabellen halten Paare: `['Luft', 'Air']`, gelesen mit `sag(...NAME[x])`.
+Zahlen immer mit `fest()` und `zahl()`: sie schreiben 1,5 oder 1.5. In Zeichenketten mit fest eingetragener Dezimalzahl auch `sag`.
+Für Englisch gelten dieselben Längen. Britische Schreibweise (colour, centre, fibre), Anrede "you", kurze Sätze, keine Gedankenstriche, Dezimalpunkt, "20×" statt "20-fach".
+Fachwörter wie in Lehrbüchern: numerical aperture, back focal plane, cover glass, tube lens, condenser, working distance, optical sectioning, light sheet, fluorescence lifetime.
+`node tests/sprache.mjs [id ...]` sammelt im Browser alle Schilder und Kartentexte der englischen Fassung und meldet deutsche Reste.
+
 ## Bühne
 
 1 Einheit = 1 cm im Buch. x nach rechts, y nach oben, z zum Betrachter. Papier ist y = 0.
@@ -73,6 +84,6 @@ Höchstens etwa 160 Zeichenaufrufe (`draws` in der Ausgabe von `tests/bild.mjs`)
 
 ```
 node --test "tests/*.test.mjs"
-node tests/bild.mjs <id> <zielordner> [--handy|--mittel] [--dunkel] [--modus=figur] [--setze=regler:wert,regler:wert] [--demo=sekunden] [--klappe] [--text]
+node tests/bild.mjs <id> <zielordner> [--handy|--mittel] [--en] [--dunkel] [--modus=figur] [--setze=regler:wert,regler:wert] [--demo=sekunden] [--klappe] [--text]
 ```
 Das Bild wirklich ansehen: Buchansicht, `--modus=figur`, `--dunkel`, `--handy`, dazu beide Enden der Regler.

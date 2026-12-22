@@ -1,6 +1,8 @@
-# Jedes Photon
+# Strahlengang / Light Path
 
-Ein 3D-Buch über das Licht im Mikroskop, auf Deutsch. 19 Kapitel von der Linse über Köhler, Abbe und Phasenkontrast
+*[English below](#english)*
+
+Ein 3D-Buch über das Licht im Mikroskop, auf Deutsch und Englisch umschaltbar. 19 Kapitel von der Linse über Köhler, Abbe und Phasenkontrast
 bis zu Konfokal, Zwei Photonen, Lichtblatt und Fluoreszenzlebensdauer. Dinge sind Tusche, nur Licht hat Farbe,
 und jede Zeichnung wird aus der Physik in `src/physik.js` berechnet.
 
@@ -19,8 +21,9 @@ Dann http://localhost:8080 öffnen. Der Ordner lässt sich unverändert auf jede
 - `src/physik.js` Formeln, ohne Browser testbar
 - `src/tusche.js`, `src/licht.js`, `src/bauteile.js` Zeichenwerkzeuge
 - `src/buch.js`, `src/seite.js`, `src/satz.js`, `src/ui.js`, `src/main.js` Buch, Druckbild, Bedienung
+- `src/sprache.js` Deutsch und Englisch, hier steht auch der Name des Buchs
 - `src/kapitel/` ein Modul je Kapitel, Anleitung in `KAPITEL.md`
-- `tests/` Tests mit `npm test`, Bildschirmfotos mit `node tests/bild.mjs`
+- `tests/` Tests mit `npm test`, Bildschirmfotos mit `node tests/bild.mjs`, Bedienung mit `node tests/bewegung.mjs`, deutsche Reste im Englischen mit `node tests/sprache.mjs`
 
 ## Vorbild
 
@@ -41,4 +44,19 @@ dort nicht (Stand 22. Dezember 2026) und trägt auch in seinem Repository keine 
 | three.js in `vendor/` | MIT, © three.js authors, siehe `vendor/LICENSE-three.txt` |
 | STIX Two und Old Standard TT in `fonts/` | SIL Open Font License 1.1, siehe `fonts/` |
 
-Nennung bei Weiterverwendung der Inhalte, zum Beispiel: „Jedes Photon“ von pdyroy, CC BY 4.0, mit Link auf dieses Repository.
+Nennung bei Weiterverwendung der Inhalte, zum Beispiel: „Strahlengang“ von pdyroy, CC BY 4.0, mit Link auf dieses Repository.
+
+## English
+
+**Light Path** is an interactive 3D book about the light in a microscope. 19 chapters lead from the lens through Köhler
+illumination, Abbe and phase contrast to confocal, two-photon, light sheet and fluorescence lifetime microscopy. Things are
+drawn in ink, only light has colour, and every drawing is computed from the physics in `src/physik.js`.
+
+Switch the language with the EN/DE button in the bar, on phones in the table of contents, or add `?lang=en` to the address.
+There is no build step: run `python3 -m http.server 8080` and open http://localhost:8080, or put the folder on any static host.
+
+Idea and format (a 3D book with a flap, a prediction question and a guided tour) come from
+[Every Joule](https://iamtechartist.com/every-joule/) by Techartist. Code, text and drawings here were written from scratch.
+The author is not affiliated with this project and has not reviewed or endorsed it. Every Joule itself is © 2026 Techartist and not covered by the licences here.
+
+Code is [MIT](LICENSE), text and drawings are [CC BY 4.0](LICENSE-CONTENT.txt). Suggested credit: "Light Path" by pdyroy, CC BY 4.0, with a link to this repository.
