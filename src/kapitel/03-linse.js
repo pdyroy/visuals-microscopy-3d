@@ -1,5 +1,6 @@
 // Dünne Linse: Bildentstehung auf der optischen Bank
 import { linse, fest, zahl } from '../physik.js';
+import { sag } from '../sprache.js';
 
 const H = 1.5; // Gegenstandshöhe in cm
 export default {
@@ -24,13 +25,13 @@ export default {
     { id: 'f', name: 'Brennweite *f*', min: 1.5, max: 4, schritt: 0.1, wert: 2.6, einheit: 'cm' },
   ],
   werte: (p) => { const l = linse(p.g, p.f), fern = !Number.isFinite(l.b); return [
-    { name: 'Bildweite *b*', wert: fern ? '∞' : fest(l.b, 1), einheit: 'cm' },
-    { name: 'Maßstab *V*', wert: fern ? '∞' : `${zahl(l.V, 2)}×` },
-    { name: 'Bild', wert: fern ? 'keines' : l.b > 0 ? 'reell' : 'virtuell' },
+    { name: sag('Bildweite *b*', 'Image distance *b*'), wert: fern ? '∞' : fest(l.b, 1), einheit: 'cm' },
+    { name: sag('Maßstab *V*', 'Magnification *V*'), wert: fern ? '∞' : `${zahl(l.V, 2)}×` },
+    { name: sag('Bild', 'Image'), wert: fern ? sag('keines', 'none') : l.b > 0 ? sag('reell', 'real') : sag('virtuell', 'virtual') },
   ]; },
   rechnung: (p) => { const l = linse(p.g, p.f); return Number.isFinite(l.b)
     ? [`*b* = 1 / (1/${fest(p.f, 1)} cm − 1/${fest(p.g, 1)} cm) = ${fest(l.b, 1)} cm`, `*V* = −(${fest(l.b, 1)} cm) / ${fest(p.g, 1)} cm = ${zahl(l.V, 2)}`]
-    : ['*g* = *f*: Die Strahlen verlassen die Linse parallel.', 'Das Bild rückt ins Unendliche. Genau so arbeitet ein Objektiv.']; },
+    : [sag('*g* = *f*: Die Strahlen verlassen die Linse parallel.', '*g* = *f*: the rays leave the lens parallel.'), sag('Das Bild rückt ins Unendliche. Genau so arbeitet ein Objektiv.', 'The image moves to infinity. An objective works just like this.')]; },
   aufgabe: { text: 'Erzeuge ein reelles Bild, das genau doppelt so groß ist wie der Pfeil.', geschafft: (p) => Math.abs(linse(p.g, p.f).V + 2) < 0.06, lob: 'Doppelt so groß bei *g* = 1,5 · *f*. Je näher der Pfeil an den Brennpunkt rückt, desto größer wird das Bild.' },
   demo: [
     { text: 'Vom Pfeil gehen Strahlen aus. Die Linse führt sie hinter sich wieder zusammen.', dauer: 5, p: { g: 6, f: 2.6 } },
@@ -40,6 +41,31 @@ export default {
   ],
   kamera: { hoehe: 26, drehung: 0 },
   quellen: [{ titel: 'Nikon MicroscopyU: Properties of Microscope Objectives', url: 'https://www.microscopyu.com/microscopy-basics/properties-of-microscope-objectives' }],
+  en: {
+    titel: 'The lens',
+    text: 'Rays leave every point of an object in all directions. A converging lens bends every ray that hits it by just the right amount, so that they meet again in *one* point. Point by point, an image forms. Only two lengths decide where it lies and how large it is: the distance *g* to the object and the focal length *f*.',
+    formelText: '*f* focal length, *g* object distance, *b* image distance, *V* magnification (negative: the image is upside down)',
+    begriffe: [
+      ['Focal point', 'Rays that arrive parallel to the axis meet here.'],
+      ['Real image', 'The light really does come together there. You can catch it on a screen.'],
+      ['Virtual image', 'The rays only seem to come from there, as with a magnifying glass.'],
+    ],
+    grenze: 'The formula holds for thin lenses and rays close to the axis. Real lenses suffer from chromatic and spherical aberration, so an objective contains not one lens but sometimes more than a dozen.',
+    frage: {
+      text: 'You cover the top half of the lens with cardboard. What happens to the image on the screen?',
+      antworten: ['The top half of the image is missing', 'The image stays whole but gets dimmer', 'The bottom half of the image is missing'],
+      warum: '**It gets dimmer but stays whole.** Every point of the object lights up the entire lens. The bottom half alone still collects light from *every* point and sends it to the right place. Photons are missing, not parts of the image. Strictly speaking the resolution drops too, because the opening is smaller: see chapter 6.',
+    },
+    abb: 'Optical bench with arrow, lens and screen. Each mark is one centimetre. Drag the arrow or the sliders.',
+    regler: { g: { name: 'Object distance *g*' }, f: { name: 'Focal length *f*' } },
+    aufgabe: { text: 'Make a real image that is exactly twice as large as the arrow.', lob: 'Twice as large at *g* = 1.5 · *f*. The closer the arrow gets to the focal point, the larger the image.' },
+    demo: [
+      'Rays leave the arrow. Behind the lens they come together again.',
+      'Move the arrow closer and the image moves away and grows.',
+      'At the focal point the rays carry on parallel. No image anywhere.',
+      'Closer still, the rays spread apart. Trace them backwards and you find the image of a magnifying glass.',
+    ],
+  },
   szene(k, p) {
     const { t, l, b } = k, X0 = -1, Y = 3.6; // Linse steht bei x = X0, Achse auf Höhe Y
     const bank = k.zeige(b.schiene(20.6)); bank.position.set(0, 0, 0);
@@ -58,9 +84,9 @@ export default {
     const zurueck = k.zeige(l.strahlen(ys.map(() => [[0, 0, 0], [0, 0, 0]]), { nm: 590, px: 1.6, strich: 0.42, alpha: 0.75 }));
     const f1 = k.zeige(t.striche([[[0, -0.16, 0], [0, 0.16, 0]]], { px: 2.2 })), f2 = k.zeige(t.striche([[[0, -0.16, 0], [0, 0.16, 0]]], { px: 2.2 })); f1.position.y = f2.position.y = Y;
     const s = {
-      g: k.schild('Gegenstand', () => [X0 - p.g, Y + H, 0], { dy: -36 }), b: k.schild('Bild', () => [s.bx, s.by, 0], { dy: 40 }),
+      g: k.schild(sag('Gegenstand', 'Object'), () => [X0 - p.g, Y + H, 0], { dy: -36 }), b: k.schild(sag('Bild', 'Image'), () => [s.bx, s.by, 0], { dy: 40 }),
       f1: k.schild('*F*', () => [X0 - p.f, Y, 0], { dy: 24, klein: true, linie: false }), f2: k.schild('*F*′', () => [X0 + p.f, Y, 0], { dy: 24, klein: true, linie: false }),
-      l: k.schild('Linse', [X0, Y + 2.6, 0], { dy: -30, handy: false }), bx: 0, by: 0,
+      l: k.schild(sag('Linse', 'Lens'), [X0, Y + 2.6, 0], { dy: -30, handy: false }), bx: 0, by: 0,
     };
     k.griff('g', () => [X0 - p.g, Y - 0.9, 0], { richtung: [1, 0, 0], proEinheit: -1 });
     return {
@@ -77,7 +103,7 @@ export default {
         const zeigt = imBuch || (virt && xb > -10.4 && yb < 12), sp = 0.32 * Math.min(1.6, Math.abs(V)) * Math.sign(V);
         bild.visible = bildSpitze.visible = ziel.visible = s.b.sichtbar = zeigt; bild.alpha = bildSpitze.alpha = virt ? 0.45 : 1; bild.visible = bildSpitze.visible = zeigt;
         const xs = xb - (virt ? 0 : 0.09); bild.setze([[xs, Y, 0], [xs, yb, 0]]); bildSpitze.setze([[[xs, yb, 0], [xs, yb - sp, 0.26]], [[xs, yb, 0], [xs, yb - sp, -0.26]]]);
-        ziel.position.set(xs, yb, 0); s.bx = xb; s.by = yb; s.b.text = virt ? 'virtuelles Bild' : 'reelles Bild'; s.b.dy = V < 0 ? 38 : -34;
+        ziel.position.set(xs, yb, 0); s.bx = xb; s.by = yb; s.b.text = virt ? sag('virtuelles Bild', 'virtual image') : sag('reelles Bild', 'real image'); s.b.dy = V < 0 ? 38 : -34;
       },
     };
   },

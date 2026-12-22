@@ -1,5 +1,6 @@
 // Druckbild der Buchseiten. Rotkanal = Tusche, Blaukanal = heller Ton; die Farben setzt der Shader (hell und dunkel).
 import { zeile, absatz, TITELSCHRIFT } from './satz.js';
+import { wort } from './sprache.js';
 
 export const SEITE = { b: 24, h: 18, px: 86 };
 export const KLAPPE = { x: 14.2, y: 12.75, b: 8.3, h: 4.5 };
@@ -40,7 +41,7 @@ export function maleLinks(cv, kap, wahl = -1) {
   absatz(g, kap.formelText, 2.05, 9.84, kp, 11.9, { zeilenhoehe: 1.18 });
   // rechte Spalte
   let y = 4.65; const x = 15.5, b = 6.9;
-  zeile(g, '**Begriffe**', x, y, 0.52); y += 0.74;
+  zeile(g, `**${wort('begriffe')}**`, x, y, 0.52); y += 0.74;
   const liste = (q, nurMessen) => { let h = y; for (const [wort, erkl] of kap.begriffe) h = absatz(g, `**${wort}**  ${erkl}`, x, h, q, b, { zeilenhoehe: 1.28, nurMessen }) + q * 1.62; return h; };
   let bp = 0.56; while (liste(bp, true) > 12.9 && bp > 0.4) bp -= 0.01; liste(bp, false);
   // Frage
@@ -69,14 +70,14 @@ export function maleRechts(cv, kap) {
   const g = start(cv);
   if (kap.nr) zeile(g, `${kap.titel}     ${kap.seite + 1}`, 22.4, 1.25, 0.44, { ausrichtung: 'rechts' });
   const passt = (t, x, b, px) => { while (absatz(g, t, x, 15.2, px, b, { nurMessen: true, zeilenhoehe: 1.27 }) > 17.4 && px > 0.36) px -= 0.01; absatz(g, t, x, 15.2, px, b, { zeilenhoehe: 1.27 }); };
-  if (kap.nr) { passt(`**Abb. ${kap.nr}**  ${kap.abb}`, 1.7, 8.9, 0.5); passt(`**Wo das Modell aufhört**  ${kap.grenze}`, 11.6, 10.8, 0.5); } else passt(kap.abb, 1.7, 20, 0.54);
+  if (kap.nr) { passt(`**${wort('abb')} ${kap.nr}**  ${kap.abb}`, 1.7, 8.9, 0.5); passt(`**${wort('grenze')}**  ${kap.grenze}`, 11.6, 10.8, 0.5); } else passt(kap.abb, 1.7, 20, 0.54);
 }
 
 /** Titelseite mit Inhaltsverzeichnis */
-export function maleInhalt(cv, buch, kapitel) {
+export function maleInhalt(cv, kapitel) {
   const g = start(cv), felder = [];
-  zeile(g, `**${buch.titel}**`, 1.7, 3.7, 2.7, { familie: TITELSCHRIFT });
-  zeile(g, buch.untertitel, 1.75, 4.95, 0.66, { maxBreite: 20.4 });
+  zeile(g, `**${wort('titel')}**`, 1.7, 3.7, 2.7, { familie: TITELSCHRIFT });
+  zeile(g, wort('untertitel'), 1.75, 4.95, 0.66, { maxBreite: 20.4 });
   linie(g, 1.7, 5.6, 22.4, 0.05);
   const teile = [...new Set(kapitel.map((k) => k.teil))], sp = [[1.7, 6.9], [9.6, 5.9], [16, 6.4]];
   teile.forEach((t, i) => {
@@ -88,21 +89,21 @@ export function maleInhalt(cv, buch, kapitel) {
       felder.push({ id: `kapitel:${k.nr}`, x: x - 0.1, y: y - 0.6, b, h: 0.86 }); y += 0.88;
     }
   });
-  linie(g, 9.6, 14.75, 22.4); absatz(g, `${buch.vorbild.text} ${buch.lizenz}`, 9.6, 15.5, 0.46, 12.8, { zeilenhoehe: 1.3 });
+  linie(g, 9.6, 14.75, 22.4); absatz(g, `${wort('vorbild')} ${wort('lizenz')}`, 9.6, 15.5, 0.46, 12.8, { zeilenhoehe: 1.3 });
   return felder;
 }
 
 export function maleRechnung(cv, zeilen, px) {
   const g = start(cv, px); let y = 0.52;
-  zeile(g, 'Mit deinen Werten', 0.05, y, 0.42); y += zeilen.length > 1 ? 0.55 : 0.75;
+  zeile(g, wort('werte'), 0.05, y, 0.42); y += zeilen.length > 1 ? 0.55 : 0.75;
   for (const z of zeilen.slice(0, 2)) { zeile(g, z, 0.05, y, 0.54, { maxBreite: RECHNUNG.b - 0.1 }); y += 0.62; }
 }
 export function maleKlappe(cv, px, offen) {
   const g = start(cv, px), { b, h } = KLAPPE;
   ton(g, 0, 0, b, h, 0.75); g.lineWidth = 0.03; g.strokeRect(0.18, 0.18, b - 0.36, h - 0.36);
   if (!offen) {
-    zeile(g, '**Warum?**', 0.7, 1.35, 0.95, { familie: TITELSCHRIFT });
-    absatz(g, 'Erst vermuten, dann die Klappe öffnen.', 0.7, 2.3, 0.54, b - 1.4);
+    zeile(g, `**${wort('warum')}**`, 0.7, 1.35, 0.95, { familie: TITELSCHRIFT });
+    absatz(g, wort('vermuten'), 0.7, 2.3, 0.54, b - 1.4);
     g.lineWidth = 0.05; g.lineCap = 'round'; g.beginPath(); g.moveTo(b - 1.4, 1.1); g.quadraticCurveTo(b - 0.75, 2, b - 1.2, 3.3); g.moveTo(b - 1.55, 2.95); g.lineTo(b - 1.2, 3.35); g.lineTo(b - 0.85, 3.02); g.stroke();
   }
 }

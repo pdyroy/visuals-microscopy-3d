@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { html, klartext } from './satz.js';
 import { farbe, klemm, fest } from './physik.js';
+import { wort, sprache } from './sprache.js';
 
 export const $ = (id) => document.getElementById(id);
 const el = (name, attr = {}, inhalt = '') => { const e = document.createElement(name); for (const [k, v] of Object.entries(attr)) if (v !== undefined && v !== false) e.setAttribute(k, v === true ? '' : v); if (inhalt) e.innerHTML = inhalt; return e; };
@@ -64,6 +65,17 @@ export class Beschriftung {
   }
 }
 
+/** Beschriftet alle Elemente mit data-w in der jetzigen Sprache */
+export function beschrifteOberflaeche() {
+  document.documentElement.lang = sprache();
+  for (const e of document.querySelectorAll('[data-w]')) {
+    const t = wort(e.dataset.w); if (!e.hasAttribute('aria-label')) { e.textContent = t; continue; }
+    e.setAttribute('aria-label', t); if (e.title) e.title = t;
+  }
+  const de = sprache() === 'de', b = $('bSprache'); b.textContent = de ? 'EN' : 'DE'; b.title = de ? 'Switch to English' : 'Auf Deutsch umschalten'; b.setAttribute('aria-label', `${b.textContent}: ${b.title}`);
+  $('bSprache2').textContent = de ? 'English' : 'Deutsch'; for (const e of document.querySelectorAll('.sprachknopf')) e.lang = de ? 'en' : 'de';
+}
+
 /* ---------- Regler ---------- */
 const spektrum = (a, b) => { const s = []; for (let i = 0; i <= 24; i++) { const [r, g, bl] = farbe(a + (b - a) * i / 24); s.push(`rgb(${r * 255 | 0},${g * 255 | 0},${bl * 255 | 0})`); } return `linear-gradient(90deg,${s.join(',')})`; };
 export const reglerText = (r, v) => (r.format ? r.format(v) : `${fest(v, r.stellen ?? (r.schritt >= 1 ? 0 : r.schritt >= 0.1 ? 1 : 2))}${r.einheit ? ' ' + r.einheit : ''}`);
@@ -99,13 +111,13 @@ export function zeigeWerte(liste) {
 /* ---------- Textfassung ---------- */
 export function kapitelHtml(k, { wahl = -1, offen = false, zeilen = [], statisch = false } = {}) {
   const antworten = k.frage.antworten.map((a, i) => (statisch ? `<li>${html(a.t)}</li>` : `<button class="antwort" data-antwort="${i}" aria-pressed="${wahl === i}">${html(a.t)}</button>`)).join('');
-  return `<p class="teil">${html(k.teil)}, Kapitel ${k.nr}</p><h2>${html(k.titel)}</h2><p>${html(k.text)}</p>
+  return `<p class="teil">${html(k.teil)}, ${wort('kapitel')} ${k.nr}</p><h2>${html(k.titel)}</h2><p>${html(k.text)}</p>
   <div class="formel"><b>${html(k.formel)}</b><small>${html(k.formelText)}</small></div>
-  ${zeilen.length ? `<h3>Mit deinen Werten</h3><div class="rechnung">${zeilen.map((z) => `<p>${html(z)}</p>`).join('')}</div>` : ''}
-  <h3>Begriffe</h3><dl>${k.begriffe.map(([w, e]) => `<dt>${html(w)}</dt><dd>${html(e)}</dd>`).join('')}</dl>
+  ${zeilen.length ? `<h3>${wort('werte')}</h3><div class="rechnung">${zeilen.map((z) => `<p>${html(z)}</p>`).join('')}</div>` : ''}
+  <h3>${wort('begriffe')}</h3><dl>${k.begriffe.map(([w, e]) => `<dt>${html(w)}</dt><dd>${html(e)}</dd>`).join('')}</dl>
   <h3>${html(k.frage.text)}</h3>${statisch ? `<ul>${antworten}</ul>` : antworten}
-  <details${offen || statisch ? ' open' : ''}><summary>Warum?</summary><p>${html(k.frage.warum)}</p></details>
-  <h3>Wo das Modell aufhört</h3><p>${html(k.grenze)}</p>
-  <h3>Aufgabe</h3><p>${html(k.aufgabe.text)}</p>
-  <h3>Quellen</h3><ul>${k.quellen.map((q) => `<li><a href="${q.url}">${html(q.titel)}</a></li>`).join('')}</ul>`;
+  <details${offen || statisch ? ' open' : ''}><summary>${wort('warum')}</summary><p>${html(k.frage.warum)}</p></details>
+  <h3>${wort('grenze')}</h3><p>${html(k.grenze)}</p>
+  <h3>${wort('aufgabe')}</h3><p>${html(k.aufgabe.text)}</p>
+  <h3>${wort('quellen')}</h3><ul>${k.quellen.map((q) => `<li><a href="${q.url}">${html(q.titel)}</a></li>`).join('')}</ul>`;
 }

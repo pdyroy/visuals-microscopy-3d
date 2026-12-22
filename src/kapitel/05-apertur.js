@@ -1,7 +1,8 @@
 // Numerische Apertur: wie viel Licht ein Objektiv einsammelt
 import { oeffnungswinkel, sammelanteil, grad, rad, fest, brechung } from '../physik.js';
+import { sag } from '../sprache.js';
 
-const N = { luft: 1.0, wasser: 1.333, oel: 1.518 }, NAME = { luft: 'Luft', wasser: 'Wasser', oel: 'Öl' };
+const N = { luft: 1.0, wasser: 1.333, oel: 1.518 }, NAME = { luft: ['Luft', 'Air'], wasser: ['Wasser', 'Water'], oel: ['Öl', 'Oil'] };
 const na = (p) => N[p.medium] * Math.sin(rad(p.alpha));
 export default {
   id: 'apertur', titel: 'Numerische Apertur',
@@ -26,12 +27,12 @@ export default {
   ],
   werte: (p) => [
     { name: '*NA*', wert: fest(na(p), 2) },
-    { name: 'eingesammelt', wert: fest(sammelanteil(na(p), N[p.medium]) * 100, 1), einheit: '%' },
-    { name: 'Brechzahl *n*', wert: fest(N[p.medium], 3) },
+    { name: sag('eingesammelt', 'collected'), wert: fest(sammelanteil(na(p), N[p.medium]) * 100, 1), einheit: '%' },
+    { name: sag('Brechzahl *n*', 'Refractive index *n*'), wert: fest(N[p.medium], 3) },
   ],
   rechnung: (p) => [
     `*NA* = ${fest(N[p.medium], 3)} · sin ${fest(p.alpha, 1)}° = ${fest(na(p), 2)}`,
-    `Anteil = (1 − cos ${fest(p.alpha, 1)}°) / 2 = ${fest(sammelanteil(na(p), N[p.medium]) * 100, 1)} %`,
+    `${sag('Anteil', 'Fraction')} = (1 − cos ${fest(p.alpha, 1)}°) / 2 = ${fest(sammelanteil(na(p), N[p.medium]) * 100, 1)} %`,
   ],
   aufgabe: { text: 'Baue ein Objektiv mit einer *NA* von mindestens 1,40.', geschafft: (p) => na(p) >= 1.4, lob: 'Geschafft, und nur mit Öl. In Luft ist bei *NA* = 1 Schluss, denn der Sinus wird nie größer als 1.' },
   demo: [
@@ -44,6 +45,30 @@ export default {
     { titel: 'Nikon MicroscopyU: Numerical Aperture', url: 'https://www.microscopyu.com/microscopy-basics/numerical-aperture' },
     { titel: 'Evident Scientific: Numerical Aperture and Resolution', url: 'https://evidentscientific.com/en/microscope-resource/knowledge-hub/anatomy/numaperture' },
   ],
+  en: {
+    titel: 'Numerical aperture',
+    text: 'A glowing point in the sample sends photons in all directions. The objective catches only those that fall into its cone of light. How wide this cone opens is given by the numerical aperture. It sets both brightness *and* resolution, and it almost always matters more than magnification.',
+    formelText: '*n* refractive index between cover glass and objective, *α* half the opening angle of the cone',
+    begriffe: [
+      ['Immersion', 'A drop of oil or water replaces the air between cover glass and objective.'],
+      ['Working distance', 'Free space between front lens and cover glass. A high *NA* costs distance.'],
+      ['Collection efficiency', 'Fraction of all photons that land in the cone: (1 − cos *α*) / 2.'],
+    ],
+    grenze: 'The dye is drawn right at the cover glass, surrounded by the same medium as the objective. If it sits in water, the index of water counts: an oil objective with *NA* 1.4 then collects differently, and deep in the sample the image gets blurrier.',
+    frage: {
+      text: 'Two objectives share the same *NA* of 0.8, one is 20×, the other 40×. Which collects more photons from a point?',
+      antworten: ['The 40×', 'The 20×', 'Both the same'],
+      warum: '**Both the same.** Only the angle of the cone counts. But the 40× spreads the same photons over four times the area, so every point of the image is four times dimmer. That is why an objective with high *NA* and low magnification has the edge when fluorescence is weak.',
+    },
+    abb: 'A dye shines in all directions. Photons caught by the objective are in colour, the lost ones are pale.',
+    regler: { alpha: { name: 'Half angle *α*' }, medium: { name: 'Medium in front', wahl: { luft: 'Air', wasser: 'Water', oel: 'Oil' } } },
+    aufgabe: { text: 'Build an objective with an *NA* of at least 1.40.', lob: 'Done, and only with oil. In air you stop at *NA* = 1, because the sine is never larger than 1.' },
+    demo: [
+      'The dye shines in all directions. The objective sees only a cone of it.',
+      'A larger angle means more photons. The front lens has to come closer for that.',
+      'Oil has almost the same refractive index as the cover glass. Nothing is bent away any more, and the *NA* climbs above 1.',
+    ],
+  },
   szene(k, p) {
     // Optische Achse waagerecht entlang +x auf Höhe Y. Farbstoff bei x = X, das Objektiv kommt von rechts.
     const { t, l, b } = k, Y = 3.3, X = -4.2, R = 1.45, L = 6.4, nm = 520;
@@ -60,8 +85,8 @@ export default {
     const teil = Array.from({ length: M }, (_, i) => ({ s: i / M, c: 2 * k.zufall() - 1, w: k.zufall() * 6.283 }));
     let weit = 1.8;
     k.schild('*α*', () => { const a = rad(p.alpha) / 2; return [X + Math.cos(a) * 1.3, Y + Math.sin(a) * 1.3, 0]; }, { dy: 0, linie: false });
-    k.schild('Farbstoff', [X, Y, 0], { dx: -90, dy: -64 }); k.schild('Deckglas', [X + 0.12, Y - 1.6, 1.9], { dx: -30, dy: 46 });
-    const med = k.schild('Luft', () => [X + 0.2 + weit * 0.6, Y - R * 0.8, 0.8], { dx: 26, dy: 74 }); k.schild('Objektiv', () => [X + weit + 3.6, Y + 2.3, 0], { dx: 30, dy: -34 });
+    k.schild(sag('Farbstoff', 'Dye'), [X, Y, 0], { dx: -90, dy: -64 }); k.schild(sag('Deckglas', 'Cover glass'), [X + 0.12, Y - 1.6, 1.9], { dx: -30, dy: 46 });
+    const med = k.schild(sag('Luft', 'Air'), () => [X + 0.2 + weit * 0.6, Y - R * 0.8, 0.8], { dx: 26, dy: 74 }); k.schild(sag('Objektiv', 'Objective'), () => [X + weit + 3.6, Y + 2.3, 0], { dx: 30, dy: -34 });
     k.griff('alpha', () => [X + Math.cos(rad(p.alpha)) * 1.7, Y + Math.sin(rad(p.alpha)) * 1.7, 0], { richtung: [0, 1, 0], proEinheit: 24 });
     return {
       neu(p) {
@@ -69,7 +94,7 @@ export default {
         const a = rad(p.alpha); weit = Math.min(R / Math.tan(a), 5.4); const r = weit * Math.tan(a);
         obj.position.set(X + weit, Y, 0); halter.position.set(X + weit + 4.2, 0, 0); weiter.position.set(X + weit, Y, 0);
         kegel.setze([[0, 0.02], [weit, r]]); weiter.setze([[0, r], [0.6, r * 1.12], [2, r * 1.2], [Math.max(L, 9.8 - X - weit), r * 1.2]]);
-        tropfen.visible = p.medium !== 'luft'; tropfen.scale.y = Math.max(weit - 0.15, 0.05); med.text = NAME[p.medium];
+        tropfen.visible = p.medium !== 'luft'; tropfen.scale.y = Math.max(weit - 0.15, 0.05); med.text = sag(...NAME[p.medium]);
         bogen.setze(Array.from({ length: 13 }, (_, i) => { const w = a * i / 12; return [X + Math.cos(w) * 1.7, Y + Math.sin(w) * 1.7, 0]; }));
       },
       bild(t, dt, p) {

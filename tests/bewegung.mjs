@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { diene, ladePlaywright, STARTE } from './bild.mjs';
 const ziel = process.argv[2], teil = process.argv[3] || 'bedienung'; await mkdir(ziel, { recursive: true });
 const { s, url } = await diene(), { chromium } = ladePlaywright(), b = await chromium.launch(STARTE), meld = [];
-const p = await (await b.newContext({ viewport: { width: 900, height: 600 } })).newPage();
+const p = await (await b.newContext({ locale: 'de-DE', viewport: { width: 900, height: 600 } })).newPage();
 p.on('pageerror', (e) => meld.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') meld.push(m.text().slice(0, 300)); });
 // Eigene Uhr: Bilder werden von Hand weitergeschaltet, damit das Ergebnis nicht von der Rechnerlast abhängt
 await p.addInitScript(() => { const r = []; window.requestAnimationFrame = (f) => r.push(f); let t = 1000; const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => (ms === 1500 ? st(f, 0, ...a) : st(f, ms, ...a)); window.__takt = async (n, ms = 40) => { for (let i = 0; i < n; i++) { t += ms; const q = r.splice(0); for (const f of q) f(t); await Promise.resolve(); await new Promise((g) => st(g, 0)); } }; });
@@ -27,5 +27,7 @@ await p.click('#bLicht'); await takt(30); await pruefe('Dunkelraum', () => windo
 const g = await p.evaluate(() => { const r = document.querySelector('#griffe button').getBoundingClientRect(); return { x: r.x + 22, y: r.y + 22, v: window.photon.p.g }; });
 await p.mouse.move(g.x, g.y); await p.mouse.down(); await p.mouse.move(g.x + 60, g.y, { steps: 4 }); await p.mouse.up(); await takt(3); await pruefe('Ziehgriff ändert den Regler', (v) => window.photon.p.g < v - 0.5, g.v);
 await p.keyboard.press('ArrowRight'); await takt(120); await pruefe('Pfeiltaste blättert', () => window.photon.z.nr === 4);
+await p.click('#bSprache'); await takt(4); await pruefe('Umschalten auf Englisch', () => document.documentElement.lang === 'en' && location.search === '?lang=en' && location.hash === '#mikroskop' && document.getElementById('bDemo').innerText.trim() === 'Watch');
+await p.click('#bSprache'); await takt(4); await pruefe('Zurück auf Deutsch', () => document.documentElement.lang === 'de' && document.getElementById('bDemo').innerText.trim() === 'Vorführen');
 }
 await pruefe('keine Fehler', () => window.photon.fehler.length === 0); console.log(meld.join('\n')); await b.close(); s.close();

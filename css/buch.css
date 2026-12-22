@@ -92,3 +92,7 @@ article ul{padding-left:20px;margin:0}article a{color:var(--kobalt)}article .rec
   #schilder span{font-size:14px}#schilder span.klein{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+html[lang=en] [data-nur=de],html:not([lang=en]) [data-nur=en]{display:none}
+#bSprache{font-weight:600;letter-spacing:.04em}
+#bSprache2{min-height:44px;padding:0 14px;margin:-4px 0 8px;border:1.5px solid var(--rand);border-radius:8px;font-weight:600}#bSprache2:hover{background:var(--ton)}
+@media(max-width:560px){#tafel:not(.leer)~#leiste #bSprache{display:none}}

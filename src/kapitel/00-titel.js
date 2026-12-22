@@ -1,6 +1,9 @@
 // Titelbild: ein ganzes Mikroskop. Weißes Licht besteht aus Photonen aller Farben, die Probe schluckt einen Teil davon.
+import { sag } from '../sprache.js';
+
 export default {
-  id: 'titel', titel: 'Jedes Photon', abb: 'Weißes Licht von unten, eine gefärbte Probe in der Mitte, ein Auge oben. Tippe links auf ein Kapitel.',
+  id: 'titel', titel: 'Strahlengang', abb: 'Weißes Licht von unten, eine gefärbte Probe in der Mitte, ein Auge oben. Tippe links auf ein Kapitel.',
+  en: { titel: 'Light Path', abb: 'White light from below, a stained sample in the middle, an eye at the top. Tap a chapter on the left.' },
   buchblick: { hoehe: 40 },
   kamera: { hoehe: 20, drehung: 14, oben: 12.4, breite: 11 },
   szene(k) {
@@ -15,11 +18,11 @@ export default {
     const N = 90, ph = k.zeige(k.l.photonen(N, { px: 9 }));
     const teil = Array.from({ length: N }, (_, i) => ({ s: i / N, w: k.zufall() * 6.283, r: 0.25 + 0.75 * Math.sqrt(k.zufall()), nm: 420 + 260 * k.zufall(), durch: false }));
     for (const q of teil) q.durch = k.zufall() < (q.nm > 570 ? 0.92 : 0.12); // rot gefärbte Probe
-    k.schild('Lampe', [X, 0.95, 0.6], { dx: 120, dy: 6 });
-    k.schild('Kondensor', [X + 0.7, y.kondensor, 0], { dx: 100, dy: 0 });
-    k.schild('Probe', [X + 0.4, y.probe, 0.3], { dx: 120, dy: -8 });
-    k.schild('Objektiv', [X + 0.55, y.objektiv + 1.1, 0], { dx: 100, dy: -10 });
-    k.schild('Okular', [X + 0.55, y.okular, 0], { dx: 90, dy: 0 });
+    k.schild(sag('Lampe', 'Lamp'), [X, 0.95, 0.6], { dx: 120, dy: 6 });
+    k.schild(sag('Kondensor', 'Condenser'), [X + 0.7, y.kondensor, 0], { dx: 100, dy: 0 });
+    k.schild(sag('Probe', 'Sample'), [X + 0.4, y.probe, 0.3], { dx: 120, dy: -8 });
+    k.schild(sag('Objektiv', 'Objective'), [X + 0.55, y.objektiv + 1.1, 0], { dx: 100, dy: -10 });
+    k.schild(sag('Okular', 'Eyepiece'), [X + 0.55, y.okular, 0], { dx: 90, dy: 0 });
     return {
       bild(t, dt) {
         teil.forEach((q, i) => {

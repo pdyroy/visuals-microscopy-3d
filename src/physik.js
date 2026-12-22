@@ -1,4 +1,5 @@
 // Physikkern. Reine Funktionen ohne DOM und ohne three.js, damit Node sie testen kann.
+import { sag, ort } from './sprache.js';
 // Einheiten stehen im Namen oder im Kommentar. Winkel in Radiant, Wellenlängen in nm (Vakuum).
 
 export const H = 6.62607015e-34;      // J s, exakt seit 2019
@@ -303,16 +304,16 @@ export const sichtbar = (nm) => nm >= 390 && nm <= 720;
 export function zahl(x, stellen = 3) {
   if (x === Infinity) return '∞';
   if (x === -Infinity) return '−∞';
-  if (!Number.isFinite(x)) return 'nicht definiert';
+  if (!Number.isFinite(x)) return sag('nicht definiert', 'undefined');
   if (x === 0) return '0';
   const a = abs(x);
   if (a >= 1e6 || a < 1e-3) {
     let e = Math.floor(Math.log10(a)), m = x / pow(10, e);
     if (abs(Number(m.toPrecision(stellen))) >= 10) { m /= 10; e += 1; }
-    return `${m.toLocaleString('de-DE', { maximumSignificantDigits: stellen }).replace('-', '−')} · 10^${String(e).replace('-', '−')}^`;
+    return `${m.toLocaleString(ort(), { maximumSignificantDigits: stellen }).replace('-', '−')} · 10^${String(e).replace('-', '−')}^`;
   }
-  return x.toLocaleString('de-DE', { maximumSignificantDigits: max(stellen, a >= 1000 ? 4 : 0), useGrouping: 'min2' }).replace('-', '−');
+  return x.toLocaleString(ort(), { maximumSignificantDigits: max(stellen, a >= 1000 ? 4 : 0), useGrouping: 'min2' }).replace('-', '−');
 }
 /** Zahl mit fester Zahl von Nachkommastellen */
 export const fest = (x, n = 1) => (Number.isFinite(x)
-  ? x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n, useGrouping: 'min2' }).replace('-', '−') : zahl(x));
+  ? x.toLocaleString(ort(), { minimumFractionDigits: n, maximumFractionDigits: n, useGrouping: 'min2' }).replace('-', '−') : zahl(x));

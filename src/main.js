@@ -6,20 +6,21 @@ import { Tusche, raeumeAuf, UNI } from './tusche.js';
 import { Licht } from './licht.js';
 import { Bauteile } from './bauteile.js';
 import { html, klartext } from './satz.js';
-import { $, Beschriftung, baueRegler, zeigeWerte, kapitelHtml } from './ui.js';
-import { KAPITEL, BUCH } from './kapitel/index.js';
+import { $, Beschriftung, baueRegler, zeigeWerte, kapitelHtml, beschrifteOberflaeche } from './ui.js';
+import { wort, sprache, setzeSprache, fassung } from './sprache.js';
+import { KAPITEL, VORBILD_URL } from './kapitel/index.js';
 
-const VORBILD = `${html(BUCH.vorbild.text)} <a href="${BUCH.vorbild.url}">Zur Vorlage</a><br>${html(BUCH.lizenz)}`;
+const vorbild = () => `${html(wort('vorbild'))} <a href="${VORBILD_URL}">${wort('zurVorlage')}</a><br>${html(wort('lizenz'))}`;
 const fehler = [];
 addEventListener('error', (e) => fehler.push(String(e.message)));
 addEventListener('unhandledrejection', (e) => fehler.push(String(e.reason?.stack || e.reason)));
 
-const speicher = { lies(k, sonst) { try { return JSON.parse(localStorage.getItem('jedes-photon:' + k)) ?? sonst; } catch { return sonst; } }, schreib(k, v) { try { localStorage.setItem('jedes-photon:' + k, JSON.stringify(v)); } catch { /* ohne Speicher geht es auch */ } } };
+const speicher = { lies(k, sonst) { try { return JSON.parse(localStorage.getItem('microscopy-3d:' + k)) ?? sonst; } catch { return sonst; } }, schreib(k, v) { try { localStorage.setItem('microscopy-3d:' + k, JSON.stringify(v)); } catch { /* ohne Speicher geht es auch */ } } };
 const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
 const z = { nr: 0, beschaeftigt: false, halt: false, licht: null, demo: null, blatt: false, je: {} };
 let buch, texte, szene = null, kit = null, p = {}, nachRegler = () => {}, schmutzig = true, uhr = 0;
 
-const kap = () => KAPITEL[z.nr];
+const kap = () => fassung(KAPITEL[z.nr]), liste = () => KAPITEL.slice(1).map(fassung);
 const merk = (nr = z.nr) => (z.je[nr] ||= { p: Object.fromEntries((KAPITEL[nr].regler || []).map((r) => [r.id, r.wert])), wahl: -1, offen: false, geschafft: speicher.lies('geschafft', []).includes(KAPITEL[nr].id) });
 const breit = () => innerWidth >= 1000;
 
@@ -64,22 +65,22 @@ function nachfuehren(jetzt) {
 }
 function zeigeAufgabe() {
   const k = kap(), a = $('aufgabe'), m = merk(); a.className = m.geschafft ? 'geschafft' : '';
-  const t = html(m.geschafft ? k.aufgabe.lob : `**Aufgabe:** ${k.aufgabe.text}`); if (a.innerHTML !== `<span>${t}</span>`) a.innerHTML = `<span>${t}</span>`;
+  const t = html(m.geschafft ? k.aufgabe.lob : `**${wort('aufgabe')}:** ${k.aufgabe.text}`); if (a.innerHTML !== `<span>${t}</span>`) a.innerHTML = `<span>${t}</span>`;
 }
 
 /* ---------- Seiten ---------- */
 function oberflaeche() {
   const k = kap(), titel = !k.nr;
-  $('tafel').classList.toggle('leer', titel); $('ort').innerHTML = titel ? BUCH.titel : `${k.nr}  ${html(k.titel)}`;
+  $('tafel').classList.toggle('leer', titel); $('ort').innerHTML = titel ? wort('titel') : `${k.nr}  ${html(k.titel)}`;
   $('bZurueck').disabled = titel; $('bWeiter').disabled = z.nr === KAPITEL.length - 1; $('bDemo').hidden = titel; $('bText').hidden = titel;
   if (!titel) { nachRegler = baueRegler(k, p, (id, v, n) => { merk().beruehrt = true; setze(id, v, n); }); schmutzig = true; zuletztGerechnet = 0; zeigeAufgabe(); }
   if (titel && z.blatt) text(false); else if (z.blatt) fuelleText();
-  document.title = titel ? BUCH.titel : `${k.titel} · ${BUCH.titel}`;
+  document.title = titel ? wort('titel') : `${klartext(k.titel)} · ${wort('titel')}`; document.querySelector('meta[name=description]').content = wort('beschreibung');
 }
 function raum(sofort) {
   const wunsch = z.licht ?? (kap().raum === 'dunkel' || document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches));
   document.documentElement.dataset.raum = wunsch ? 'dunkel' : 'hell'; $('bLicht').setAttribute('aria-pressed', wunsch); buch.setzeLicht(wunsch, sofort);
-  const t = wunsch ? 'Raumlicht an' : 'Raumlicht aus'; $('bLicht').title = t; $('bLicht').setAttribute('aria-label', t);
+  const t = wort(wunsch ? 'lichtAn' : 'lichtAus'); $('bLicht').title = t; $('bLicht').setAttribute('aria-label', t);
 }
 async function gehe(nr, { sofort = false } = {}) {
   nr = P.klemm(nr, 0, KAPITEL.length - 1); if (z.beschaeftigt || (nr === z.nr && szene)) return;
@@ -88,7 +89,7 @@ async function gehe(nr, { sofort = false } = {}) {
   try { if (location.hash.slice(1) !== k.id) history.replaceState(null, '', '#' + k.id); } catch { /* im Rahmen nicht erlaubt */ }
   oberflaeche(); raum(sofort); messe();
   const modus = buch.modus === 'lesen' ? standard() : buch.modus === 'einband' ? standard() : buch.modus; buch.rahme(modus, blick(modus), sofort ? 0 : 1.1);
-  await buch.blaettere(k, BUCH, KAPITEL.slice(1), m.wahl, vor, () => { buch.still = still; baueSzene(); buch.klappeSofort(m.offen); });
+  await buch.blaettere(k, liste(), m.wahl, vor, () => { buch.still = still; baueSzene(); buch.klappeSofort(m.offen); });
   buch.still = still; schmutzig = true; zuletztGerechnet = 0; await buch.hebe(); z.beschaeftigt = false;
   if (z.wartet !== undefined) { const w = z.wartet; z.wartet = undefined; gehe(w); }
 }
@@ -112,17 +113,28 @@ function text(an = !z.blatt) {
 }
 function verzeichnis(an) {
   $('inhalt').hidden = !an; if (!an) { $('bInhalt').focus(); return; }
-  const fertig = speicher.lies('geschafft', []), teile = [...new Set(KAPITEL.slice(1).map((k) => k.teil))];
-  $('verzeichnis').innerHTML = teile.map((t) => `<section><h3>${html(t)}</h3>${KAPITEL.filter((k) => k.teil === t).map((k) => `<button data-nr="${k.nr}"${k.nr === z.nr ? ' aria-current="page"' : ''}><span>${k.nr}</span><span>${html(k.titel)}</span>${fertig.includes(k.id) ? '<span title="Aufgabe gelöst"><svg viewBox="0 0 24 24"><path d="M5 13l5 5L20 7"/></svg><span class="sr">Aufgabe gelöst</span></span>' : ''}</button>`).join('')}</section>`).join('');
-  const woerter = KAPITEL.slice(1).flatMap((k) => k.begriffe.map(([w]) => [klartext(w), w, k])).sort((a, b) => a[0].localeCompare(b[0], 'de'));
+  const fertig = speicher.lies('geschafft', []), alle = liste(), teile = [...new Set(alle.map((k) => k.teil))];
+  $('verzeichnis').innerHTML = teile.map((t) => `<section><h3>${html(t)}</h3>${alle.filter((k) => k.teil === t).map((k) => `<button data-nr="${k.nr}"${k.nr === z.nr ? ' aria-current="page"' : ''}><span>${k.nr}</span><span>${html(k.titel)}</span>${fertig.includes(k.id) ? `<span title="${wort('geloest')}"><svg viewBox="0 0 24 24"><path d="M5 13l5 5L20 7"/></svg><span class="sr">${wort('geloest')}</span></span>` : ''}</button>`).join('')}</section>`).join('');
+  const woerter = alle.flatMap((k) => k.begriffe.map(([w]) => [klartext(w), w, k])).sort((a, b) => a[0].localeCompare(b[0], sprache()));
   $('woerter').innerHTML = woerter.map(([, w, k]) => `<button data-nr="${k.nr}" title="${klartext(k.titel)}"><span>${html(w)}</span><span>${k.nr}</span></button>`).join('');
-  $('vorbild').innerHTML = VORBILD; $('verzeichnis').querySelector('[aria-current],button').focus();
+  $('vorbild').innerHTML = vorbild(); $('verzeichnis').querySelector('[aria-current],button').focus();
+}
+
+/* ---------- Sprache ---------- */
+/** Schaltet um, ohne Kapitel, Regler, Antworten und Blick zu verlieren */
+function wechsleSprache(s = sprache() === 'de' ? 'en' : 'de') {
+  if (z.beschaeftigt) { clearTimeout(z.spaeter); z.spaeter = setTimeout(() => wechsleSprache(s), 150); return; }
+  if (s === sprache()) return;
+  endeDemo(false); setzeSprache(s); speicher.schreib('sprache', s); beschrifteOberflaeche();
+  try { const u = new URL(location.href); u.searchParams.set('lang', s); history.replaceState(null, '', u.search + u.hash); } catch { /* im Rahmen nicht erlaubt */ }
+  oberflaeche(); raum(true); buch.schrifteNeu(); buch.setze(kap(), liste(), merk().wahl); baueSzene(); messe(); ansicht(buch.modus, 0);
+  if (!$('inhalt').hidden) { verzeichnis(true); $('bSprache2').focus(); }
 }
 
 /* ---------- Vorführung ---------- */
 function starteDemo() {
   const k = kap(); if (!k.demo?.length || z.beschaeftigt) return; if (z.blatt && innerWidth < 900) text(false);
-  z.demo = { i: -1, t: 0, anfang: { ...p }, modus: buch.modus }; $('bDemo').setAttribute('aria-pressed', 'true'); $('bDemo').querySelector('span').textContent = 'Beenden'; naechster();
+  z.demo = { i: -1, t: 0, anfang: { ...p }, modus: buch.modus }; $('bDemo').setAttribute('aria-pressed', 'true'); $('bDemo').querySelector('span').textContent = wort('beenden'); naechster();
 }
 function naechster() {
   const d = z.demo, k = kap(); d.i++; const s = k.demo[d.i]; if (!s) return endeDemo(true);
@@ -135,7 +147,7 @@ function bildDemo(dt) {
   if (d.t >= s.dauer) naechster();
 }
 function endeDemo(zurueck) {
-  const d = z.demo; if (!d) return; z.demo = null; $('bDemo').setAttribute('aria-pressed', 'false'); $('bDemo').querySelector('span').textContent = 'Vorführen';
+  const d = z.demo; if (!d) return; z.demo = null; $('bDemo').setAttribute('aria-pressed', 'false'); $('bDemo').querySelector('span').textContent = wort('vorfuehren');
   if (zurueck) for (const [id, v] of Object.entries(d.anfang)) setze(id, v);
   if (kap().nr) zeigeAufgabe(); messe(); if (zurueck) ansicht(d.modus === 'lesen' ? standard() : d.modus);
 }
@@ -167,6 +179,7 @@ function eingaben() {
   $('bDemo').onclick = () => (z.demo ? endeDemo(true) : starteDemo()); $('bText').onclick = () => text(); $('blatt').querySelector('.zu').onclick = () => { text(false); $('bText').focus(); };
   $('bAnsicht').onclick = () => { const f = ['buch', 'figur', 'lesen']; ansicht(f[(f.indexOf(buch.modus) + 1) % 3]); };
   $('bLicht').onclick = () => { z.licht = document.documentElement.dataset.raum !== 'dunkel'; raum(); };
+  for (const e of document.querySelectorAll('.sprachknopf')) e.onclick = () => wechsleSprache();
   $('bHalt').onclick = () => { z.halt = !z.halt; $('bHalt').setAttribute('aria-pressed', z.halt); };
   $('artikel').addEventListener('click', (e) => { const b = e.target.closest('[data-antwort]'); if (b) { waehle(Number(b.dataset.antwort)); $('artikel').querySelector(`[data-antwort="${b.dataset.antwort}"]`).focus(); } });
   addEventListener('keydown', (e) => {
@@ -203,7 +216,7 @@ function schritt(dt, jetzt) {
 /* ---------- Start ---------- */
 function ohneGrafik() {
   document.documentElement.classList.add('ohne3d'); $('laden').remove(); const m = $('ohne3d'); m.hidden = false;
-  m.innerHTML = `<h1>${BUCH.titel}</h1><p>Dein Browser konnte keine 3D-Grafik (WebGL) starten. Der ganze Text des Buchs steht trotzdem hier.</p><p>${VORBILD}</p>${KAPITEL.slice(1).map((k) => `<article id="t-${k.id}">${kapitelHtml(k, { statisch: true })}</article>`).join('')}`;
+  m.innerHTML = `<h1>${wort('titel')}</h1><p>${wort('ohne3d')}</p><p>${vorbild()}</p>${liste().map((k) => `<article id="t-${k.id}">${kapitelHtml(k, { statisch: true })}</article>`).join('')}`;
 }
 /** Übernimmt Reglerstände nach einem Neuladen der Seite, nur bekannte und gültige Werte */
 function uebernimm(d) {
@@ -214,20 +227,20 @@ function uebernimm(d) {
   if (typeof d?.licht === 'boolean') z.licht = d.licht;
 }
 async function start(daten = {}) {
-  uebernimm(daten);
+  setzeSprache(daten.sprache || document.documentElement.lang); beschrifteOberflaeche(); uebernimm(daten);
   const f = (v) => { $('fortschritt').value = v; }; f(30);
   try { buch = new Buch($('c')); } catch (e) { fehler.push(String(e)); return ohneGrafik(); }
   buch.still = ruhig.matches; texte = new Beschriftung(buch); buch.beiDunkel = () => kit?.t.toeneNeu();
   await Promise.race([Promise.all(['400 20px "STIX Buch"', 'italic 400 20px "STIX Buch"', '650 20px "STIX Buch"', '700 20px "Altstandard"', 'italic 20px "Altstandard"'].map((s) => document.fonts.load(s, 'Aäλ≈'))), new Promise((r) => setTimeout(r, 4000))]); f(70);
   buch.schrifteNeu(); eingaben();
   const i = Math.max(0, KAPITEL.findIndex((k) => k.id === location.hash.slice(1))); z.nr = i; p = merk().p; oberflaeche(); groesse(); raum(true);
-  buch.setze(kap(), BUCH, KAPITEL.slice(1), merk().wahl); buch.klappeSofort(merk().offen); baueSzene(); f(100);
+  buch.setze(kap(), liste(), merk().wahl); buch.klappeSofort(merk().offen); baueSzene(); f(100);
   if (i > 0 || buch.still) { buch.rahme(standard(), blick(standard()), 0); buch._heben(buch.still ? 1 : 0); }
   else { buch.schliesse(); buch.rahme('einband', {}, 0); }
   requestAnimationFrame((t) => { letzte = t; schritt(0, t); $('laden').classList.add('weg'); setTimeout(() => $('laden').remove(), 700); requestAnimationFrame(takt); });
   if (i === 0 && !buch.still) { z.beschaeftigt = true; await new Promise((r) => setTimeout(r, 1500)); ansicht(standard(), 1.9); await buch.oeffne(); }
   await buch.hebe(); z.beschaeftigt = false; window.photon.bereit = true;
 }
-window.photon = { fehler, KAPITEL, z, gehe, setze: (id, v) => { merk().beruehrt = true; setze(id, v); }, ansicht, text, starteDemo, klappe, waehle, licht: (d) => { z.licht = d; raum(true); }, get p() { return p; }, get buch() { return buch; }, get szene() { return szene; }, get texte() { return texte; }, schritt, klartext, bereit: false };
-const hot = window.claude?.hot; hot?.snapshot?.(() => ({ je: z.je, licht: z.licht }));
+window.photon = { fehler, KAPITEL, z, gehe, wechsleSprache, setze: (id, v) => { merk().beruehrt = true; setze(id, v); }, ansicht, text, starteDemo, klappe, waehle, licht: (d) => { z.licht = d; raum(true); }, get p() { return p; }, get buch() { return buch; }, get szene() { return szene; }, get texte() { return texte; }, schritt, klartext, bereit: false };
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ je: z.je, licht: z.licht, sprache: sprache() }));
 if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});

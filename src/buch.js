@@ -4,6 +4,7 @@ import { UNI, FARBE, setzeDunkel } from './tusche.js';
 import { farbe, klemm, mische } from './physik.js';
 import { SEITE, KLAPPE, RECHNUNG, leinwand, maleLinks, maleRechts, maleInhalt, maleRechnung, maleKlappe } from './seite.js';
 import { TITELSCHRIFT, TEXTSCHRIFT } from './satz.js';
+import { wort } from './sprache.js';
 
 const B = SEITE.b, H = SEITE.h, DICKE = 1.5;
 const falz = (u) => -1.0 * Math.exp(-u / 0.75);
@@ -80,8 +81,8 @@ export class Buch {
     if (aussen) {
       const silber = '#eef1f6'; g.scale(px, px); g.strokeStyle = g.fillStyle = silber; g.textAlign = 'center'; g.lineWidth = 0.05;
       g.strokeRect(1, 1, b - 2, h - 2); g.lineWidth = 0.02; g.strokeRect(1.2, 1.2, b - 2.4, h - 2.4);
-      g.font = `700 3.3px ${TITELSCHRIFT}`; g.fillText('Jedes Photon', b / 2, 5.4);
-      g.font = `italic 0.86px ${TEXTSCHRIFT}`; g.fillText('Ein Buch über das Licht im Mikroskop', b / 2, 6.9);
+      g.font = `700 3.3px ${TITELSCHRIFT}`; { const t = wort('titel'), mass = g.measureText(t).width; g.save(); g.translate(b / 2, 5.4); g.scale(Math.min(1, (b - 4) / mass), Math.min(1, (b - 4) / mass)); g.fillText(t, 0, 0); g.restore(); }
+      g.font = `italic 0.86px ${TEXTSCHRIFT}`; g.fillText(wort('einband'), b / 2, 6.9);
       // Prägung: eine farbkorrigierte Linse sammelt Strahlen aller Farben in einem Punkt
       const cy = 11.9, lx = b / 2;
       g.lineWidth = 0.07;
@@ -154,17 +155,17 @@ export class Buch {
   }
 
   /* ---------- Inhalt ---------- */
-  schrifteNeu() { // nach dem Laden der Schriften
+  schrifteNeu() { // nach dem Laden der Schriften und nach einem Sprachwechsel
     maleKlappe(this.kl.a.cv, this.kl.a.px, false); this.kl.a.tex.needsUpdate = true;
     const d = this.links.userData.deckel.material[3]; d.map.dispose(); d.map = this._stoff(B + 0.55, H + 0.8, true); d.needsUpdate = true;
   }
-  _druck(cvL, cvR, kap, buch, liste, wahl) {
-    const f = kap.nr ? maleLinks(cvL, kap, wahl) : maleInhalt(cvL, buch, liste);
+  _druck(cvL, cvR, kap, liste, wahl) {
+    const f = kap.nr ? maleLinks(cvL, kap, wahl) : maleInhalt(cvL, liste);
     maleRechts(cvR, kap); return f;
   }
   /** Zeigt eine Doppelseite ohne Bewegung */
-  setze(kap, buch, liste, wahl = -1) {
-    this.felder = this._druck(this.dL.cv, this.dR.cv, kap, buch, liste, wahl); this.dL.tex.needsUpdate = this.dR.tex.needsUpdate = true;
+  setze(kap, liste, wahl = -1) {
+    this.felder = this._druck(this.dL.cv, this.dR.cv, kap, liste, wahl); this.dL.tex.needsUpdate = this.dR.tex.needsUpdate = true;
     this.rech.m.visible = this.kl.gr.visible = !!kap.nr;
   }
   linksNeu(kap, wahl) { this.felder = maleLinks(this.dL.cv, kap, wahl); this.dL.tex.needsUpdate = true; }
@@ -173,12 +174,12 @@ export class Buch {
   klappeSofort(offen) { this.kl.offen = offen ? 1 : 0; this.kl.gr.rotation.x = this.kl.offen * 3.02; }
 
   /** Blättert zur neuen Doppelseite. mitte() läuft, wenn das Blatt die Bühne verdeckt. Löst auf, wenn es liegt */
-  async blaettere(kap, buch, liste, wahl, vor, mitte) {
-    if (this.still) { this._heben(0); mitte?.(); this.setze(kap, buch, liste, wahl); return; }
+  async blaettere(kap, liste, wahl, vor, mitte) {
+    if (this.still) { this._heben(0); mitte?.(); this.setze(kap, liste, wahl); return; }
     await this.lauf('heben', 0.32, (t) => this._heben(this.h0 * (1 - sanft(t))), () => { this.h0 = this.hebung; });
     const bl = this.blatt;
     const tausch = (a, b) => { const x = a.tex; const y = a.cv; a.tex = b.tex; a.cv = b.cv; b.tex = x; b.cv = y; };
-    const f = this._druck(this.dL2.cv, this.dR2.cv, kap, buch, liste, wahl); this.dL2.tex.needsUpdate = this.dR2.tex.needsUpdate = true;
+    const f = this._druck(this.dL2.cv, this.dR2.cv, kap, liste, wahl); this.dL2.tex.needsUpdate = this.dR2.tex.needsUpdate = true;
     // vor: Blatt trägt vorn die alte rechte, hinten die neue linke Seite
     bl.vorn.material.map = vor ? this.dR.tex : this.dR2.tex; bl.hinten.material.map = vor ? this.dL2.tex : this.dL.tex;
     if (vor) this.mR.material.map = this.dR2.tex; else this.mL.material.map = this.dL2.tex;
