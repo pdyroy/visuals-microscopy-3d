@@ -1,10 +1,11 @@
 // Auflösung nach Rayleigh: zwei leuchtende Punkte und ihr Gebirge aus Licht in der Bildebene
 import { airy, besselJ, zweiPunkteEinsattelung, fest } from '../physik.js';
+import { sag } from '../sprache.js';
 
 const FELD = 1600, TIEFE = 500, NM = 0.01; // Ausschnitt in nm, Maßstab: 1 cm im Buch = 100 nm in der Probe
 const rayleigh = (p) => 0.61 * p.nm / p.na;
 const tal = (p) => Math.max(0, zweiPunkteEinsattelung(p.d, p.nm, p.na));
-const urteil = (p) => (p.d >= rayleigh(p) ? 'getrennt' : tal(p) > 0.001 ? 'teilweise' : 'ein Fleck');
+const urteil = (p) => (p.d >= rayleigh(p) ? sag('getrennt', 'resolved') : tal(p) > 0.001 ? sag('teilweise', 'partly') : sag('ein Fleck', 'one spot'));
 const SCHRIFT = '"STIX Buch", "Times New Roman", serif';
 export default {
   id: 'aufloesung', titel: 'Auflösung',
@@ -30,11 +31,11 @@ export default {
   ],
   werte: (p) => [
     { name: 'Rayleigh *d*_R_', wert: fest(rayleigh(p), 0), einheit: 'nm' },
-    { name: 'Einsattelung', wert: fest(tal(p) * 100, 1), einheit: '%' },
-    { name: 'Urteil', wert: urteil(p) },
+    { name: sag('Einsattelung', 'Central dip'), wert: fest(tal(p) * 100, 1), einheit: '%' },
+    { name: sag('Urteil', 'Verdict'), wert: urteil(p) },
   ],
   rechnung: (p) => [
-    `*d*_R_ = 0,61 · ${fest(p.nm, 0)} nm / ${fest(p.na, 2)} = ${fest(rayleigh(p), 0)} nm`,
+    `*d*_R_ = ${sag('0,61', '0.61')} · ${fest(p.nm, 0)} nm / ${fest(p.na, 2)} = ${fest(rayleigh(p), 0)} nm`,
     `*d* / *d*_R_ = ${fest(p.d, 0)} nm / ${fest(rayleigh(p), 0)} nm = ${fest(p.d / rayleigh(p), 2)}`,
   ],
   aufgabe: { text: 'Trenne zwei Punkte, die höchstens 200 nm auseinander liegen.', geschafft: (p) => p.d <= 200 && p.d >= rayleigh(p), lob: 'Geschafft. Das gelingt nur mit hoher *NA* und kurzer Wellenlänge. Für noch kleinere Abstände braucht man andere Tricks als eine bessere Linse.' },
@@ -51,6 +52,33 @@ export default {
     { titel: 'Evident Scientific: Numerical Aperture and Image Resolution', url: 'https://evidentscientific.com/en/microscope-resource/tutorials/imageformation/rayleighdisks' },
     { titel: 'Latychevskaia: Lateral and axial resolution criteria, arXiv 1905.02774', url: 'https://arxiv.org/pdf/1905.02774' },
   ],
+  en: {
+    titel: 'Resolution',
+    text: 'No objective images a point as a point. Light is diffracted at its round aperture and forms a small disk with faint rings. Two nearby points give two disks whose brightnesses add up. Whether you still see *two* points depends on how deep the valley between the two peaks is.',
+    formel: '*d*_R_ = 0.61 · *λ* / *NA*',
+    formelText: '*d*_R_ Rayleigh distance in the sample, *λ* wavelength of the light in vacuum, *NA* numerical aperture',
+    begriffe: [
+      ['Airy disk', 'The bright diffraction disk out to the first dark ring, radius *d*_R_.'],
+      ['Rayleigh criterion', 'The peak of one point lies on the first dark ring of the other.'],
+      ['Central dip', 'How much darker the middle is than the peaks. At *d*_R_ it is about 26.5 %.'],
+    ],
+    grenze: 'Both points shine equally brightly and independently, like two dyes. If they shone in step, they would still be merged at *d*_R_. Noise is left out, and at high *NA* real disks are a good 10 % wider. Rayleigh is a convention, not a limit set by nature.',
+    frage: {
+      text: 'Two green points 150 nm apart merge at 60×/1.4. What does a 100×/1.4 objective show?',
+      antworten: ['The same spot, only larger', 'Two points, because it magnifies more', 'Two points, but dimmer'],
+      warum: '**The same spot, only larger.** The formula contains wavelength and *NA*, magnification does not appear. What the light no longer separates, no magnification can bring back. It must not be too low either, or the pixels of the camera are too coarse for the image: see chapter 10.',
+    },
+    abb: 'Two points and their image as mountains: height is brightness, and the highest peak is always equally high. One square measures 100 nm.',
+    regler: { d: { name: 'Separation *d*' }, na: { name: 'Aperture *NA*' }, nm: { name: 'Wavelength *λ*' } },
+    aufgabe: { text: 'Resolve two points that are at most 200 nm apart.', lob: 'Done. It takes a high *NA* and a short wavelength. For even smaller separations you need tricks other than a better lens.' },
+    demo: [
+      'Two points, 600 nm apart. Each becomes a mountain of light, and it is dark in between.',
+      'The points move closer and the valley fills up. At the Rayleigh distance a good quarter of the depth is left.',
+      'Closer still, and two mountains become one. The camera shows a single spot.',
+      'More *NA* makes each mountain narrower. The valley comes back.',
+      'Shorter waves help just as well. Violet resolves finer detail than green.',
+    ],
+  },
   szene(k, p) {
     const { t, l } = k, B = FELD * NM, T = TIEFE * NM, Z0 = 0, Y0 = 0.22, H = 2.8, HOCH = 2.6; // Gebirge B x T, Mitte bei z = Z0, Fuß bei Y0
     let g = {};
@@ -114,9 +142,9 @@ export default {
     const M = k.handy ? 60 : 110, ph = k.zeige(l.photonen(M, { nm: p.nm, px: 7 })), wuerfle = (q) => { q.r = ort[Math.floor(k.zufall() * 201)]; q.w = k.zufall() * 6.283; q.v = k.zufall() < 0.5 ? -1 : 1; };
     const teil = Array.from({ length: M }, (_, i) => { const q = { s: i / M }; wuerfle(q); return q; });
 
-    k.schild('zwei Punkte', () => [-p.d / 2 * NM, Y0, zp], { dx: -74, dy: -26 });
-    const sattel = k.schild('Sattel', () => [0, Y0 + g.mitte * H, Z0], { dx: 0, dy: -36 });
-    k.schild('Kamerabild', [5.15, HOCH + 4.15, -4.6], { dx: 0, dy: -22, linie: false }); k.schild('Schnitt durch beide Gipfel', [-4.75, HOCH + 4.15, -4.6], { dx: 0, dy: -22, linie: false, handy: false });
+    k.schild(sag('zwei Punkte', 'two points'), () => [-p.d / 2 * NM, Y0, zp], { dx: -74, dy: -26 });
+    const sattel = k.schild(sag('Sattel', 'Saddle'), () => [0, Y0 + g.mitte * H, Z0], { dx: 0, dy: -36 });
+    k.schild(sag('Kamerabild', 'Camera image'), [5.15, HOCH + 4.15, -4.6], { dx: 0, dy: -22, linie: false }); k.schild(sag('Schnitt durch beide Gipfel', 'Section through both peaks'), [-4.75, HOCH + 4.15, -4.6], { dx: 0, dy: -22, linie: false, handy: false });
     k.griff('d', () => [p.d / 2 * NM + 0.75, Y0 + 0.1, zp], { richtung: [1, 0, 0], proEinheit: 200 });
     return {
       neu(p) {

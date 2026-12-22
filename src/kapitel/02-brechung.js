@@ -1,7 +1,8 @@
 // Brechung, Teilreflexion und Totalreflexion an der Oberseite eines Deckglases
 import { brechung, grenzwinkel, fresnel, grad, rad, fest } from '../physik.js';
+import { sag } from '../sprache.js';
 
-const GLAS = 1.523, N = { luft: 1.0, wasser: 1.333, oel: 1.515 }, NAME = { luft: 'Luft', wasser: 'Wasser', oel: 'Öl' }; // alle bei 589 nm
+const GLAS = 1.523, N = { luft: 1.0, wasser: 1.333, oel: 1.515 }, NAME = { luft: ['Luft', 'Air'], wasser: ['Wasser', 'Water'], oel: ['Öl', 'Oil'] }; // alle bei 589 nm
 const aus = (p) => { const a = rad(p.winkel), t2 = brechung(GLAS, N[p.medium], a); return { t2, R: fresnel(GLAS, N[p.medium], a).R, grenze: grad(grenzwinkel(GLAS, N[p.medium])) }; };
 const durch = (p) => (1 - aus(p).R) * 100, prozent = (d) => fest(d, d > 99.9 ? 2 : 1);
 
@@ -27,13 +28,13 @@ export default {
     { id: 'medium', name: 'Über dem Glas', art: 'wahl', wahl: [['luft', 'Luft'], ['wasser', 'Wasser'], ['oel', 'Öl']], wert: 'luft' },
   ],
   werte: (p) => { const a = aus(p); return [
-    { name: 'Brechungswinkel', wert: a.t2 === null ? 'total' : fest(grad(a.t2), 1), einheit: a.t2 === null ? '' : '°' },
-    { name: 'durchgelassen', wert: prozent(durch(p)), einheit: '%' },
-    { name: 'Grenzwinkel', wert: fest(a.grenze, 1), einheit: '°' },
+    { name: sag('Brechungswinkel', 'Refraction angle'), wert: a.t2 === null ? 'total' : fest(grad(a.t2), 1), einheit: a.t2 === null ? '' : '°' },
+    { name: sag('durchgelassen', 'transmitted'), wert: prozent(durch(p)), einheit: '%' },
+    { name: sag('Grenzwinkel', 'Critical angle'), wert: fest(a.grenze, 1), einheit: '°' },
   ]; },
-  rechnung: (p) => { const a = aus(p), s = GLAS * Math.sin(rad(p.winkel)) / N[p.medium], z = `sin *θ*_2_ = 1,523 · sin ${fest(p.winkel, 1)}° / ${fest(N[p.medium], 3)} = ${fest(s, 3)}`; return a.t2 === null
-    ? [z, 'Ein Sinus über 1 ist unmöglich: Totalreflexion, *R* = 100 %']
-    : [`${z}, *θ*_2_ = ${fest(grad(a.t2), 1)}°`, `zurückgeworfen *R* = ${fest(a.R * 100, 2)} %, durch 1 − *R* = ${fest(durch(p), 2)} %`]; },
+  rechnung: (p) => { const a = aus(p), s = GLAS * Math.sin(rad(p.winkel)) / N[p.medium], z = `sin *θ*_2_ = ${fest(GLAS, 3)} · sin ${fest(p.winkel, 1)}° / ${fest(N[p.medium], 3)} = ${fest(s, 3)}`; return a.t2 === null
+    ? [z, sag('Ein Sinus über 1 ist unmöglich: Totalreflexion, *R* = 100 %', 'No sine exceeds 1: total internal reflection, *R* = 100 %')]
+    : [`${z}, *θ*_2_ = ${fest(grad(a.t2), 1)}°`, `${sag('zurückgeworfen', 'reflected')} *R* = ${fest(a.R * 100, 2)} %, ${sag('durch', 'transmitted')} 1 − *R* = ${fest(durch(p), 2)} %`]; },
   aufgabe: { text: 'Hole einen Strahl mit mindestens 65° zu über 90 % aus dem Glas heraus.', geschafft: (p) => p.winkel >= 65 && durch(p) > 90, lob: 'Das schafft nur Öl. Gerade die flachen Strahlen machen das Bild scharf, deshalb tropft man bei den stärksten Objektiven Öl auf das Deckglas.' },
   demo: [
     { text: 'Der helle Strahl trifft auf die Grenze zur Luft. Er knickt vom Lot weg, knapp 5 % kehren um.', dauer: 6, p: { winkel: 25, medium: 'luft' } },
@@ -48,6 +49,33 @@ export default {
     { titel: 'Schott: Technical Details of D 263 (Deckglas)', url: 'https://www.schott.com/en-gb/products/d-263/technical-details' },
     { titel: 'Cargille Immersion Oil Specifications', url: 'https://cargille.com/wp-content/uploads/2024/07/Cargille_Immersion_Oil_Specifications.pdf' },
   ],
+  en: {
+    titel: 'Refraction at the glass',
+    text: 'When light meets the boundary between two materials at an angle, it bends, because its speed is different on each side. From glass into air it bends away from the normal, and part of it is reflected. Beyond 41° nothing gets out at all: the light is reflected completely and never reaches the objective. Oil refracts almost like glass and lets these rays out too.',
+    formelText: '*n*_1_ refractive index of the glass, *n*_2_ refractive index of the material above it, *θ* angle between ray and normal',
+    begriffe: [
+      ['Refractive index', 'How many times slower light is in a material than in vacuum: *n*\u00a0=\u00a0*c*\u00a0/\u00a0*v*.'],
+      ['Normal', 'Line at right angles to the boundary. All angles are measured from it, not from the surface.'],
+      ['Critical angle', 'sin *θ*_c_ = *n*_2_ / *n*_1_. At any larger angle light is totally reflected.'],
+    ],
+    grenze: 'Calculated for unpolarised light at 589 nm. Immersion oil labelled 1.518 is the same oil, measured at 546 nm. In total internal reflection the field still reaches about 100 nm beyond the glass. TIRF microscopy makes use of this.',
+    frage: {
+      text: 'A drop of oil on the cover glass gets more light into the objective. Why?',
+      antworten: ['It focuses the rays like a lens', 'Oil is more transparent than air', 'Oil has almost the refractive index of glass'],
+      warum: '**Almost the refractive index of glass.** So hardly anything changes at the boundary: no ray bends noticeably, and almost nothing is reflected. Even at 70°, 99.9 % gets out, while in air it is all over at 41°. The drop does not collect any light, it only takes the mirror away.',
+    },
+    abb: 'Cover glass, magnified 200 times, with a dye inside. Weak rays are drawn stronger than they are. Drag the normal sideways.',
+    regler: { winkel: { name: 'Incident angle *θ*_1_' }, medium: { name: 'Above the glass', wahl: { luft: 'Air', wasser: 'Water', oel: 'Oil' } } },
+    aufgabe: { text: 'Get more than 90 % of a ray at 65° or more out of the glass.', lob: 'Only oil can do that. It is the most slanted rays that make the image sharp, so with the strongest objectives you put oil on the cover glass.' },
+    demo: [
+      'The bright ray meets the boundary to air. It bends away from the normal, and just under 5 % turns back.',
+      'Just before 41° it almost skims the surface, and more and more light turns back.',
+      'Beyond 41° nothing gets out any more. The surface is now a perfect mirror.',
+      'Water raises the limit to 61°. The same ray gets out again.',
+      'In oil almost all rays go straight on, as if the boundary were not there at all.',
+    ],
+    quellen: ['RP Photonics Encyclopedia: Fresnel Equations', 'Schott: Technical Details of D 263 (cover glass)', 'Cargille Immersion Oil Specifications'],
+  },
   szene(k, p) {
     // Alles liegt auf einer schrägen Tafel, damit die Winkel aus jeder Ansicht fast unverzerrt sind.
     // Koordinaten auf der Tafel: x nach rechts, y die Tafel hinauf, Grenzfläche bei y = 0
@@ -83,8 +111,8 @@ export default {
     const teil = Array.from({ length: M }, (_, i) => neuesPhoton({ hell: i % 5 === 0 }));
 
     let xh = 0, a1 = 0, a2 = null;
-    const med = k.schild('', welt(-7.4, OBEN - 0.5, 0.9), { dy: 0, linie: false }); k.schild('Deckglas, *n* = 1,523', welt(6.9, UNTEN + 0.45, 0.9), { dy: 0, linie: false });
-    k.schild('Farbstoff', welt(X0, -H, 0), { dx: -72, dy: 6, handy: false }); k.schild('Frontlinse des Objektivs', welt(5.6, OBEN + LINSE / 2, 0.9), { dy: 0, linie: false, handy: false });
+    const med = k.schild('', welt(-7.4, OBEN - 0.5, 0.9), { dy: 0, linie: false }); k.schild(sag('Deckglas, *n* = 1,523', 'Cover glass, *n* = 1.523'), welt(6.9, UNTEN + 0.45, 0.9), { dy: 0, linie: false });
+    k.schild(sag('Farbstoff', 'Dye'), welt(X0, -H, 0), { dx: -72, dy: 6, handy: false }); k.schild(sag('Frontlinse des Objektivs', 'Front lens of the objective'), welt(5.6, OBEN + LINSE / 2, 0.9), { dy: 0, linie: false, handy: false });
     const s1 = k.schild('*θ*_1_', () => welt(xh - Math.sin(a1 / 2) * 1.95, -Math.cos(a1 / 2) * 1.95), { dy: 0, linie: false });
     const s2 = k.schild('*θ*_2_', () => { const a = a2 === null ? Math.PI - a1 / 2 : a2 / 2; return welt(xh + Math.sin(a) * 1.95, Math.cos(a) * 1.95); }, { dy: 0, linie: false });
     k.griff('winkel', () => welt(xh, UNTEN - 0.65, 1.3), { richtung: [1, 0, 0], proEinheit: 9 });
@@ -93,7 +121,7 @@ export default {
     return {
       neu(p) {
         const n2 = N[p.medium], e = aus(p); a1 = rad(p.winkel); a2 = e.t2; xh = X0 + H * Math.tan(a1);
-        glas.visible = p.medium !== 'oel'; wasser.visible = p.medium === 'wasser'; eins.visible = naht.visible = p.medium === 'oel'; med.text = `${NAME[p.medium]}, *n* = ${fest(n2, 3)}`;
+        glas.visible = p.medium !== 'oel'; wasser.visible = p.medium === 'wasser'; eins.visible = naht.visible = p.medium === 'oel'; med.text = `${sag(...NAME[p.medium])}, *n* = ${fest(n2, 3)}`;
         const z = 0.03, weg = (o, b, hoch, anteil) => { o.setze(bahn(xh, a1, b, hoch, z)); o.alpha = Math.sqrt(anteil); };
         hin.setze([[X0, -H, z], [xh, 0, z]]); treff.position.set(xh, 0, z); weg(rein, a1, false, e.R); if (a2 === null) raus.alpha = 0; else weg(raus, a2, true, 1 - e.R);
         WINKEL.forEach((a, i) => {

@@ -1,9 +1,10 @@
 // Köhlersche Beleuchtung: zwei verflochtene Strahlengänge, zwei Blenden mit getrennten Aufgaben
 import { abbeKondensor, fest, klemm } from '../physik.js';
+import { sag } from '../sprache.js';
 import { zeile } from '../satz.js';
 
 const NM = 550, NA_O = 0.65, UM = 24; // Wellenlänge, Objektiv 40x/0,65, Durchmesser des gezeigten Sehfelds in µm
-const sigma = (p) => p.apertur / NA_O;
+const sigma = (p) => p.apertur / NA_O, VERHAELTNIS = () => sag('*NA*_Kond_ / *NA*_Obj_', '*NA*_cond_ / *NA*_obj_');
 /** Schnittfläche zweier Kreise mit Radius r und 1 im Abstand d */
 const linse = (r, d) => {
   if (d >= r + 1) return 0; if (d <= Math.abs(1 - r)) return Math.PI * Math.min(r, 1) ** 2;
@@ -48,13 +49,13 @@ export default {
     { id: 'ansicht', name: 'Strahlengang', art: 'wahl', wahl: [['beide', 'beide'], ['lampe', 'Lampe'], ['feld', 'Feld']], wert: 'beide' },
   ],
   werte: (p) => [
-    { name: '*NA*_Kond_ / *NA*_Obj_', wert: fest(sigma(p) * 100, 0), einheit: '%' },
-    { name: 'Auflösung *d*', wert: fest(abbeKondensor(NM, NA_O, p.apertur), 0), einheit: 'nm' },
-    { name: 'Kontrast bei 1 µm', wert: fest(kontrast(sigma(p), 1) * 100, 0), einheit: '%' },
+    { name: VERHAELTNIS(), wert: fest(sigma(p) * 100, 0), einheit: '%' },
+    { name: sag('Auflösung *d*', 'Resolution *d*'), wert: fest(abbeKondensor(NM, NA_O, p.apertur), 0), einheit: 'nm' },
+    { name: sag('Kontrast bei 1 µm', 'Contrast at 1 µm'), wert: fest(kontrast(sigma(p), 1) * 100, 0), einheit: '%' },
   ],
   rechnung: (p) => [
-    `*NA*_Kond_ / *NA*_Obj_ = ${fest(p.apertur, 2)} / 0,65 = ${fest(sigma(p) * 100, 0)} %`,
-    `*d* = 550 nm / (0,65 + ${fest(Math.min(p.apertur, NA_O), 2)}) = ${fest(abbeKondensor(NM, NA_O, p.apertur), 0)} nm`,
+    `${VERHAELTNIS()} = ${fest(p.apertur, 2)} / ${fest(NA_O, 2)} = ${fest(sigma(p) * 100, 0)} %`,
+    `*d* = 550 nm / (${fest(NA_O, 2)} + ${fest(Math.min(p.apertur, NA_O), 2)}) = ${fest(abbeKondensor(NM, NA_O, p.apertur), 0)} nm`,
   ],
   aufgabe: { text: 'Öffne die Aperturblende auf 70 bis 80 % (gestrichelte Kreise) und das Leuchtfeld knapp über das Sehfeld.', geschafft: (p) => sigma(p) >= 0.695 && sigma(p) <= 0.805 && p.feld >= 102 && p.feld <= 120, lob: 'So ist ein Mikroskop nach Köhler eingestellt. Nach jedem Objektivwechsel stellst du beide Blenden neu ein, denn *NA*_Obj_ und Sehfeld ändern sich.' },
   demo: [
@@ -70,6 +71,33 @@ export default {
     { titel: 'Nikon MicroscopyU: Conjugate Planes in Optical Microscopy', url: 'https://www.microscopyu.com/microscopy-basics/conjugate-planes-in-optical-microscopy' },
     { titel: 'ZEISS: Conjugate Planes in Microscopy', url: 'https://www.zeiss.com/microscopy/en/resources/insights-hub/foundational-knowledge/conjugate-planes-in-microscopy.html' },
   ],
+  en: {
+    titel: 'Köhler illumination',
+    text: 'The lamp should light the sample evenly, without its filament showing up in the image. August Köhler found the trick in 1893: the filament is not imaged into the sample but into the aperture diaphragm of the condenser. This gives each diaphragm exactly one job. The field diaphragm sets *where* light arrives. The aperture diaphragm sets from which *angles*.',
+    formel: '*d* = *λ* / (*NA*_obj_ + *NA*_cond_)',
+    formelText: '*d* smallest grating period that still shows (two points: chapter 6), *λ* here 550 nm. Valid as long as *NA*_cond_ is at most *NA*_obj_',
+    begriffe: [
+      ['Conjugate planes', 'They are imaged sharply onto one another. There are two sets of them here.'],
+      ['Field diaphragm', 'Its image lies in the sample. It limits the spot of light and with it the stray light.'],
+      ['Aperture diaphragm', 'It sits in the front focal plane of the condenser and sets *NA*_cond_.'],
+    ],
+    grenze: 'The bench is not to scale, and the field is shrunk to 24 µm so that you can see the ribs. In reality it is about 550 µm at 40×. “70 to 80 %” is a rule of thumb for the diameter in the focal plane. A contrast of 100 % means as much as the sample has.',
+    frage: {
+      text: 'The image is too bright for you. You close the condenser aperture diaphragm until it is comfortable. What else happens?',
+      antworten: ['The illuminated field gets smaller', 'Fine details disappear', 'Nothing, that is what the diaphragm is for'],
+      warum: '**Fine details disappear.** The aperture diaphragm takes away slanted rays, *NA*_cond_ drops and *d* grows. The treacherous part: contrast rises, and diffraction fringes surround every edge. The image looks crisp but shows less. Set the brightness at the lamp or with a neutral density filter.',
+    },
+    abb: 'Warm rays image the lamp, cool rays the field. Where one kind converges, the other is wide. Behind them, the image and the back focal plane.',
+    regler: { feld: { name: 'Lit / visible field' }, apertur: { name: 'Aperture *NA*_cond_' }, ansicht: { name: 'Light path', wahl: { beide: 'both', lampe: 'Lamp', feld: 'Field' } } },
+    aufgabe: { text: 'Open the aperture diaphragm to 70 to 80 % (dashed circles) and the lit field just beyond the visible field.', lob: 'This is a microscope set up for Köhler illumination. After every change of objective you reset both diaphragms, because *NA*_obj_ and the field of view change.' },
+    demo: [
+      'Warm: every point of the filament is imaged into the aperture diaphragm and once more behind the objective.',
+      'Cool: the field diaphragm appears sharp in the sample and on the camera. The filament is completely blurred there.',
+      'Field diaphragm closed down: the spot in the sample shrinks. Angles and resolution stay as they are.',
+      'Aperture diaphragm closed down: the field stays, but the fine ribs in the middle vanish. Fringes appear at the edge.',
+      'Set correctly: condenser at three quarters of the objective aperture, lit field just larger than the field of view.',
+    ],
+  },
   szene(k, p) {
     const { t, l, b, THREE } = k, Y = 2.82, Z0 = 1.35, offen = -50, schnitt = { bogen: 200, offen, achse: 'x' };
     const g = k.zeige(t.gruppe()); g.position.set(0, Y, Z0);
@@ -148,18 +176,18 @@ export default {
       c.setLineDash([0.12 * u, 0.12 * u]); c.lineWidth = 0.035 * u; c.strokeStyle = s > 0.8 ? '#14161d' : '#fffdf6'; scheibe(x2, rp * 0.7); c.stroke(); scheibe(x2, rp * 0.8); c.stroke(); c.setLineDash([]);
       c.strokeStyle = stil.tusche; c.lineWidth = 0.035 * u; for (const x of [x1, x2]) { scheibe(x, r + 0.05 * u); c.stroke(); }
       c.fillStyle = stil.tusche;
-      zeile(c, 'Blick auf die Probe', x1, 0.58 * u, 0.42 * u, { ausrichtung: 'mitte' });
-      zeile(c, `hintere Brennebene: **${s > 1 ? 'voll' : `${fest(s * 100, 0)} %`}**`, 9.2 * u, 0.58 * u, 0.42 * u, { ausrichtung: 'rechts' });
+      zeile(c, sag('Blick auf die Probe', 'View of the sample'), x1, 0.58 * u, 0.42 * u, { ausrichtung: 'mitte' });
+      zeile(c, `${sag('hintere Brennebene', 'Back focal plane')}: **${s > 1 ? sag('voll', 'full') : `${fest(s * 100, 0)} %`}**`, 9.2 * u, 0.58 * u, 0.42 * u, { ausrichtung: 'rechts' });
     }, { dichte: DICHTE }));
     tafel.position.set(-1.6, 4.55, -3.6); tafel.rotation.x = -0.62;
     for (const x of [-5.4, 2.2]) { const s = k.zeige(t.zylinder(0.12, 0.12, 3.1)); s.position.set(x, 1.55, -3); }
 
-    k.schild(k.handy ? 'Lampe' : 'Lampenwendel', [WENDEL, Y + 0.7, Z0], { dx: 6, dy: -58 });
-    k.schild('Leuchtfeldblende', [FELD, Y - 1.6, Z0 + 0.4], { dx: -14, dy: 52 });
-    k.schild('Aperturblende', [APER, Y - 1.75, Z0 + 0.4], { dx: 0, dy: 50 });
-    k.schild('Kondensor', [KOND + 0.2, Y - 2.3, Z0 + 0.4], { dx: 44, dy: 34, handy: false });
-    k.schild('Probe', [PROBE, Y + 1.4, Z0 - 1.6], { dx: 62, dy: -42, handy: false });
-    k.schild('hintere Brennebene', [PUPILLE, Y + 1.5, Z0], { dx: 34, dy: -56 });
+    k.schild(k.handy ? sag('Lampe', 'Lamp') : sag('Lampenwendel', 'Lamp filament'), [WENDEL, Y + 0.7, Z0], { dx: 6, dy: -58 });
+    k.schild(sag('Leuchtfeldblende', 'Field diaphragm'), [FELD, Y - 1.6, Z0 + 0.4], { dx: -14, dy: 52 });
+    k.schild(sag('Aperturblende', 'Aperture diaphragm'), [APER, Y - 1.75, Z0 + 0.4], { dx: 0, dy: 50 });
+    k.schild(sag('Kondensor', 'Condenser'), [KOND + 0.2, Y - 2.3, Z0 + 0.4], { dx: 44, dy: 34, handy: false });
+    k.schild(sag('Probe', 'Sample'), [PROBE, Y + 1.4, Z0 - 1.6], { dx: 62, dy: -42, handy: false });
+    k.schild(sag('hintere Brennebene', 'Back focal plane'), [PUPILLE, Y + 1.5, Z0], { dx: 34, dy: -56 });
     // Beide Blenden haben oben einen Hebel, damit die Griffe nicht auf den Öffnungen liegen. HUB: Weg des Griffs von ganz zu bis ganz offen
     const HUB = 1.4, hebel = [['feld', FELD, 20, 130], ['apertur', APER, 0.05, 0.85]].map(([id, x, min, breit]) => {
       const st = dazu(t.zylinder(0.07, 0.07, 1), x), hoch = () => 1.95 + (p[id] - min) / breit * HUB;

@@ -1,5 +1,6 @@
 // Licht: Unterwegs eine Welle, beim Ankommen einzelne Photonen
 import { photonEV, photonJ, photonenRate, zahl, fest, klemm, mische } from '../physik.js';
+import { sag } from '../sprache.js';
 
 // Der Regler lp ist der Zehnerlogarithmus der Leistung in Watt. Gerechnet wird mit genau den zwei Stellen, die er anzeigt
 const leistung = (lp) => Number((10 ** lp).toPrecision(2)), rate = (p) => photonenRate(leistung(p.lp) * 1000, p.nm);
@@ -34,16 +35,16 @@ export default {
     { id: 'lp', name: 'Leistung *P*', min: -18, max: -3, schritt: 0.1, wert: -17.5, format: watt },
   ],
   werte: (p) => { const [w, e] = vorsilbe(1 / rate(p), 's', 3); return [
-    { name: 'je Photon', wert: fest(photonEV(p.nm), 2), einheit: 'eV' },
-    { name: 'Photonen pro s', wert: zahl(rate(p), 3) },
-    { name: 'mittlere Wartezeit', wert: w, einheit: e },
+    { name: sag('je Photon', 'per photon'), wert: fest(photonEV(p.nm), 2), einheit: 'eV' },
+    { name: sag('Photonen pro s', 'photons per s'), wert: zahl(rate(p), 3) },
+    { name: sag('mittlere Wartezeit', 'mean waiting time'), wert: w, einheit: e },
   ]; },
   rechnung: (p) => [
-    `*E* = 1239,8 eV nm / ${Math.round(p.nm)} nm = ${fest(photonEV(p.nm), 3)} eV = ${zahl(photonJ(p.nm), 4)} J`,
-    `*P* / *E* = ${watt(p.lp)} / ${zahl(photonJ(p.nm), 4)} J = ${zahl(rate(p), 3)} pro s`,
+    `*E* = ${sag('1239,8', '1239.8')} eV nm / ${Math.round(p.nm)} nm = ${fest(photonEV(p.nm), 3)} eV = ${zahl(photonJ(p.nm), 4)} J`,
+    `*P* / *E* = ${watt(p.lp)} / ${zahl(photonJ(p.nm), 4)} J = ${zahl(rate(p), 3)} ${sag('pro s', 'per s')}`,
   ],
   aufgabe: {
-    text: 'Stelle unsichtbares Licht ein, das den Detektor etwa 100-mal pro Sekunde klicken lässt.',
+    text: 'Stelle unsichtbares Infrarotlicht ein, das den Detektor etwa 100-mal pro Sekunde klicken lässt.',
     geschafft: (p) => p.nm > 780 && rate(p) > 80 && rate(p) < 125,
     lob: 'Rund 20 aW genügen. Kein Auge sieht dieses Infrarot, der Detektor zählt es trotzdem. In Kapitel 16 regt es Farbstoffe an, immer zu zweit.',
   },
@@ -58,6 +59,31 @@ export default {
     { titel: 'NIST: Conversion factors for energy equivalents (CODATA 2022)', url: 'https://pml.nist.gov/cuu/pdf/factors_2022.pdf' },
     { titel: 'CIE e-ILV 17-21-003: visible radiation', url: 'https://cie.co.at/eilvterm/17-21-003' },
   ],
+  en: {
+    titel: 'Wave and photon',
+    text: 'Light travels as a wave: an electric and a magnetic field oscillate at right angles to the direction of travel. But it hands over its energy only in whole portions, the photons. The wavelength alone sets the size of a portion. Blue photons carry more energy than red ones. The power then only tells you how many of them arrive per second.',
+    formelText: '*E* energy of one photon, *h* Planck constant, *f* frequency, *c* speed of light, *λ* wavelength in vacuum',
+    begriffe: [
+      ['Photon', 'The smallest portion of light. A detector takes all of it or nothing.'],
+      ['Electronvolt', 'Energy an electron gains when it crosses 1 volt: 1\u00a0eV = 1.602\u00a0·\u00a010^−19^\u00a0J.'],
+      ['Shot noise', 'Photons arrive at random. With *N* clicks the count fluctuates by √*N*.'],
+    ],
+    grenze: 'No photon is a piece of this curve. The wave tells you how likely it is to arrive where. In glass *λ* shrinks, while the energy stays the same. Real detectors miss photons and also click in the dark. Invisible light is drawn in a substitute colour.',
+    frage: {
+      text: 'A blue beam (470 nm) and a red one (650 nm) both carry 1 mW. Which delivers more photons per second?',
+      antworten: ['The red one', 'The blue one', 'Both the same, since the power is the same'],
+      warum: '**The red one.** A milliwatt is a thousandth of a joule per second, whatever the colour. A blue photon carries 2.64 eV, a red one only 1.91 eV. For the same power you therefore need 1.38 times as many red ones. In return, a single blue photon can excite dyes for which a red one is too weak.',
+    },
+    abb: 'The wave, magnified 50,000 times and in extreme slow motion, its height only hinted at. The clicks run in real time. Drag the marker in the spectrum.',
+    regler: { nm: { name: 'Wavelength *λ*' }, lp: { name: 'Power *P*' } },
+    aufgabe: { text: 'Choose invisible infrared light that makes the detector click about 100 times per second.', lob: 'About 20 aW is enough. No eye can see this infrared, yet the detector counts it. In chapter 16 it excites dyes, always two photons at a time.' },
+    demo: [
+      'A laser with 3.2 attowatts (aW). On its way the light is a wave. At the detector it clicks about nine times per second.',
+      'Shorter wavelength: the crests move closer together, and each photon carries more energy.',
+      'Above about 780 nm the eye sees nothing. The detector keeps clicking, with smaller portions.',
+      'More power at the same colour: single clicks merge into a smooth stream. The size of a portion stays the same.',
+    ],
+  },
   szene(k, p) {
     // Strahl entlang +x auf Höhe Y, vom Laser bei XL bis zum Detektor bei XD
     const { t, l, b } = k, Y = 3.2, XL = -6, XD = 6.2, L = XD - XL;
@@ -77,7 +103,7 @@ export default {
     let voll = 4, mittel = 1;
     const blatt = l.karte(SB, SH, (g, B, H, stil) => {
       const px = B / SB, X = (x) => (x + SB / 2) * px, YY = (y) => (SH / 2 - y) * px, schrift = (q, kursiv) => { g.font = `${kursiv ? 'italic ' : ''}${q * px}px "STIX Buch", serif`; };
-      g.textBaseline = 'middle'; schrift(0.58, true); g.fillText('Klicks', 0.32 * px, YY(0.36)); g.fillText('je 0,1 s', 0.32 * px, YY(-0.36));
+      g.textBaseline = 'middle'; schrift(0.58, true); g.fillText(sag('Klicks', 'Clicks'), 0.32 * px, YY(0.36)); g.fillText(sag('je 0,1 s', 'per 0.1 s'), 0.32 * px, YY(-0.36));
       schrift(0.54); g.textAlign = 'right'; g.fillText('0', X(x0 - 0.2), YY(y0));
       if (voll < 1e4) g.fillText(zahl(voll, 2), X(x0 - 0.2), YY(y1));
       else { const e = Math.floor(Math.log10(voll) + 1e-9); schrift(0.36); const b = g.measureText(String(e)).width; g.fillText(String(e), X(x0 - 0.16), YY(y1 + 0.16)); schrift(0.5); g.fillText(`${zahl(voll / 10 ** e, 1)}·10`, X(x0 - 0.18) - b, YY(y1 - 0.02)); }
@@ -105,7 +131,7 @@ export default {
       g.font = `${0.52 * px}px "STIX Buch", serif`; g.textBaseline = 'middle'; g.textAlign = 'center';
       for (let nm = 400; nm <= 900; nm += 100) g.fillText(nm, X(U(nm)), YY(v0 - 0.46)); g.textAlign = 'right'; g.fillText('1000 nm', X(u1) + 0.1 * px, YY(v0 - 0.46));
       g.fillText('3 eV', X(u0 - 0.2), YY(v0 + 3 * EV)); g.fillText('0', X(u0 - 0.2), YY(v0));
-      g.textAlign = 'center'; g.font = `italic ${0.52 * px}px "STIX Buch", serif`; g.fillText('unsichtbar', X(U(890)), YY(v0 + 0.29));
+      g.textAlign = 'center'; g.font = `italic ${0.52 * px}px "STIX Buch", serif`; g.fillText(sag('unsichtbar', 'invisible'), X(U(890)), YY(v0 + 0.29));
     });
     pult.add(skala); const saeule = l.strahl([[0, 0, 0], [0, 1, 0]], { px: 7 }), kopf = l.glut(1.1), marke = t.striche(paare(3), { px: 2, hand: 0.3 }), faden = t.strich(leer(2), { px: 1.3 }); pult.add(saeule, kopf, marke, faden);
     const keil = t.quader(PB, 0.14, 0.7); k.zeige(keil).position.set(0, 0.07, 3.3);
@@ -113,8 +139,8 @@ export default {
     const schild = {
       l: k.schild('', () => [mitte, Y + hoch * 1.25 + 0.4, 0], { dy: -16, linie: false }), e: k.schild('', () => aufPult(U(p.nm), v0 + photonEV(p.nm) * EV), { dx: 52, dy: -17 }),
     };
-    k.schild('Laser', [XL - 2.4, Y + 0.85, 0], { dx: -18, dy: -42, handy: false }); k.schild('Detektor', [XD + 1.9, Y - 0.6, 0.8], { dx: 30, dy: 34, handy: false });
-    k.schild(k.handy ? '*E*-Feld' : 'elektrisches Feld', () => [xE, Y + aE * 0.94, 0], { dx: k.handy ? -84 : -62, dy: k.handy ? -22 : -56 }); k.schild('Magnetfeld', () => [xB, Y, aE * 0.94], { dx: 40, dy: 26 });
+    k.schild('Laser', [XL - 2.4, Y + 0.85, 0], { dx: -18, dy: -42, handy: false }); k.schild(sag('Detektor', 'Detector'), [XD + 1.9, Y - 0.6, 0.8], { dx: 30, dy: 34, handy: false });
+    k.schild(k.handy ? sag('*E*-Feld', '*E* field') : sag('elektrisches Feld', 'electric field'), () => [xE, Y + aE * 0.94, 0], { dx: k.handy ? -84 : -62, dy: k.handy ? -22 : -56 }); k.schild(sag('Magnetfeld', 'magnetic field'), () => [xB, Y, aE * 0.94], { dx: 40, dy: 26 });
     k.griff('nm', () => aufPult(U(p.nm), PH / 2 + 0.05), { richtung: [1, 0, 0], proEinheit: 620 / (u1 - u0) });
 
     let phase = 0, hoch = 1.8, mitte = 0, xE = 0, xB = 0, aE = 1, uhr = 0;

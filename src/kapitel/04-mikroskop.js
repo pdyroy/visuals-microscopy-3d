@@ -1,11 +1,12 @@
 // Zusammengesetztes Mikroskop mit Unendlichoptik: Objektiv, Tubuslinse, Zwischenbild, Okular, Auge
 import { objektivBrennweite, sehfeld, abbeGrenze, fest, zahl, grad, klemm } from '../physik.js';
+import { sag } from '../sprache.js';
 import { zeile } from '../satz.js';
 
 const F_TUBUS = 200, SFZ = 22, NM = 550; // mm, mm, nm
 const OBJ = { x4: { M: 4, NA: 0.1 }, x10: { M: 10, NA: 0.25 }, x40: { M: 40, NA: 0.65 }, x100: { M: 100, NA: 1.25 } };
 const gesamt = (p) => OBJ[p.objektiv].M * p.okular;
-const urteil = (p) => { const q = gesamt(p) / OBJ[p.objektiv].NA; return q > 1000.5 ? 'leer' : q < 499.5 ? 'zu schwach' : 'förderlich'; };
+const urteil = (p) => { const q = gesamt(p) / OBJ[p.objektiv].NA; return q > 1000.5 ? sag('leer', 'empty') : q < 499.5 ? sag('zu schwach', 'too weak') : sag('förderlich', 'useful'); };
 /** Kontrast, den ein beugungsbegrenztes Objektiv bei inkohärentem Licht überträgt. s = Ortsfrequenz / Grenzfrequenz */
 const uebertragung = (s) => (s >= 1 ? 0 : 2 / Math.PI * (Math.acos(s) - s * Math.sqrt(1 - s * s)));
 
@@ -36,13 +37,13 @@ export default {
     { id: 'raum', name: 'Unendlichraum', min: 40, max: 160, schritt: 1, wert: 120, einheit: 'mm' },
   ],
   werte: (p) => [
-    { name: 'Vergrößerung', wert: `${zahl(gesamt(p))}×` },
-    { name: 'Sehfeld', wert: fest(sehfeld(SFZ, OBJ[p.objektiv].M) * 1000, 0), einheit: 'µm' },
-    { name: 'Urteil', wert: urteil(p) },
+    { name: sag('Vergrößerung', 'Magnification'), wert: `${zahl(gesamt(p))}×` },
+    { name: sag('Sehfeld', 'Field of view'), wert: fest(sehfeld(SFZ, OBJ[p.objektiv].M) * 1000, 0), einheit: 'µm' },
+    { name: sag('Urteil', 'Verdict'), wert: urteil(p) },
   ],
   rechnung: (p) => { const o = OBJ[p.objektiv]; return [
     `*M* = 200 mm / ${zahl(objektivBrennweite(F_TUBUS, o.M))} mm · ${zahl(p.okular)} = ${o.M} · ${zahl(p.okular)} = ${zahl(gesamt(p), 4)}`,
-    `förderlich: 500 · ${zahl(o.NA)} bis 1000 · ${zahl(o.NA)} = ${zahl(500 * o.NA)} bis ${zahl(1000 * o.NA, 4)}`,
+    `${sag('förderlich', 'useful')}: 500 · ${zahl(o.NA)} ${sag('bis', 'to')} 1000 · ${zahl(o.NA)} = ${zahl(500 * o.NA)} ${sag('bis', 'to')} ${zahl(1000 * o.NA, 4)}`,
   ]; },
   aufgabe: { text: 'Finde die stärkste Vergrößerung, die gerade noch nicht leer ist.', geschafft: (p) => Math.abs(gesamt(p) - 1250) < 1, lob: 'Mehr als 1000 · 1,25 = 1250× lohnt mit dieser *NA* nicht. Höher kommst du nur mit größerer *NA*, und die endet in normalem Öl bei 1,5.' },
   demo: [
@@ -57,6 +58,32 @@ export default {
     { titel: 'Zeiss: Basic Principle of Infinity Optical Systems', url: 'https://www.zeiss.com/microscopy/en/resources/insights-hub/foundational-knowledge/basic-principles-of-infinity-optical-systems.html' },
     { titel: 'Leica: What is Empty Magnification', url: 'https://www.leica-microsystems.com/science-lab/microscopy-basics/what-is-empty-magnification/' },
   ],
+  en: {
+    titel: 'The microscope',
+    text: 'The sample lies exactly in the focal plane of the objective. Light from each of its points therefore comes out as a *parallel* beam. Only the tube lens brings each beam to a point: the intermediate image forms, and the eyepiece shows it like a magnifying glass. There is room for filters and mirrors between objective and tube lens, because this distance does not affect the image.',
+    formel: '*M* = *f*_tube_ / *f*_obj_ · *M*_eye_',
+    formelText: '*f*_tube_ focal length of the tube lens, here 200 mm; *f*_obj_ focal length of the objective; *M*_eye_ magnification of the eyepiece',
+    begriffe: [
+      ['Infinity space', 'The stretch between objective and tube lens. Here the rays of each beam are parallel.'],
+      ['Field number', 'Diameter of the stop at the intermediate image, here 22\u00a0mm. Divided by 40: 0.55\u00a0mm of sample.'],
+      ['Useful magnification', '500 to 1000\u00a0·\u00a0*NA*. Below that, details are lost. Above, it is empty: only larger.'],
+    ],
+    grenze: 'Drawn at 1 : 3 lengthways and stretched four times as much across, or you would hardly see the angles. The eye is not to scale. If the infinity space is too long, slanted beams are lost at the edge. Real 20× eyepieces have a field number smaller than 22.',
+    frage: {
+      text: 'Your 40×/0.65 objective shows two points as one spot. You switch from a 10× to a 20× eyepiece. What do you see?',
+      antworten: ['One spot, twice as large', 'Two separate points', 'Two points, but only in brighter light'],
+      warum: '**Just a larger spot.** What the objective does not separate is already missing from the intermediate image, and the eyepiece can only magnify what is there. *NA* and wavelength set the limit. With 40 · 20 = 800 you are above 1000 · 0.65 = 650 here. This is empty magnification.',
+    },
+    abb: 'In section: orange is the centre of the field, blue a point near the edge. Behind, the eyepiece view and a patch of retina, one arcminute per dot.',
+    regler: { objektiv: { name: 'Objective' }, okular: { name: 'Eyepiece' }, raum: { name: 'Infinity space' } },
+    aufgabe: { text: 'Find the highest magnification that is not yet empty.', lob: 'With this *NA*, going beyond 1000 · 1.25 = 1250× gains nothing. To get higher you need a larger *NA*, and in ordinary oil that ends at 1.5.' },
+    demo: [
+      'Behind the objective every beam is parallel. The blue one from near the edge runs at an angle, the orange one straight on.',
+      'Pull the tube out and the image stays the same. Only the slanted beam hits the tube lens further out.',
+      'Objective four times stronger, intermediate image the same size: the patch of sample it shows is only a quarter as wide.',
+      'A stronger eyepiece only turns the same pores into larger, washed-out blobs. This magnification is empty.',
+    ],
+  },
   szene(k, p) {
     // Achse entlang x auf Höhe Y, etwas vor der Mitte. SX, SY: Bühnen-cm je mm, längs und quer
     const { t, l, b } = k, Y = 2.85, Z0 = 1.25, SX = 1 / 30, SY = 4 / 30, XP = -9.5, FT = F_TUBUS * SX, SCHULTER = 60 * SX, BLENDE = SFZ / 2 * SY;
@@ -150,19 +177,19 @@ export default {
       c.lineWidth = 0.03 * u; c.strokeStyle = stil.licht(ORANGE); c.beginPath(); c.arc(ax, ay, ar, 0, 7); c.stroke();
       c.beginPath(); c.moveTo(ax + ar * 0.3, ay - ar * 0.95); c.lineTo(nx - nr * 0.33, cy - nr * 0.98); c.moveTo(ax + ar * 0.3, ay + ar * 0.95); c.lineTo(nx - nr * 0.33, cy + nr * 0.98); c.stroke();
       c.fillStyle = c.strokeStyle = stil.tusche;
-      zeile(c, `Blick ins Okular, ${fest(grad(winkel(p.okular)), 0)}° breit`, 0.3 * u, 0.6 * u, 0.43 * u);
-      zeile(c, 'Bild auf der Netzhaut', nx, 0.6 * u, 0.43 * u, { ausrichtung: 'mitte' });
+      zeile(c, `${sag('Blick ins Okular', 'Eyepiece view')}, ${fest(grad(winkel(p.okular)), 0)}° ${sag('breit', 'wide')}`, 0.3 * u, 0.6 * u, 0.43 * u);
+      zeile(c, sag('Bild auf der Netzhaut', 'Image on the retina'), nx, 0.6 * u, 0.43 * u, { ausrichtung: 'mitte' });
     }, { dichte: 76 }));
     tafel.position.set(-0.4, 4.45, -3.55); tafel.rotation.x = -0.62;
     for (const x of [-4.3, 3.5]) { const s = k.zeige(t.zylinder(0.12, 0.12, 3)); s.position.set(x, 1.5, -3); }
 
     const ort = { xT: 0, xO: 0, xA: 0 };
-    k.schild('Probe', [XP - 0.08, Y + 1.8, Z0 - 1.4], { dx: -4, dy: -26 });
-    const so = k.schild('Objektiv', [XP + 1.6, Y + 1.15, Z0 - 0.3], { dx: 4, dy: -42 });
-    k.schild('Unendlichraum', () => [(XP + SCHULTER + ort.xT) / 2, Y - 1.4, Z0 + 0.6], { dx: 0, dy: 48 });
-    k.schild('Tubuslinse', () => [ort.xT, Y - 1.5, Z0 + 0.6], { dx: 30, dy: 48, handy: false });
-    k.schild('Zwischenbild', () => [ort.xT + FT, Y - 1.3, Z0], { dx: -30, dy: 44 });
-    k.schild('Okular', () => [ort.xO, Y - 1.35, Z0], { dx: 40, dy: 44, handy: false });
+    k.schild(sag('Probe', 'Sample'), [XP - 0.08, Y + 1.8, Z0 - 1.4], { dx: -4, dy: -26 });
+    const so = k.schild(sag('Objektiv', 'Objective'), [XP + 1.6, Y + 1.15, Z0 - 0.3], { dx: 4, dy: -42 });
+    k.schild(sag('Unendlichraum', 'Infinity space'), () => [(XP + SCHULTER + ort.xT) / 2, Y - 1.4, Z0 + 0.6], { dx: 0, dy: 48 });
+    k.schild(sag('Tubuslinse', 'Tube lens'), () => [ort.xT, Y - 1.5, Z0 + 0.6], { dx: 30, dy: 48, handy: false });
+    k.schild(sag('Zwischenbild', 'Intermediate image'), () => [ort.xT + FT, Y - 1.3, Z0], { dx: -30, dy: 44 });
+    k.schild(sag('Okular', 'Eyepiece'), () => [ort.xO, Y - 1.35, Z0], { dx: 40, dy: 44, handy: false });
     k.griff('raum', () => [ort.xT, Y - 0.2, Z0 + 1.9], { richtung: [1, 0, 0], proEinheit: 1 / SX });
 
     return {
@@ -170,7 +197,7 @@ export default {
         const o = OBJ[p.objektiv], f = objektivBrennweite(F_TUBUS, o.M) * SX, xH = XP + f, xB = XP + Math.max(2 * f, SCHULTER), xH2 = xB - f, fO = 250 / p.okular * SX;
         const xT = ort.xT = XP + SCHULTER + p.raum * SX, xZ = xT + FT, xO = ort.xO = xZ + fO;
         for (const [n, q] of Object.entries(objektive)) q.visible = n === p.objektiv;
-        so.text = k.handy ? 'Objektiv' : `Objektiv ${o.M}×/${zahl(o.NA)}`;
+        so.text = `${sag('Objektiv', 'Objective')}${k.handy ? '' : ` ${o.M}×/${zahl(o.NA)}`}`;
         auszug.scale.y = Math.max(0.1, xT - 0.05 - auszug.position.x); tubus.position.x = xT; okular.position.x = FT + fO; okLinse.children[0].scale.y = Math.sqrt(p.okular / 10); okRohr.scale.y = fO + 0.16;
         // Austrittspupille: Bild der hinteren Brennebene durch Tubuslinse und Okular. Dort sitzt die Iris des Auges
         const D = xT - xB, xE = xO + fO + (fO / FT) ** 2 * (FT - D), xA = ort.xA = xE - 0.42 * AUGE; auge.position.x = xA;
