@@ -282,18 +282,19 @@ export function cieXYZ(nm) {
  * Unsichtbares Licht: unter 390 nm Violettgrau, über 720 nm dunkles Rot (Konvention des Buchs).
  */
 export function farbe(nm) {
-  if (nm > 720) return [0.44, 0.06, 0.13];
-  if (nm < 390) return [0.42, 0.30, 0.62];
+  const uv = klemm((402 - nm) / 14, 0, 1), ir = klemm((nm - 708) / 14, 0, 1); // weicher Übergang ins Unsichtbare
   const [X, Y, Z] = cieXYZ(klemm(nm, 415, 680));
   let c = [
     3.2406 * X - 1.5372 * Y - 0.4986 * Z,
     -0.9689 * X + 1.8758 * Y + 0.0415 * Z,
     0.0557 * X - 0.2040 * Y + 1.0570 * Z,
   ];
-  const lo = min(...c, 0);
-  c = c.map((v) => v - lo);
+  // Negative Anteile abschneiden, Grün dabei leicht entsättigen: der Farbton läuft stetig von Violett bis Rot
+  const heller = 0.2 * max(0, -c[0]);
+  c = [max(0, c[0]), max(0, c[1]), max(0, c[2] + heller)];
   const hi = max(...c);
-  return c.map((v) => { v /= hi; return v <= 0.0031308 ? 12.92 * v : 1.055 * pow(v, 1 / 2.4) - 0.055; });
+  c = c.map((v) => { v /= hi; return v <= 0.0031308 ? 12.92 * v : 1.055 * pow(v, 1 / 2.4) - 0.055; });
+  return c.map((v, i) => v * (1 - uv - ir) + [0.42, 0.30, 0.62][i] * uv + [0.44, 0.06, 0.13][i] * ir);
 }
 export const sichtbar = (nm) => nm >= 390 && nm <= 720;
 
@@ -310,8 +311,8 @@ export function zahl(x, stellen = 3) {
     if (abs(Number(m.toPrecision(stellen))) >= 10) { m /= 10; e += 1; }
     return `${m.toLocaleString('de-DE', { maximumSignificantDigits: stellen }).replace('-', '−')} · 10^${String(e).replace('-', '−')}^`;
   }
-  return x.toLocaleString('de-DE', { maximumSignificantDigits: max(stellen, a >= 1000 ? 4 : 0) }).replace('-', '−');
+  return x.toLocaleString('de-DE', { maximumSignificantDigits: max(stellen, a >= 1000 ? 4 : 0), useGrouping: 'min2' }).replace('-', '−');
 }
 /** Zahl mit fester Zahl von Nachkommastellen */
 export const fest = (x, n = 1) => (Number.isFinite(x)
-  ? x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }).replace('-', '−') : zahl(x));
+  ? x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n, useGrouping: 'min2' }).replace('-', '−') : zahl(x));

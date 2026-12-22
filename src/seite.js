@@ -12,6 +12,7 @@ export function leinwand(b = SEITE.b, h = SEITE.h, px = SEITE.px) {
 }
 function start(cv, px = SEITE.px) {
   const g = cv.getContext('2d');
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; // sonst löscht das Schwarz beim zweiten Malen nichts
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
   g.setTransform(px, 0, 0, px, 0, 0); g.fillStyle = g.strokeStyle = TINTE; g.lineWidth = 0.035; g.textBaseline = 'alphabetic';
   g.globalCompositeOperation = 'lighter';
@@ -33,7 +34,8 @@ export function maleLinks(cv, kap, wahl = -1) {
   px += 0.01; absatz(g, kap.text, 1.7, 4.65, px, 12.6, { zeilenhoehe: 1.34 });
   // Formel
   ton(g, 1.7, 8.02, 12.6, 2.5, 0.42);
-  zeile(g, kap.formel, 2.05, 8.97, 0.92, { maxBreite: 11.9 });
+  const bruch = kap.formel.includes('[['); // ein Nenner braucht Platz nach unten
+  zeile(g, kap.formel, 2.05, bruch ? 8.93 : 8.97, bruch ? 0.7 : 0.92, { maxBreite: 11.9 });
   let kp = 0.46; while (absatz(g, kap.formelText, 2.05, 9.84, kp, 11.9, { nurMessen: true, zeilenhoehe: 1.18 }) > 10.42 && kp > 0.34) kp -= 0.01;
   absatz(g, kap.formelText, 2.05, 9.84, kp, 11.9, { zeilenhoehe: 1.18 });
   // rechte Spalte

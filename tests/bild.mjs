@@ -21,13 +21,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   await p.goto(url + '#' + id); await p.waitForFunction(() => window.photon?.bereit, null, { timeout: 45000 }).catch((e) => meld.push('NICHT BEREIT ' + e.message));
   await p.evaluate(async ({ dunkel, modus, setze, demo, text, klappe, zeit }) => {
     const f = window.photon; f.z.halt = true; f.licht(dunkel);
-    if (setze) for (const q of setze.split(',')) { const [i, v] = q.split(':'); f.setze(i, isNaN(Number(v)) ? v : Number(v)); }
+    if (setze) for (const q of setze.split(',')) { const [i, v] = q.split(':'); f.setze(i, typeof f.p[i] === 'string' || isNaN(Number(v)) ? v : Number(v)); }
     if (modus) f.ansicht(modus, 0); if (text) f.text(true); if (klappe) f.klappe(true);
-    if (demo) { f.starteDemo(); for (let i = 0; i < demo * 20; i++) f.schritt(0.05, performance.now() + i * 100); }
+    if (demo) { const male = f.buch.zeichne; f.buch.zeichne = () => {}; f.starteDemo(); for (let i = 0; i < demo * 20; i++) f.schritt(0.05, performance.now() + i * 100); f.buch.zeichne = male; f.buch.zeichne(); }
     if (zeit) for (let i = 0; i < zeit * 20; i++) f.szene.bild?.(20 + i * 0.05, 0.05, f.p);
     f.buch.buehne.traverse((x) => x.istKarte && x.neu());
   }, { dunkel: hat('dunkel'), modus: wert('modus'), setze: wert('setze'), demo: Number(wert('demo') || 0), text: hat('text'), klappe: hat('klappe'), zeit: Number(wert('zeit') || 0) });
-  await p.waitForTimeout(500); const datei = join(ziel, name + '.png'); await p.screenshot({ path: datei });
+  await p.waitForTimeout(500); const datei = join(ziel, name + '.png'); await p.screenshot({ path: datei, timeout: 80000 });
   const f = await p.evaluate(() => ({ fehler: window.photon?.fehler, werte: document.getElementById('werte')?.innerText.replace(/\n+/g, ' '), draws: window.photon?.buch?.r.info.render.calls, dreiecke: window.photon?.buch?.r.info.render.triangles, quer: document.documentElement.scrollWidth > innerWidth }));
   console.log(datei, JSON.stringify(f), meld.join('\n')); await b.close(); s.close();
 }

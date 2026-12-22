@@ -192,7 +192,8 @@ function huellNormalen(geo) {
 }
 function kantenPaare(geo, winkel) {
   const e = new THREE.EdgesGeometry(geo, winkel);
-  const a = Array.from(e.attributes.position.array); e.dispose();
+  const p = e.attributes.position.array, a = []; e.dispose();
+  for (let i = 0; i < p.length; i += 6) if (Math.hypot(p[i] - p[i + 3], p[i + 1] - p[i + 4], p[i + 2] - p[i + 5]) > 0.003) a.push(...p.subarray(i, i + 6)); // ohne die Winzlinge an Drehachsen
   return a;
 }
 export function richteAus(obj, achse) {

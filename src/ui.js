@@ -67,12 +67,13 @@ export class Beschriftung {
 /* ---------- Regler ---------- */
 const spektrum = (a, b) => { const s = []; for (let i = 0; i <= 24; i++) { const [r, g, bl] = farbe(a + (b - a) * i / 24); s.push(`rgb(${r * 255 | 0},${g * 255 | 0},${bl * 255 | 0})`); } return `linear-gradient(90deg,${s.join(',')})`; };
 export const reglerText = (r, v) => (r.format ? r.format(v) : `${fest(v, r.stellen ?? (r.schritt >= 1 ? 0 : r.schritt >= 0.1 ? 1 : 2))}${r.einheit ? ' ' + r.einheit : ''}`);
+const klaenge = (r) => r.wahl.reduce((n, [, t]) => n + klartext(t).length, 0) + (r.wahl.length > 3 ? 4 : 0);
 /** Baut die Regler. Gibt eine Funktion zurück, die Anzeigen nachführt */
 export function baueRegler(kap, p, setze) {
   const ziel = $('regler'); ziel.replaceChildren(); const nach = {};
   for (const r of kap.regler || []) {
     if (r.art === 'wahl') {
-      const f = el('fieldset', {}, `<legend class="sr">${klartext(r.name)}</legend><div class="kopf" aria-hidden="true"><span>${html(r.name)}</span></div><div class="wahl">${r.wahl.map(([w, t]) => `<label><input type="radio" name="r-${r.id}" id="r-${r.id}-${w}" value="${w}"><span>${html(t)}</span></label>`).join('')}</div>`);
+      const f = el('fieldset', { class: klaenge(r) > 13 ? 'breit' : '' }, `<legend class="sr">${klartext(r.name)}</legend><div class="kopf" aria-hidden="true"><span>${html(r.name)}</span></div><div class="wahl">${r.wahl.map(([w, t]) => `<label><input type="radio" name="r-${r.id}" id="r-${r.id}-${w}" value="${w}"><span>${html(t)}</span></label>`).join('')}</div>`);
       f.addEventListener('change', (e) => { const w = r.wahl.find(([v]) => String(v) === e.target.value); setze(r.id, w[0], true); }); ziel.append(f);
       nach[r.id] = (v) => { const i = $(`r-${r.id}-${v}`); if (i) i.checked = true; };
     } else {

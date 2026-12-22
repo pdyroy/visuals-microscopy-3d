@@ -279,6 +279,7 @@ export class Buch {
     if (this.dunkel !== this.dunkelZiel) { const s = Math.sign(this.dunkelZiel - this.dunkel) * dt / 0.7; let d = this.dunkel + s; if ((this.dunkelZiel - d) * s <= 0) d = this.dunkelZiel; this._dunkel(d); }
     for (const b of [...this.bew]) { b.t = Math.min(1, b.t + dt / b.dauer); b.fn(b.t); if (b.t >= 1) { this.bew.splice(this.bew.indexOf(b), 1); b.fertig(); } }
     this._stelle(this.kamera, this.blick, this.zug);
+    const weit = Math.max(1, this.blick.abstand / 80); this.szene.fog.near = 62 * weit; this.szene.fog.far = 135 * weit; // auf dem Handy steht die Kamera weiter weg
     const { x: W, y: Hh } = this.gr; this.kamera.setViewOffset(W, Hh, this.blick.ox, this.blick.oy, W, Hh); this.kamera.updateMatrixWorld();
   }
   zeichne() { this.r.render(this.szene, this.kamera); }

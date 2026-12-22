@@ -191,7 +191,7 @@ export class Licht {
     const daten = new Uint8Array(nx * ny * 4).fill(255);
     const tex = new THREE.DataTexture(daten, nx, ny, THREE.RGBAFormat); tex.colorSpace = THREE.SRGBColorSpace;
     tex.magFilter = glatt ? THREE.LinearFilter : THREE.NearestFilter; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshBasicMaterial({ map: tex, fog: false, side: THREE.DoubleSide }));
     m.maleRGB = (fn) => {
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
         const [r, g, bl] = fn((i + 0.5) / nx * 2 - 1, (j + 0.5) / ny * 2 - 1, i, j), q = (j * nx + i) * 4;
@@ -243,7 +243,7 @@ export class Licht {
   karte(b, h, zeichne, { dichte = 64 } = {}) {
     const cv = document.createElement('canvas'); cv.width = Math.round(b * dichte); cv.height = Math.round(h * dichte);
     const g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshBasicMaterial({ map: tex, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
     m.neu = () => {
       const d = UNI.uDunkel.value > 0.5;
       const stil = { papier: d ? '#20242f' : '#fffefb', tusche: d ? '#ece9df' : '#12141b', blass: d ? 'rgba(236,233,223,.35)' : 'rgba(18,20,27,.3)', licht: d ? leuchtfarbe : tinte, dunkel: d };
