@@ -77,7 +77,7 @@ export function maleRechts(cv, kap, ohneText = false) {
 /** Titelseite mit Inhaltsverzeichnis */
 export function maleInhalt(cv, kapitel) {
   const g = start(cv), felder = [];
-  zeile(g, `**${wort('titel')}**`, 1.7, 3.7, 2.7, { familie: TITELSCHRIFT });
+  zeile(g, `**${wort('titel')}**`, 1.7, 3.7, 2.7, { familie: TITELSCHRIFT, maxBreite: 20.7 });
   zeile(g, wort('untertitel'), 1.75, 4.95, 0.66, { maxBreite: 20.4 });
   linie(g, 1.7, 5.6, 22.4, 0.05);
   const teile = [...new Set(kapitel.map((k) => k.teil))], sp = [[1.7, 6.9], [9.6, 5.9], [16, 6.4]];
