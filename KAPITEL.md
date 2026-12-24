@@ -18,6 +18,7 @@ Alles aus der 3D-Welt kommt über das Argument `k` von `szene(k, p)`.
 | `id` | wie in `index.js` | |
 | `titel` | Überschrift | 26 Zeichen |
 | `text` | Grundidee, für Studienanfänger verständlich, für Fachleute richtig | 260 bis 400 Zeichen |
+| `ohneSchild` | nur bei Bedarf: Schilder, die im Text nicht markiert werden, weil das Wort dort etwas anderes meint | |
 | `formel`, `formelText` | Kernformel; Bedeutung aller Zeichen | 60 / 150 |
 | `begriffe` | genau drei Paare `[wort, erklärung]` | je 95 |
 | `grenze` | wo das Modell aufhört, ehrlich und konkret | 130 bis 260 |

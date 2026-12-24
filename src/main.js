@@ -17,7 +17,7 @@ addEventListener('unhandledrejection', (e) => fehler.push(String(e.reason?.stack
 
 const speicher = { lies(k, sonst) { try { return JSON.parse(localStorage.getItem('microscopy-3d:' + k)) ?? sonst; } catch { return sonst; } }, schreib(k, v) { try { localStorage.setItem('microscopy-3d:' + k, JSON.stringify(v)); } catch { /* ohne Speicher geht es auch */ } } };
 const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
-const z = { nr: 0, beschaeftigt: false, halt: false, licht: null, demo: null, blatt: false, lies: true, wunsch: null, je: {} };
+const z = { nr: 0, beschaeftigt: false, halt: false, licht: null, demo: null, blatt: false, lies: true, vonSelbst: false, wunsch: null, namen: '', je: {} };
 let buch, texte, szene = null, kit = null, p = {}, nachRegler = () => {}, schmutzig = true, uhr = 0;
 
 const kap = () => fassung(KAPITEL[z.nr]), liste = () => KAPITEL.slice(1).map(fassung);
@@ -41,7 +41,7 @@ function baueSzene() {
   };
   t.toene = []; uhr = 0;
   szene = k.szene(kit, p) || {};
-  szene.neu?.(p, null);
+  szene.neu?.(p, null); buch.vermiss();
   if (buch.still) vorlauf(60); else szene.bild?.(0, 0, p);
 }
 function vorlauf(n) { for (let i = 0; i < n; i++) { uhr += 0.1; szene.bild?.(uhr, 0.1, p); } }
@@ -59,7 +59,7 @@ let zuletztGerechnet = 0;
 function nachfuehren(jetzt) {
   if (!schmutzig || jetzt - zuletztGerechnet < 60) return; zuletztGerechnet = jetzt; schmutzig = false;
   const k = kap(); if (!k.nr) return;
-  zeigeWerte(k.werte(p, szene)); buch.rechnung(k.rechnung(p, szene));
+  zeigeWerte(k.werte(p, szene)); buch.rechnung(k.rechnung(p, szene)); if (z.namen !== texte.namen.join('|') && !z.beschaeftigt) markiere(); // Schilder wechseln mit den Reglern
   const r = $('artikel').querySelector('.rechnung'); if (z.blatt && r) r.innerHTML = k.rechnung(p, szene).map((q) => `<p>${html(q)}</p>`).join('');
   const m = merk();
   if (!m.geschafft && !z.demo && m.beruehrt && k.aufgabe.geschafft(p, szene)) { m.geschafft = true; speicher.schreib('geschafft', [...new Set([...speicher.lies('geschafft', []), k.id])]); }
@@ -89,10 +89,14 @@ async function gehe(nr, { sofort = false } = {}) {
   z.beschaeftigt = true; endeDemo(false); const vor = nr > z.nr, still = buch.still; if (sofort) buch.still = true;
   z.nr = nr; const m = merk(); p = m.p; const k = kap();
   try { if (location.hash.slice(1) !== k.id) history.replaceState(null, '', '#' + k.id); } catch { /* im Rahmen nicht erlaubt */ }
-  oberflaeche(); textVonSelbst(); raum(sofort); messe();
+  oberflaeche(); textVonSelbst(); $('blatt').scrollTop = 0; raum(sofort); messe();
   const modus = standard(); buch.rahme(modus, blick(modus), sofort ? 0 : 1.1); lasche();
   await buch.blaettere(k, liste(), m.wahl, vor, () => { buch.still = still; baueSzene(); buch.klappeSofort(m.offen); });
-  buch.still = still; schmutzig = true; zuletztGerechnet = 0; markiere(); await buch.stehe(buch.modus !== 'lesen'); z.beschaeftigt = false; lasche();
+  buch.still = still; schmutzig = true; zuletztGerechnet = 0; markiere(); await buch.stehe(buch.modus !== 'lesen'); fertigBewegt();
+}
+/** Nach Blättern oder Öffnen: holt nach, was währenddessen gewünscht wurde */
+function fertigBewegt() {
+  z.beschaeftigt = false; buch.stehe(buch.modus !== 'lesen'); lasche();
   if (z.wartet !== undefined) { const w = z.wartet; z.wartet = undefined; gehe(w); }
 }
 /** Ein Kapitel beginnt mit dem Text: am Rechner auf der Seite, am Handy im Blatt unter der Zeichnung */
@@ -111,19 +115,23 @@ function lasche() {
   b.classList.toggle('links', !liest); b.querySelector('span').textContent = wort(liest ? 'zurZeichnung' : 'zumText');
 }
 /** Markiert die Wörter im Text, die in der Zeichnung ein Schild haben */
-function markiere() { if (!kap().nr) return; buch.linksNeu(kap(), merk().wahl, texte.namen); if (z.blatt) fuelleText(); }
+function schildNamen() { const ohne = kap().ohneSchild ?? []; return texte.namen.filter((n) => !ohne.includes(n)); }
+function markiere() { z.namen = texte.namen.join('|'); if (!kap().nr) return; buch.linksNeu(kap(), merk().wahl, schildNamen()); if (z.blatt) fuelleText(); }
 function zeigeSchild(name) { if (buch.modus === 'lesen') ansicht('figur'); texte.zeige(name); }
-function textVonSelbst() { if (kap().nr && innerWidth < 1000 && !quer() && z.lies && !z.blatt) text(true, false); }
+function textVonSelbst() { if (kap().nr && innerWidth < 1000 && !quer() && z.lies && !z.blatt) { text(true, false); z.vonSelbst = true; } }
 
 /* ---------- Frage, Klappe, Text ---------- */
-function waehle(i) { const m = merk(); m.wahl = m.wahl === i ? -1 : i; buch.linksNeu(kap(), m.wahl, texte.namen); if (z.blatt) fuelleText(); if (m.wahl >= 0 && !m.offen) klappe(true); }
+function waehle(i) { const m = merk(); m.wahl = m.wahl === i ? -1 : i; buch.linksNeu(kap(), m.wahl, schildNamen()); if (z.blatt) fuelleText(); if (m.wahl >= 0 && !m.offen) klappe(true); }
 function klappe(offen = !merk().offen) { merk().offen = offen; buch.klappe(offen); const d = $('artikel').querySelector('details'); if (d) d.open = offen; }
-function fuelleText() { const m = merk(), k = kap(), a = $('artikel'); a.innerHTML = kapitelHtml(k, { wahl: m.wahl, offen: m.offen, zeilen: szene ? k.rechnung(p, szene) : [], schilder: texte.namen }); a.querySelector('details').addEventListener('toggle', (e) => { if (e.target.open !== merk().offen) klappe(e.target.open); }); }
+function fuelleText() { const m = merk(), k = kap(), a = $('artikel'); a.innerHTML = kapitelHtml(k, { wahl: m.wahl, offen: m.offen, zeilen: szene ? k.rechnung(p, szene) : [], schilder: schildNamen() }); a.querySelector('details').addEventListener('toggle', (e) => { if (e.target.open !== merk().offen) klappe(e.target.open); }); }
 function text(an = !z.blatt, fokus = true) {
-  z.blatt = an; $('blatt').hidden = !an; document.documentElement.classList.toggle('liest', an); for (const a of ['aria-pressed', 'aria-expanded']) $('bText').setAttribute(a, an);
+  z.blatt = an; z.vonSelbst = false; $('blatt').hidden = !an; document.documentElement.classList.toggle('liest', an); for (const a of ['aria-pressed', 'aria-expanded']) $('bText').setAttribute(a, an);
   if (an) { fuelleText(); $('blatt').scrollTop = 0; if (fokus) $('blatt').querySelector('.zu').focus({ preventScroll: true }); }
-  $('dock').style.cssText = an && innerWidth >= 900 && !quer() ? 'left:auto;right:12px;translate:none;width:calc(100% - 506px)' : ''; ansicht(standard());
+  dockLage(); ansicht(standard());
 }
+/** Neben dem offenen Text rückt das Bedienfeld nach rechts */
+function dockLage() { $('dock').style.cssText = z.blatt && innerWidth >= 900 && !quer() ? 'left:auto;right:12px;translate:none;width:calc(100% - 506px)' : ''; }
+function textZu() { text(false); z.lies = false; $('bText').focus(); }
 function verzeichnis(an) {
   $('inhalt').hidden = !an; if (!an) { $('bInhalt').focus(); return; }
   const fertig = speicher.lies('geschafft', []), alle = liste(), teile = [...new Set(alle.map((k) => k.teil))];
@@ -152,8 +160,9 @@ function starteDemo() {
 function naechster() {
   const d = z.demo, k = kap(); d.i++; const s = k.demo[d.i]; if (!s) return endeDemo(true);
   d.t = 0; d.von = { ...p }; $('aufgabe').className = 'demo'; $('aufgabe').innerHTML = `<span>${html(s.text)}</span>`; messe();
-  buch.rahme('figur', { ...(k.kamera || {}), ...(s.kamera || {}) }, 1.6); buch.stehe(true); lasche();
+  demoBlick(1.6); buch.stehe(true); lasche();
 }
+const demoBlick = (dauer) => buch.rahme('figur', { ...(kap().kamera || {}), ...(kap().demo[z.demo.i]?.kamera || {}) }, dauer);
 const istWahl = (id) => kap().regler.find((r) => r.id === id)?.art === 'wahl';
 function bildDemo(dt) {
   const d = z.demo, s = kap().demo[d.i]; d.t += dt; const t = P.klemm(d.t / Math.max(s.dauer * 0.75, 0.1), 0, 1), q = buch.still ? 1 : t * t * (3 - 2 * t);
@@ -192,7 +201,7 @@ function eingaben() {
   $('bWeiter').onclick = () => blaettern(1); $('bZurueck').onclick = () => blaettern(-1);
   $('bInhalt').onclick = () => verzeichnis(true); $('inhalt').querySelector('.zu').onclick = () => verzeichnis(false);
   $('inhalt').addEventListener('click', (e) => { const b = e.target.closest('[data-nr]'); if (b) { verzeichnis(false); gehe(Number(b.dataset.nr)); } else if (e.target === $('inhalt')) verzeichnis(false); });
-  $('bDemo').onclick = () => (z.demo ? endeDemo(true) : starteDemo()); $('bText').onclick = () => { text(); z.lies = z.blatt; }; $('blatt').querySelector('.zu').onclick = () => { text(false); z.lies = false; $('bText').focus(); };
+  $('bDemo').onclick = () => (z.demo ? endeDemo(true) : starteDemo()); $('bText').onclick = () => { text(); z.lies = z.blatt; }; $('blatt').querySelector('.zu').onclick = textZu;
   $('bAnsicht').onclick = () => { const f = ['lesen', 'buch', 'figur'], n = f[(f.indexOf(buch.modus) + 1) % 3]; z.wunsch = n; ansicht(n); };
   $('sprung').onclick = () => ansicht(buch.modus === 'lesen' ? 'figur' : 'lesen');
   $('bLicht').onclick = () => { z.licht = document.documentElement.dataset.raum !== 'dunkel'; raum(); };
@@ -201,13 +210,19 @@ function eingaben() {
   $('artikel').addEventListener('click', (e) => { const w = e.target.closest('[data-schild]'); if (w) zeigeSchild(w.dataset.schild); else if (e.target.closest('.probier')) { text(false); $('bText').focus(); } });
   $('artikel').addEventListener('click', (e) => { const b = e.target.closest('[data-antwort]'); if (b) { waehle(Number(b.dataset.antwort)); $('artikel').querySelector(`[data-antwort="${b.dataset.antwort}"]`).focus(); } });
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { if (!$('inhalt').hidden) verzeichnis(false); else if (z.demo) endeDemo(true); else if (z.blatt) text(false); return; }
+    if (e.key === 'Escape') { if (!$('inhalt').hidden) verzeichnis(false); else if (z.demo) endeDemo(true); else if (z.blatt) textZu(); return; }
     if (!$('inhalt').hidden) { if (e.key === 'Tab') { const b = [...$('inhalt').querySelectorAll('button,summary,a')].filter((x) => x.checkVisibility()), i = b.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === b.length - 1) { e.preventDefault(); b[e.shiftKey ? b.length - 1 : 0].focus(); } } return; }
     if (e.target.matches?.('input,textarea,select') || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown') blaettern(1); else if (e.key === 'ArrowLeft' || e.key === 'PageUp') blaettern(-1);
   });
   addEventListener('hashchange', () => { const i = KAPITEL.findIndex((k) => k.id === location.hash.slice(1)); if (i >= 0 && i !== z.nr) gehe(i); });
-  let warte, schmal = innerWidth < 900; addEventListener('resize', () => { groesse(); clearTimeout(warte); warte = setTimeout(() => { if (schmal !== (schmal = innerWidth < 900) && !z.beschaeftigt) buch.setze(kap(), liste(), merk().wahl); ansicht(standard(), 0); }, 60); });
+  let warte, vor = { schmal: innerWidth < 900, breit: breit(), quer: quer() };
+  addEventListener('resize', () => { groesse(); clearTimeout(warte); warte = setTimeout(() => {
+    const neu = { schmal: innerWidth < 900, breit: breit(), quer: quer() }, art = neu.breit !== vor.breit || neu.quer !== vor.quer;
+    if (neu.schmal !== vor.schmal && !z.beschaeftigt) { buch.setze(kap(), liste(), merk().wahl); markiere(); }
+    vor = neu; if (art && !z.demo) { if (neu.breit && z.vonSelbst) text(false); else textVonSelbst(); } dockLage();
+    if (z.demo) { messe(); demoBlick(0); } else ansicht(art || buch.modus === 'einband' ? standard() : buch.modus, 0);
+  }, 60); });
   new MutationObserver(() => raum()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => raum()); ruhig.addEventListener('change', () => { buch.still = ruhig.matches; });
 }
@@ -257,7 +272,7 @@ async function start(daten = {}) {
   else { buch.schliesse(); buch.rahme('einband', {}, 0); }
   requestAnimationFrame((t) => { letzte = t; schritt(0, t); $('laden').classList.add('weg'); setTimeout(() => $('laden').remove(), 700); requestAnimationFrame(takt); });
   if (i === 0 && !buch.still) { z.beschaeftigt = true; await new Promise((r) => setTimeout(r, 1500)); ansicht(standard(), 1.9); await buch.oeffne(); }
-  await buch.stehe(buch.modus !== 'lesen'); z.beschaeftigt = false; lasche(); window.photon.bereit = true;
+  await buch.stehe(buch.modus !== 'lesen'); fertigBewegt(); window.photon.bereit = true;
 }
 window.photon = { fehler, KAPITEL, z, gehe, wechsleSprache, setze: (id, v) => { merk().beruehrt = true; setze(id, v); }, ansicht, text, starteDemo, klappe, waehle, licht: (d) => { z.licht = d; raum(true); }, get p() { return p; }, get buch() { return buch; }, get szene() { return szene; }, get texte() { return texte; }, schritt, klartext, bereit: false };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ je: z.je, licht: z.licht, sprache: sprache() }));

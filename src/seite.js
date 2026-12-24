@@ -1,10 +1,10 @@
 // Druckbild der Buchseiten. Rotkanal = Tusche, Blaukanal = heller Ton; die Farben setzt der Shader (hell und dunkel).
-import { zeile, absatz, schildZu, TITELSCHRIFT } from './satz.js';
+import { zeile, absatz, findeSchilder, klartext, TITELSCHRIFT } from './satz.js';
 import { wort } from './sprache.js';
 
 export const SEITE = { b: 24, h: 18, px: 86 };
 export const KLAPPE = { x: 14.2, y: 12.75, b: 8.3, h: 4.5 };
-export const RECHNUNG = { x: 12.3, y: 10.34, b: 10.1, h: 1.8 };
+export const RECHNUNG = { x: 12.3, y: 10.2, b: 10.1, h: 1.8 };
 const TINTE = '#ff0000', TON = '#0000ff';
 
 export function leinwand(b = SEITE.b, h = SEITE.h, px = SEITE.px) {
@@ -31,19 +31,20 @@ export function maleLinks(cv, kap, wahl = -1, schilder = []) {
   zeile(g, `**${kap.titel}**`, 1.7, 2.95, 1.45, { familie: TITELSCHRIFT, maxBreite: 18.6 });
   linie(g, 1.7, 3.55, 22.4, 0.05);
   // Lesetext über die ganze Breite, so groß wie möglich
-  const lese = { zeilenhoehe: 1.38, gewicht: 480 }; let px = 0.88;
-  while (absatz(g, kap.text, 1.7, 4.9, px, 20.7, { ...lese, nurMessen: true }) > 9.75 && px > 0.6) px -= 0.01;
-  absatz(g, kap.text, 1.7, 4.9, px, 20.7, { ...lese, vorWort: (w, x, h, b) => {
-    const s = schildZu(w, schilder); if (!s) return; const ab = /[^\p{L}]$/u.test(w) ? px * 0.24 : 0;
+  const lese = { zeilenhoehe: 1.32, gewicht: 480 }; let px = 0.88;
+  while (absatz(g, kap.text, 1.7, 4.85, px, 20.7, { ...lese, nurMessen: true }) > 9.5 && px > 0.6) px -= 0.01;
+  const funde = findeSchilder(klartext(kap.text), schilder), stelle = []; klartext(kap.text).replace(/[^ ]+/g, (w, i) => { stelle.push(funde.find((f) => f.von < i + w.length && i < f.bis)?.schild); return w; });
+  absatz(g, kap.text, 1.7, 4.85, px, 20.7, { ...lese, vorWort: (nr, w, x, h, b) => {
+    const s = stelle[nr]; if (!s) return; const ab = /[^\p{L}]$/u.test(w) ? px * 0.24 : 0;
     ton(g, x - 0.08, h - px * 0.74, b - ab + 0.16, px, 1); linie(g, x, h + px * 0.2, x + b - ab, 0.045); felder.push({ id: `schild:${s}`, x: x - 0.15, y: h - px * 0.9, b: b + 0.3, h: px * 1.3 });
   } });
   // Formel links, daneben klebt die Rechnung mit den Reglerwerten
-  ton(g, 1.7, 10.2, 10.3, 2.05, 0.42);
+  ton(g, 1.7, 9.92, 10.3, 2.42, 0.42);
   const bruch = kap.formel.includes('[['); // ein Nenner braucht Platz nach unten
-  zeile(g, kap.formel, 2, bruch ? 10.84 : 11.0, bruch ? 0.56 : 0.8, { maxBreite: 9.5 });
-  const fy = bruch ? 11.76 : 11.68; let kp = 0.44;
-  while (absatz(g, kap.formelText, 1.95, fy, kp, 9.85, { nurMessen: true, zeilenhoehe: 1.12 }) > 12.14 && kp > 0.3) kp -= 0.01;
-  absatz(g, kap.formelText, 1.95, fy, kp, 9.85, { zeilenhoehe: 1.12 });
+  zeile(g, kap.formel, 2, bruch ? 10.6 : 10.72, bruch ? 0.56 : 0.8, { maxBreite: 9.5 });
+  const fy = bruch ? 11.5 : 11.4; let kp = 0.46;
+  while (absatz(g, kap.formelText, 1.95, fy, kp, 9.85, { nurMessen: true, zeilenhoehe: 1.1 }) > 12.2 && kp > 0.32) kp -= 0.01;
+  absatz(g, kap.formelText, 1.95, fy, kp, 9.85, { zeilenhoehe: 1.1 });
   // Frage
   linie(g, 1.7, 12.62, 13.4);
   let fp = 0.58; const mass = (q) => kap.frage.antworten.reduce((h, a) => absatz(g, a.t, 2.75, h, q * 0.96, 10.7, { nurMessen: true, zeilenhoehe: 1.22 }) + 0.92, absatz(g, `**${kap.frage.text}**`, 1.7, 13.42, q, 11.7, { nurMessen: true, zeilenhoehe: 1.28 }) + 0.98) - 0.92;

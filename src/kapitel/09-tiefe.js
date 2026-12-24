@@ -33,7 +33,7 @@ function psf(u, v) {
 const masse = (p) => ({ u: 2 * Math.PI * na(p) ** 2 * 1000 / (N[p.medium] * NM), v: 2 * Math.PI * na(p) * 1000 / NM });
 
 export default {
-  id: 'tiefe', titel: 'Schärfe in der Tiefe',
+  id: 'tiefe', ohneSchild: ['Focus'], titel: 'Schärfe in der Tiefe',
   text: 'Ein Objektiv bündelt Licht nicht in einem Punkt. Das Licht läuft wie eine Sanduhr zusammen und wieder auseinander, und ihre Taille ist viel länger als breit. Verschiebst du die Schärfeebene, zeigt die Kamera den Querschnitt an dieser Stelle. Unscharfes Licht verschwindet dabei nicht, es verteilt sich nur auf größere Ringe.',
   formel: 'Δ*z* = 2 *n* *λ* / *NA*^2^     Δ*r* = 0,61 *λ* / *NA*',
   formelText: 'Δ*z*, Δ*r* Abstand von der Mitte zur ersten dunklen Stelle, längs und quer; *n* Brechzahl, *NA* numerische Apertur, *λ* = 520 nm Wellenlänge im Vakuum',

@@ -64,6 +64,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:23px;border-radius:4px;bor
 #leiste .wort{padding:0 11px}#leiste>i{width:1.5px;height:26px;background:var(--ton);margin:0 6px}
 #ort{flex:1 1 auto;padding:0 8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-weight:600}
 @media(min-width:900px){#ort{min-width:290px}.liest #ort{min-width:0}}
+@media(max-width:1180px){.liest #leiste .wort span,#sprung.links span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.liest #leiste .wort{padding:0}#sprung.links{padding:0 10px}}
+@media(max-width:999px){#bAnsicht{display:none!important}.liest #bHalt{display:none}}
 
 .zu{position:absolute;right:8px;top:8px;width:44px;height:44px;display:grid;place-items:center;border-radius:8px;z-index:1}
 #blatt{position:fixed;left:12px;top:12px;bottom:12px;width:min(470px,calc(100% - 24px));overflow:auto;padding:22px 26px 30px;overscroll-behavior:contain}
@@ -113,6 +115,7 @@ html[lang=en] [data-nur=de],html:not([lang=en]) [data-nur=en]{display:none}
   #regler{flex:1 1 100%;gap:0 14px}#regler>*{flex-basis:120px}#regler label,#regler fieldset,.wahl label{font-size:14px}
   #leiste{flex:none;width:100%;justify-content:space-between;padding:0 2px}#leiste button{min-width:36px;height:42px}#leiste .wort{padding:0}#leiste .wort span,#leiste>i,#leiste .breit,#tafel:not(.leer)~#leiste #bSprache{display:none!important}
   #ort{min-width:0;font-size:14px;line-height:1.1;padding:0 2px;white-space:normal;hyphens:auto;overflow-wrap:anywhere;max-height:2.3em}
+  .liest #tafel{display:none}.liest #dock{top:auto;z-index:4}.liest #blatt{padding-bottom:68px}
   #blatt{left:auto;right:0;top:0;bottom:0;width:min(400px,50%);height:auto;border-width:0 0 0 1.5px;border-radius:14px 0 0 14px;z-index:3;padding:14px 18px 24px}
   #griffe button::before{width:23px;height:23px}#griffe svg{width:14px;height:14px}#schilder span{font-size:14px}#schilder span.klein{font-size:13px}article h2{font-size:27px}
 }

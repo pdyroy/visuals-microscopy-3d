@@ -23,7 +23,7 @@ Dann http://localhost:8080 öffnen. Der Ordner lässt sich unverändert auf jede
 - `src/buch.js`, `src/seite.js`, `src/satz.js`, `src/ui.js`, `src/main.js` Buch, Druckbild, Bedienung
 - `src/sprache.js` Deutsch und Englisch, hier steht auch der Name des Buchs
 - `src/kapitel/` ein Modul je Kapitel, Anleitung in `KAPITEL.md`
-- `tests/` Tests mit `npm test`, Bildschirmfotos mit `node tests/bild.mjs`, Bedienung mit `node tests/bewegung.mjs`, deutsche Reste im Englischen mit `node tests/sprache.mjs`
+- `tests/` Tests mit `npm test`, Bildschirmfotos mit `node tests/bild.mjs`, Bedienung mit `node tests/bewegung.mjs <ordner> <bedienung|lesen|start>`, deutsche Reste im Englischen mit `node tests/sprache.mjs`
 
 ## Vorbild
 

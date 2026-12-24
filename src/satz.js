@@ -1,7 +1,7 @@
 // Kleiner Schriftsatz für Text und Formeln, gleich für Buchseite (Canvas) und HTML.
 // Auszeichnung: *kursiv*  **fett**  tief_gestellt_  hoch^gestellt^  Bruch [[Zähler|Nenner]]
 
-import { sag } from './sprache.js';
+import { sag, sprache } from './sprache.js';
 
 // Zahl und Einheit sowie Gleichheitszeichen und Zahl bleiben auf einer Zeile (geschütztes Leerzeichen)
 const EINHEIT = /([\d^)]) (?=(?:[µmnpfkMG]?(?:m|s|W|J|g|L|Hz|K)|eV|%|AE|AU|GM|e⁻|°C|km\/s|mol|Bit|bit)(?![\p{L}\d]))/gu;
@@ -51,14 +51,24 @@ function htmlStuecke(liste) {
     return t;
   }).join('');
 }
-/** Schild der Zeichnung, das dieses Wort des Textes meint. Beugung bis zwei Buchstaben zählt mit: Photon, Photonen */
-export function schildZu(wort, schilder) {
-  const w = wort.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').toLowerCase(); if (w.length < 4) return null;
-  return schilder.find((s) => { const k = s.split(',')[0].toLowerCase(); return k.length > 3 && !k.includes(' ') && (w === k || (w.startsWith(k) && w.length - k.length < 3)); }) ?? null;
+/** Sucht Schilder der Zeichnung im Text: [{von, bis, schild}]. Längere Namen zuerst, Beugung am Wortende zählt mit (Photon, Photonen).
+ *  Deutsche Hauptwörter nur großgeschrieben: „tief“ ist nicht das Schild „Tiefe“ */
+export function findeSchilder(text, schilder) {
+  const namen = [];
+  for (const s of schilder) {
+    const w = []; for (const q of s.split(',')[0].split(/\s+/)) { if (!/^\p{L}[\p{L}-]*$/u.test(q)) break; w.push(q); }
+    if (w.join('').length < 4) continue;
+    namen.push({ schild: s, laenge: w.join(' ').length, muster: w.map((q) => { const k = q.length > 5 ? q.replace(/(es|er|en|em|e|s|n)$/, '') : q; return `${k}\\p{L}{0,${q.length - k.length < 2 ? 2 : 3}}`; }).join('[ \\u00a0]') });
+  }
+  const aus = []; namen.sort((a, b) => b.laenge - a.laenge);
+  for (const n of namen) for (const m of text.matchAll(new RegExp(`(?<![\\p{L}-])${n.muster}(?![\\p{L}-])`, sprache() === 'de' ? 'gu' : 'giu'))) {
+    const von = m.index, bis = von + m[0].length; if (!aus.some((q) => q.von < bis && von < q.bis)) aus.push({ von, bis, schild: n.schild });
+  }
+  return aus.sort((a, b) => a.von - b.von);
 }
 /** Text als HTML, Wörter mit Schild in der Zeichnung werden Knöpfe */
 export function htmlMitSchildern(text, schilder) {
-  return html(text).split(/(<[^>]*>)/).map((q) => (q[0] === '<' ? q : q.replace(/[\p{L}]{4,}/gu, (w) => { const s = schildZu(w, schilder); return s ? `<button class="zeigt" data-schild="${schutz(s)}">${w}</button>` : w; }))).join('');
+  return html(text).split(/(<[^>]*>)/).map((q) => { if (q[0] === '<') return q; let r = '', i = 0; for (const f of findeSchilder(q, schilder)) { r += `${q.slice(i, f.von)}<button class="zeigt" data-schild="${schutz(f.schild)}">${q.slice(f.von, f.bis)}</button>`; i = f.bis; } return r + q.slice(i); }).join('');
 }
 /** Reiner Text ohne Auszeichnung */
 export function klartext(text) {
@@ -105,7 +115,7 @@ export function zeile(g, text, x, y, px, { familie = TEXTSCHRIFT, ausrichtung = 
   return w;
 }
 
-/** Absatz mit Umbruch. Gibt die Grundlinie der letzten Zeile zurück. nurMessen: nichts zeichnen. vorWort(wort, x, y, breite): läuft vor jedem Wort */
+/** Absatz mit Umbruch. Gibt die Grundlinie der letzten Zeile zurück. nurMessen: nichts zeichnen. vorWort(nummer, wort, x, y, breite): läuft vor jedem Wort */
 export function absatz(g, text, x, y, px, maxBreite, { familie = TEXTSCHRIFT, zeilenhoehe = 1.36, nurMessen = false, gewicht = 0, vorWort } = {}) {
   const woerter = [];
   let offen = null;
@@ -122,11 +132,11 @@ export function absatz(g, text, x, y, px, maxBreite, { familie = TEXTSCHRIFT, ze
   g.font = schrift({}, px, familie);
   const leer = g.measureText(' ').width;
   let cx = 0, cy = y;
-  for (const w of woerter) {
+  for (const [nr, w] of woerter.entries()) {
     const b = breite(g, w.teile, px, familie);
     if (cx > 0 && cx + leer + b > maxBreite) { cx = 0; cy += px * zeilenhoehe; }
     if (cx > 0) cx += leer;
-    if (!nurMessen) { vorWort?.(w.teile.map((s) => s.t ?? '').join(''), x + cx, cy, b); maleZeile(g, w.teile, x + cx, cy, px, familie); }
+    if (!nurMessen) { vorWort?.(nr, w.teile.map((s) => s.t ?? '').join(''), x + cx, cy, b); maleZeile(g, w.teile, x + cx, cy, px, familie); }
     cx += b;
   }
   return cy;

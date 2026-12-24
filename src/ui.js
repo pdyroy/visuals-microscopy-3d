@@ -20,9 +20,9 @@ export class Beschriftung {
     this.liste.push(s); return s;
   }
   /** Namen der Schilder ohne Auszeichnung */
-  get namen() { return this.liste.filter((s) => s.sichtbar && (s.handy || this.buch.gr.x >= 640)).map((s) => klartext(s.text)); }
+  get namen() { return [...new Set(this.liste.filter((s) => s.sichtbar && (s.handy || this.buch.gr.x >= 640)).map((s) => klartext(s.text)))]; }
   /** Hebt ein Schild kurz hervor */
-  zeige(name) { const s = this.liste.find((q) => klartext(q.text) === name); if (!s) return; for (const q of this.liste) q.e.classList.remove('hier'); void s.e.offsetWidth; s.e.classList.add('hier'); clearTimeout(this.uhr); this.uhr = setTimeout(() => s.e.classList.remove('hier'), 4200); }
+  zeige(name) { for (const q of this.liste) q.e.classList.remove('hier'); const s = this.liste.find((q) => q.sichtbar && klartext(q.text) === name); if (!s) return; void s.e.offsetWidth; s.e.classList.add('hier'); clearTimeout(this.uhr); this.uhr = setTimeout(() => s.e.classList.remove('hier'), 4200); }
   griff(ort, { richtung = [1, 0, 0], ziehe }) {
     const b = el('button', { tabindex: -1 }, '<svg viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>'); $('griffe').append(b);
     const g = { b, ort, richtung: new THREE.Vector3(...richtung), an: true }; this.griffe.push(g);

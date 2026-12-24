@@ -48,7 +48,7 @@ export class Buch {
     this.modus = 'buch'; this.phi = Math.PI; // Einband: 0 zu, pi offen
     this._licht(); this._tisch(); this._einband(); this._seiten();
     this.buehne = new THREE.Group(); this.buehne.matrixAutoUpdate = false; this.szene.add(this.buehne);
-    this.hebung = 0; this._heben(0);
+    this.hebung = 0; this.liegt = { stauch: 1, schub: 3.6 }; this._heben(0);
   }
 
   _licht() {
@@ -151,8 +151,21 @@ export class Buch {
     // s = 0: die Zeichnung liegt flach auf dem Papier. s = 1: sie steht im Raum
     this.hebung = s; UNI.uHebung.value = s; UNI.uLicht.value = sanft(klemm((s - 0.5) / 0.45, 0, 1)); const w = s * Math.PI / 2, e = 0.012;
     const m = this.buehne.matrix; const cy = Math.max(Math.sin(w), e), cz = -Math.cos(w);
-    m.set(1, 0, 0, B / 2, 0, cy, e * (1 - s), 0.02, 0, cz, 1, mische(3.6, 1.4, s), 0, 0, 0, 1);
+    const { stauch, schub } = this.liegt; // im Liegen flach zusammengeschoben, damit die Bildunterschrift frei bleibt
+    m.set(1, 0, 0, B / 2, 0, cy, e * (1 - s), mische(0.14, 0.02, s), 0, cz * mische(stauch, 1, s), mische(0.45 * stauch, 1, s), mische(schub, 1.4, s), 0, 0, 0, 1);
     this.buehne.matrixWorldNeedsUpdate = true;
+  }
+
+  /** Misst die neue Zeichnung und sucht ihr im Liegen einen Platz zwischen Seitenrand und Bildunterschrift */
+  vermiss() {
+    let oben = 1e9, unten = -1e9; const v = new THREE.Vector3(), m = new THREE.Matrix4();
+    this.buehne.traverse((o) => {
+      const g = o.geometry; if (!g || !o.visible) return; m.identity(); for (let q = o; q && q !== this.buehne; q = q.parent) { q.updateMatrix(); m.premultiply(q.matrix); }
+      const nimm = (x, y, z) => { v.set(x, y, z).applyMatrix4(m); const w = 0.45 * v.z - v.y; oben = Math.min(oben, w); unten = Math.max(unten, w); };
+      const b = g.userData.buf; if (b) { for (let i = 0; i < g.instanceCount * 8; i += 8) { nimm(b.array[i], b.array[i + 1], b.array[i + 2]); nimm(b.array[i + 3], b.array[i + 4], b.array[i + 5]); } }
+      else if (o.isMesh && g.attributes.position) { const p = g.attributes.position, n = Math.max(1, Math.floor(p.count / 300)); for (let i = 0; i < p.count; i += n) nimm(p.getX(i), p.getY(i), p.getZ(i)); }
+    });
+    const stauch = unten > oben ? Math.min(1, 13.6 / (unten - oben)) : 1; this.liegt = { stauch, schub: Math.min(3.6, 5.3 - unten * stauch) }; this._heben(this.hebung);
   }
 
   /* ---------- Inhalt ---------- */
@@ -205,7 +218,7 @@ export class Buch {
   }
   /** Die Zeichnung steht auf oder legt sich flach auf die Seite */
   stehe(an = true) {
-    const von = this.hebung, nach = an ? 1 : 0; if (Math.abs(von - nach) < 1e-3) return Promise.resolve();
+    const von = this.hebung, nach = an ? 1 : 0; if (Math.abs(von - nach) < 1e-3) { this.bew = this.bew.filter((b) => b.name !== 'heben' || (b.fertig(), false)); return Promise.resolve(); }
     if (this.still) { this._heben(nach); return Promise.resolve(); }
     return this.lauf('heben', an ? 1.15 : 0.7, (t) => this._heben(mische(von, nach, an ? aus(t) : sanft(t))));
   }
