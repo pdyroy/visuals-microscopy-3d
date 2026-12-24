@@ -21,12 +21,20 @@ await p.fill('#r-alpha', '960'); await takt(4); await pruefe('Regler wirkt', () 
 await p.click('#r-medium-oel', { force: true }); await takt(8); await pruefe('Aufgabe gelöst', () => document.getElementById('aufgabe').className === 'geschafft');
 await p.click('#bZurueck'); await takt(20); await takt(100); await pruefe('Zurückblättern', () => window.photon.z.nr === 4);
 await p.click('#bDemo'); await takt(40); await pruefe('Vorführung läuft', () => window.photon.z.demo || !window.photon.KAPITEL[4].demo.length); await p.keyboard.press('Escape'); await takt(30); await pruefe('Vorführung beendet', () => !window.photon.z.demo);
-await p.click('#bText'); await takt(30); await p.click('.antwort'); await takt(40); await pruefe('Antwort öffnet Klappe', () => window.photon.buch.kl.offen === 1 && document.querySelector('#artikel details').open);
+await pruefe('Text steht auf schmalem Bildschirm von selbst da', () => !document.getElementById('blatt').hidden); await p.click('.antwort'); await takt(40); await pruefe('Antwort öffnet Klappe', () => window.photon.buch.kl.offen === 1 && document.querySelector('#artikel details').open);
 await p.click('#blatt .zu'); await p.click('#bInhalt'); await pruefe('Inhalt offen', () => !document.getElementById('inhalt').hidden); await p.click('[data-nr="3"]'); await takt(120); await pruefe('Inhalt springt', () => window.photon.z.nr === 3);
 await p.click('#bLicht'); await takt(30); await pruefe('Dunkelraum', () => window.photon.buch.dunkel === 1);
 const g = await p.evaluate(() => { const r = document.querySelector('#griffe button').getBoundingClientRect(); return { x: r.x + 22, y: r.y + 22, v: window.photon.p.g }; });
 await p.mouse.move(g.x, g.y); await p.mouse.down(); await p.mouse.move(g.x + 60, g.y, { steps: 4 }); await p.mouse.up(); await takt(3); await pruefe('Ziehgriff ändert den Regler', (v) => window.photon.p.g < v - 0.5, g.v);
 await p.keyboard.press('ArrowRight'); await takt(120); await pruefe('Pfeiltaste blättert', () => window.photon.z.nr === 4);
+// Breiter Bildschirm: erst der Text, die Zeichnung liegt und steht auf, wenn man zu ihr geht
+await p.setViewportSize({ width: 1280, height: 800 }); await p.waitForTimeout(150); await takt(40); const stand = () => { const b = window.photon.buch; return `${b.modus} ${b.hebung}`; };
+await p.keyboard.press('ArrowRight'); await takt(120); await p.keyboard.press('ArrowLeft'); await takt(120); await pruefe('Kapitel beginnt mit dem Text, Zeichnung liegt', (s) => s === 'lesen 0' && !document.getElementById('sprung').hidden, await p.evaluate(stand));
+await p.click('#sprung'); await takt(40); await pruefe('Lasche führt zur Zeichnung, sie steht auf', (s) => s === 'figur 1', await p.evaluate(stand));
+await p.click('#sprung'); await takt(40); await pruefe('Lasche führt zurück zum Text', (s) => s === 'lesen 0', await p.evaluate(stand));
+{ const w = await p.evaluate(() => { const b = window.photon.buch, f = b.felder.find((q) => q.id.startsWith('schild:')), V = b.buehne.position.constructor, o = b.punkt(new V(f.x + f.b / 2 - 24, 0, f.y + f.h / 2 - 9), new V()); return { x: o.x, y: o.y, name: f.id.slice(7) }; }); await p.mouse.click(w.x, w.y); await takt(40); await pruefe(`Wort „${w.name}“ hebt sein Schild hervor`, (n) => window.photon.buch.modus === 'figur' && document.querySelector('#schilder .hier')?.textContent === n, w.name); }
+await p.click('#sprung'); await takt(40); await p.fill('#r-okular', '700'); await takt(40); await pruefe('Regler holt die Zeichnung nach vorn', (s) => s === 'figur 1', await p.evaluate(stand));
+await p.setViewportSize({ width: 900, height: 600 }); await p.waitForTimeout(150); await takt(40);
 await p.click('#bSprache'); await takt(4); await pruefe('Umschalten auf Englisch', () => document.documentElement.lang === 'en' && location.search === '?lang=en' && location.hash === '#mikroskop' && document.getElementById('bDemo').innerText.trim() === 'Watch');
 await p.click('#bSprache'); await takt(4); await pruefe('Zurück auf Deutsch', () => document.documentElement.lang === 'de' && document.getElementById('bDemo').innerText.trim() === 'Vorführen');
 }

@@ -17,6 +17,7 @@ export const UNI = {
   uTusche: { value: FARBE.tusche },
   uPapier: { value: FARBE.papier },
   uHebung: { value: 1 }, // 0: Zeichnung liegt flach, dann ohne Umrisshülle
+  uLicht: { value: 1 }, // 0: Zeichnung liegt, das Licht ist aus und Bilder sind blass
 };
 export function setzeDunkel(d) {
   UNI.uDunkel.value = d;

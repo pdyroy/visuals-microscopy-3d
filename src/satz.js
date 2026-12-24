@@ -51,6 +51,15 @@ function htmlStuecke(liste) {
     return t;
   }).join('');
 }
+/** Schild der Zeichnung, das dieses Wort des Textes meint. Beugung bis zwei Buchstaben zählt mit: Photon, Photonen */
+export function schildZu(wort, schilder) {
+  const w = wort.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').toLowerCase(); if (w.length < 4) return null;
+  return schilder.find((s) => { const k = s.split(',')[0].toLowerCase(); return k.length > 3 && !k.includes(' ') && (w === k || (w.startsWith(k) && w.length - k.length < 3)); }) ?? null;
+}
+/** Text als HTML, Wörter mit Schild in der Zeichnung werden Knöpfe */
+export function htmlMitSchildern(text, schilder) {
+  return html(text).split(/(<[^>]*>)/).map((q) => (q[0] === '<' ? q : q.replace(/[\p{L}]{4,}/gu, (w) => { const s = schildZu(w, schilder); return s ? `<button class="zeigt" data-schild="${schutz(s)}">${w}</button>` : w; }))).join('');
+}
 /** Reiner Text ohne Auszeichnung */
 export function klartext(text) {
   const f = (l) => l.map((s) => (s.bruch ? `(${f(s.bruch[0])})/(${f(s.bruch[1])})` : s.t)).join('');
@@ -96,8 +105,8 @@ export function zeile(g, text, x, y, px, { familie = TEXTSCHRIFT, ausrichtung = 
   return w;
 }
 
-/** Absatz mit Umbruch. Gibt die Grundlinie der letzten Zeile zurück. nurMessen: nichts zeichnen */
-export function absatz(g, text, x, y, px, maxBreite, { familie = TEXTSCHRIFT, zeilenhoehe = 1.36, nurMessen = false, gewicht = 0 } = {}) {
+/** Absatz mit Umbruch. Gibt die Grundlinie der letzten Zeile zurück. nurMessen: nichts zeichnen. vorWort(wort, x, y, breite): läuft vor jedem Wort */
+export function absatz(g, text, x, y, px, maxBreite, { familie = TEXTSCHRIFT, zeilenhoehe = 1.36, nurMessen = false, gewicht = 0, vorWort } = {}) {
   const woerter = [];
   let offen = null;
   for (const s of zerlege(text)) {
@@ -117,7 +126,7 @@ export function absatz(g, text, x, y, px, maxBreite, { familie = TEXTSCHRIFT, ze
     const b = breite(g, w.teile, px, familie);
     if (cx > 0 && cx + leer + b > maxBreite) { cx = 0; cy += px * zeilenhoehe; }
     if (cx > 0) cx += leer;
-    if (!nurMessen) maleZeile(g, w.teile, x + cx, cy, px, familie);
+    if (!nurMessen) { vorWort?.(w.teile.map((s) => s.t ?? '').join(''), x + cx, cy, b); maleZeile(g, w.teile, x + cx, cy, px, familie); }
     cx += b;
   }
   return cy;

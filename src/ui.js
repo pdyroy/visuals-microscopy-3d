@@ -1,6 +1,6 @@
 // Bedienoberfläche: Schilder an der Zeichnung, Ziehgriffe, Regler, Messwerte, Textfassung, Inhalt.
 import * as THREE from 'three';
-import { html, klartext } from './satz.js';
+import { html, htmlMitSchildern, klartext } from './satz.js';
 import { farbe, klemm, fest } from './physik.js';
 import { wort, sprache } from './sprache.js';
 
@@ -19,6 +19,10 @@ export class Beschriftung {
     const s = { e, l, ort, dx, dy, linie, handy, b: 0, h: 0, get text() { return t; }, set text(n) { if (n !== t) { t = n; e.innerHTML = html(n); s.b = 0; } }, get sichtbar() { return an; }, set sichtbar(x) { an = !!x; } };
     this.liste.push(s); return s;
   }
+  /** Namen der Schilder ohne Auszeichnung */
+  get namen() { return this.liste.filter((s) => s.sichtbar && (s.handy || this.buch.gr.x >= 640)).map((s) => klartext(s.text)); }
+  /** Hebt ein Schild kurz hervor */
+  zeige(name) { const s = this.liste.find((q) => klartext(q.text) === name); if (!s) return; for (const q of this.liste) q.e.classList.remove('hier'); void s.e.offsetWidth; s.e.classList.add('hier'); clearTimeout(this.uhr); this.uhr = setTimeout(() => s.e.classList.remove('hier'), 4200); }
   griff(ort, { richtung = [1, 0, 0], ziehe }) {
     const b = el('button', { tabindex: -1 }, '<svg viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>'); $('griffe').append(b);
     const g = { b, ort, richtung: new THREE.Vector3(...richtung), an: true }; this.griffe.push(g);
@@ -111,9 +115,9 @@ export function zeigeWerte(liste) {
 }
 
 /* ---------- Textfassung ---------- */
-export function kapitelHtml(k, { wahl = -1, offen = false, zeilen = [], statisch = false } = {}) {
+export function kapitelHtml(k, { wahl = -1, offen = false, zeilen = [], statisch = false, schilder = [] } = {}) {
   const antworten = k.frage.antworten.map((a, i) => (statisch ? `<li>${html(a.t)}</li>` : `<button class="antwort" data-antwort="${i}" aria-pressed="${wahl === i}">${html(a.t)}</button>`)).join('');
-  return `<p class="teil">${html(k.teil)}, ${wort('kapitel')} ${k.nr}</p><h2>${html(k.titel)}</h2><p>${html(k.text)}</p>
+  return `<p class="teil">${html(k.teil)}, ${wort('kapitel')} ${k.nr}</p><h2>${html(k.titel)}</h2><p class="lese">${htmlMitSchildern(k.text, statisch ? [] : schilder)}</p>${statisch ? '' : `<button class="probier">${wort('probieren')}</button>`}
   <div class="formel">${k.formel.split(/ {2,}/).map((f) => `<b>${html(f)}</b>`).join('')}<small>${html(k.formelText)}</small></div>
   ${zeilen.length ? `<h3>${wort('werte')}</h3><div class="rechnung">${zeilen.map((z) => `<p>${html(z)}</p>`).join('')}</div>` : ''}
   <h3>${wort('begriffe')}</h3><dl>${k.begriffe.map(([w, e]) => `<dt>${html(w)}</dt><dd>${html(e)}</dd>`).join('')}</dl>

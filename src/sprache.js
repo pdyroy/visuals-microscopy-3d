@@ -27,6 +27,8 @@ const WORTE = {
   register: ['Stichwörter von A bis Z', 'Key words from A to Z'], geloest: ['Aufgabe gelöst', 'Challenge solved'],
   kapitel: ['Kapitel', 'Chapter'], werte: ['Mit deinen Werten', 'With your values'], begriffe: ['Begriffe', 'Key words'], warum: ['Warum?', 'Why?'],
   vermuten: ['Erst vermuten, dann die Klappe öffnen.', 'Make a guess, then open the flap.'], grenze: ['Wo das Modell aufhört', 'Where the model ends'],
+  probieren: ['Selbst ausprobieren', 'Try it yourself'],
+  zurZeichnung: ['Zur Zeichnung', 'To the drawing'], zumText: ['Zum Text', 'To the text'],
   aufgabe: ['Aufgabe', 'Challenge'], quellen: ['Quellen', 'Sources'], abb: ['Abb.', 'Fig.'], abbildung: ['Zur Abbildung', 'About the figure'],
 };
 /** Wort der Bedienoberfläche in der jetzigen Sprache */

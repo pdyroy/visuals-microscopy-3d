@@ -149,9 +149,9 @@ export class Buch {
   }
   _heben(s) {
     // s = 0: die Zeichnung liegt flach auf dem Papier. s = 1: sie steht im Raum
-    this.hebung = s; UNI.uHebung.value = s; const w = s * Math.PI / 2, e = 0.012;
+    this.hebung = s; UNI.uHebung.value = s; UNI.uLicht.value = sanft(klemm((s - 0.5) / 0.45, 0, 1)); const w = s * Math.PI / 2, e = 0.012;
     const m = this.buehne.matrix; const cy = Math.max(Math.sin(w), e), cz = -Math.cos(w);
-    m.set(1, 0, 0, B / 2, 0, cy, e * (1 - s), 0.02, 0, cz, 1, mische(5.2, 1.4, s), 0, 0, 0, 1);
+    m.set(1, 0, 0, B / 2, 0, cy, e * (1 - s), 0.02, 0, cz, 1, mische(3.6, 1.4, s), 0, 0, 0, 1);
     this.buehne.matrixWorldNeedsUpdate = true;
   }
 
@@ -169,7 +169,7 @@ export class Buch {
     this.felder = this._druck(this.dL.cv, this.dR.cv, kap, liste, wahl); this.dL.tex.needsUpdate = this.dR.tex.needsUpdate = true;
     this.rech.m.visible = this.kl.gr.visible = !!kap.nr;
   }
-  linksNeu(kap, wahl) { this.felder = maleLinks(this.dL.cv, kap, wahl); this.dL.tex.needsUpdate = true; }
+  linksNeu(kap, wahl, schilder) { this.felder = maleLinks(this.dL.cv, kap, wahl, schilder); this.dL.tex.needsUpdate = true; }
   rechnung(zeilen) { maleRechnung(this.rech.cv, zeilen, this.rech.px); this.rech.tex.needsUpdate = true; }
   klappe(offen) { const von = this.kl.offen, nach = offen ? 1 : 0; this.lauf('klappe', 0.8, (t) => { this.kl.offen = mische(von, nach, sanft(t)); this.kl.gr.rotation.x = this.kl.offen * 3.02; }); }
   klappeSofort(offen) { this.kl.offen = offen ? 1 : 0; this.kl.gr.rotation.x = this.kl.offen * 3.02; }
@@ -203,7 +203,12 @@ export class Buch {
     pos.needsUpdate = true; this.blatt.vorn.geometry.computeVertexNormals();
     const n = this.blatt.vorn.geometry.attributes.normal; this.blatt.hinten.geometry.setAttribute('normal', n);
   }
-  hebe() { if (this.still) { this._heben(1); return Promise.resolve(); } return this.lauf('heben', 1.15, (t) => { const q = aus(t); this._heben(q); }); }
+  /** Die Zeichnung steht auf oder legt sich flach auf die Seite */
+  stehe(an = true) {
+    const von = this.hebung, nach = an ? 1 : 0; if (Math.abs(von - nach) < 1e-3) return Promise.resolve();
+    if (this.still) { this._heben(nach); return Promise.resolve(); }
+    return this.lauf('heben', an ? 1.15 : 0.7, (t) => this._heben(mische(von, nach, an ? aus(t) : sanft(t))));
+  }
   oeffne() {
     if (this.still) { this._klappeEinband(Math.PI); return Promise.resolve(); }
     return this.lauf('einband', 1.7, (t) => this._klappeEinband(Math.PI * sanft(t)));
@@ -222,7 +227,7 @@ export class Buch {
   static KAEFIGE = {
     buch: { ecken: [[-24.2, 0, -9.4], [-24.2, 0, 9.4], [24.2, 0, -9.4], [24.2, 0, 9.4], [3, 8.2, -2], [21, 8.2, -2]], hoehe: 53 },
     figur: { ecken: [[1.8, 0, -3.5], [1.8, 0, 6], [22.4, 0, -3.5], [22.4, 0, 6], [2.4, 8.8, 0], [21.6, 8.8, 0]], hoehe: 30 },
-    lesen: { ecken: [[-23.6, 0, -8.8], [-23.6, 0, 8.8], [-0.6, 0, -8.8], [-0.6, 0, 8.8]], hoehe: 74 },
+    lesen: { ecken: [[-23.4, 0, -8.9], [-23.4, 0, 8.9], [6.5, 0, -8.9], [6.5, 0, 8.9]], hoehe: 76 }, // rechts schaut die Zeichnung herein
     einband: { ecken: [[-1, 2, -9.4], [-1, 2, 9.4], [24.6, 2, -9.4], [24.6, 2, 9.4], [0, -1.7, 9.4], [24.6, -1.7, 9.4]], hoehe: 52 },
   };
   /** Passt die Kamera so ein, dass der Käfig in die freie Fläche (CSS-Pixel) passt. zusatz: {hoehe, drehung, zoom, ecken} */

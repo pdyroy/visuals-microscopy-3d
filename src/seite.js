@@ -1,10 +1,10 @@
 // Druckbild der Buchseiten. Rotkanal = Tusche, Blaukanal = heller Ton; die Farben setzt der Shader (hell und dunkel).
-import { zeile, absatz, TITELSCHRIFT } from './satz.js';
+import { zeile, absatz, schildZu, TITELSCHRIFT } from './satz.js';
 import { wort } from './sprache.js';
 
 export const SEITE = { b: 24, h: 18, px: 86 };
 export const KLAPPE = { x: 14.2, y: 12.75, b: 8.3, h: 4.5 };
-export const RECHNUNG = { x: 1.7, y: 10.62, b: 12.6, h: 1.8 };
+export const RECHNUNG = { x: 12.3, y: 10.34, b: 10.1, h: 1.8 };
 const TINTE = '#ff0000', TON = '#0000ff';
 
 export function leinwand(b = SEITE.b, h = SEITE.h, px = SEITE.px) {
@@ -22,28 +22,28 @@ function start(cv, px = SEITE.px) {
 const linie = (g, x1, y, x2, w = 0.03) => g.fillRect(x1, y - w / 2, x2 - x1, w);
 function ton(g, x, y, b, h, a = 0.5) { g.save(); g.globalAlpha = a; g.fillStyle = TON; g.fillRect(x, y, b, h); g.restore(); }
 
-/** Linke Seite eines Kapitels. wahl: Index der angekreuzten Antwort oder -1. Gibt klickbare Felder zurück */
-export function maleLinks(cv, kap, wahl = -1) {
-  const g = start(cv), felder = [];
+/** Linke Seite eines Kapitels: ein großer Lesetext, darunter Formel, Rechnung, Frage. Die Begriffe stehen in der Textfassung.
+ *  wahl: Index der angekreuzten Antwort oder -1. schilder: Namen aus der Zeichnung, ihre Wörter im Text werden markiert. Gibt klickbare Felder zurück */
+export function maleLinks(cv, kap, wahl = -1, schilder = []) {
+  const g = start(cv), felder = []; let y;
   zeile(g, `${kap.seite}     ${kap.teil}`, 1.7, 1.25, 0.44);
   zeile(g, `${kap.nr}`, 22.4, 2.95, 1.6, { familie: TITELSCHRIFT, ausrichtung: 'rechts' });
   zeile(g, `**${kap.titel}**`, 1.7, 2.95, 1.45, { familie: TITELSCHRIFT, maxBreite: 18.6 });
   linie(g, 1.7, 3.55, 22.4, 0.05);
-  // Haupttext
-  let px = 0.62, ende;
-  do { ende = absatz(g, kap.text, 1.7, 4.65, px, 12.6, { nurMessen: true, zeilenhoehe: 1.34 }); px -= 0.01; } while (ende > 7.55 && px > 0.45);
-  px += 0.01; absatz(g, kap.text, 1.7, 4.65, px, 12.6, { zeilenhoehe: 1.34 });
-  // Formel
-  ton(g, 1.7, 8.02, 12.6, 2.5, 0.42);
+  // Lesetext über die ganze Breite, so groß wie möglich
+  const lese = { zeilenhoehe: 1.38, gewicht: 480 }; let px = 0.88;
+  while (absatz(g, kap.text, 1.7, 4.9, px, 20.7, { ...lese, nurMessen: true }) > 9.75 && px > 0.6) px -= 0.01;
+  absatz(g, kap.text, 1.7, 4.9, px, 20.7, { ...lese, vorWort: (w, x, h, b) => {
+    const s = schildZu(w, schilder); if (!s) return; const ab = /[^\p{L}]$/u.test(w) ? px * 0.24 : 0;
+    ton(g, x - 0.08, h - px * 0.74, b - ab + 0.16, px, 1); linie(g, x, h + px * 0.2, x + b - ab, 0.045); felder.push({ id: `schild:${s}`, x: x - 0.15, y: h - px * 0.9, b: b + 0.3, h: px * 1.3 });
+  } });
+  // Formel links, daneben klebt die Rechnung mit den Reglerwerten
+  ton(g, 1.7, 10.2, 10.3, 2.05, 0.42);
   const bruch = kap.formel.includes('[['); // ein Nenner braucht Platz nach unten
-  zeile(g, kap.formel, 2.05, bruch ? 8.84 : 8.97, bruch ? 0.7 : 0.92, { maxBreite: 11.9 });
-  let kp = 0.46; while (absatz(g, kap.formelText, 2.05, 9.9, kp, 11.9, { nurMessen: true, zeilenhoehe: 1.18 }) > 10.42 && kp > 0.34) kp -= 0.01;
-  absatz(g, kap.formelText, 2.05, 9.9, kp, 11.9, { zeilenhoehe: 1.18 });
-  // rechte Spalte
-  let y = 4.65; const x = 15.5, b = 6.9;
-  zeile(g, `**${wort('begriffe')}**`, x, y, 0.52); y += 0.74;
-  const liste = (q, nurMessen) => { let h = y; for (const [wort, erkl] of kap.begriffe) h = absatz(g, `**${wort}**  ${erkl}`, x, h, q, b, { zeilenhoehe: 1.28, nurMessen }) + q * 1.62; return h; };
-  let bp = 0.56; while (liste(bp, true) > 12.9 && bp > 0.4) bp -= 0.01; liste(bp, false);
+  zeile(g, kap.formel, 2, bruch ? 10.84 : 11.0, bruch ? 0.56 : 0.8, { maxBreite: 9.5 });
+  const fy = bruch ? 11.76 : 11.68; let kp = 0.44;
+  while (absatz(g, kap.formelText, 1.95, fy, kp, 9.85, { nurMessen: true, zeilenhoehe: 1.12 }) > 12.14 && kp > 0.3) kp -= 0.01;
+  absatz(g, kap.formelText, 1.95, fy, kp, 9.85, { zeilenhoehe: 1.12 });
   // Frage
   linie(g, 1.7, 12.62, 13.4);
   let fp = 0.58; const mass = (q) => kap.frage.antworten.reduce((h, a) => absatz(g, a.t, 2.75, h, q * 0.96, 10.7, { nurMessen: true, zeilenhoehe: 1.22 }) + 0.92, absatz(g, `**${kap.frage.text}**`, 1.7, 13.42, q, 11.7, { nurMessen: true, zeilenhoehe: 1.28 }) + 0.98) - 0.92;

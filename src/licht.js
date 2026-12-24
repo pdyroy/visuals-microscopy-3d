@@ -22,9 +22,9 @@ const MISCHUNG = {
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
 };
 const FARB_KOPF = /* glsl */`
-  uniform vec3 uHell; uniform vec3 uDunkelF; uniform float uDunkel; uniform float uAlpha;
+  uniform vec3 uHell; uniform vec3 uDunkelF; uniform float uDunkel; uniform float uAlpha; uniform float uLicht;
   vec4 lichtAus(float a, float kern) {
-    a = clamp(a * uAlpha, 0.0, 1.0);
+    a = clamp(a * uAlpha, 0.0, 1.0) * uLicht;
     vec3 f = mix(uHell, uDunkelF, uDunkel);
     f = mix(f, mix(f, vec3(1.0), 0.75), kern * uDunkel);
     vec4 o = vec4(f, 1.0);
@@ -37,7 +37,7 @@ const mitAusgabe = (s) => s.replace('KOPF', FARB_KOPF.replace('#ifdef SRGB_AUS',
 
 function lichtUniforms(nm, alpha, extra = {}) {
   const f = lichtfarbe(nm);
-  return { uHell: { value: f.hell }, uDunkelF: { value: f.dunkel }, uDunkel: UNI.uDunkel, uZeit: UNI.uZeit, uRes: UNI.uRes, uAlpha: { value: alpha }, ...extra };
+  return { uHell: { value: f.hell }, uDunkelF: { value: f.dunkel }, uDunkel: UNI.uDunkel, uLicht: UNI.uLicht, uZeit: UNI.uZeit, uRes: UNI.uRes, uAlpha: { value: alpha }, ...extra };
 }
 /** Gibt einem Mesh die Eigenschaften nm und alpha, die man jederzeit setzen kann */
 function lebendig(m, nm, alpha) {
@@ -46,6 +46,15 @@ function lebendig(m, nm, alpha) {
   Object.defineProperty(m, 'alpha', { get: () => m.material.uniforms.uAlpha.value, set: (v) => { m.material.uniforms.uAlpha.value = v; m.visible = v > 0.003; } });
   m.alpha = alpha;
   return m;
+}
+/** Bilder und Karten sind blass und grau, solange die Zeichnung liegt */
+function ruhend(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uLicht = UNI.uLicht; sh.uniforms.uPapier = UNI.uPapier;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLicht; uniform vec3 uPapier;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(mix(uPapier, vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), 0.3), diffuseColor.rgb, uLicht);');
+  };
+  m.customProgramCacheKey = () => 'ruhend'; return m;
 }
 const flach = (l, schl) => {
   const p = l.map((q) => (q instanceof THREE.Vector3 ? q : new THREE.Vector3(...q))), a = [];
@@ -160,12 +169,12 @@ export class Licht {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aH', new THREE.BufferAttribute(fh, 3));
     geo.setAttribute('aF', new THREE.BufferAttribute(fd, 3)); geo.setAttribute('aG', new THREE.BufferAttribute(gr, 2));
     const mat = new THREE.ShaderMaterial({
-      ...MISCHUNG, uniforms: { uDunkel: UNI.uDunkel, uDpr: { value: Math.min(globalThis.devicePixelRatio || 1, 2) } },
+      ...MISCHUNG, uniforms: { uDunkel: UNI.uDunkel, uLicht: UNI.uLicht, uDpr: { value: Math.min(globalThis.devicePixelRatio || 1, 2) } },
       vertexShader: /* glsl */`attribute vec3 aH; attribute vec3 aF; attribute vec2 aG; uniform float uDpr; varying vec3 vH; varying vec3 vF; varying float vA;
         void main() { vH = aH; vF = aF; vA = aG.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); mv.xyz *= 0.998; gl_Position = projectionMatrix * mv; gl_PointSize = aG.y > 0.0 ? aG.x * uDpr : 0.0; }`,
-      fragmentShader: /* glsl */`uniform float uDunkel; varying vec3 vH; varying vec3 vF; varying float vA;
+      fragmentShader: /* glsl */`uniform float uDunkel; uniform float uLicht; varying vec3 vH; varying vec3 vF; varying float vA;
         void main() { float r = length(gl_PointCoord * 2.0 - 1.0); if (r > 1.0) discard;
-          float a = mix(1.0 - smoothstep(0.62, 0.9, r), exp(-r * r * 3.6) * (1.0 - r * r), uDunkel * 0.85) * vA;
+          float a = mix(1.0 - smoothstep(0.62, 0.9, r), exp(-r * r * 3.6) * (1.0 - r * r), uDunkel * 0.85) * vA * uLicht;
           vec3 f = mix(vH, vF, uDunkel); f = mix(f, vec3(1.0), (1.0 - smoothstep(0.0, 0.42, r)) * mix(0.0, 0.85, uDunkel));
           vec4 o = linearToOutputTexel(vec4(f, 1.0)); gl_FragColor = vec4(o.rgb * a, a * (1.0 - 0.85 * uDunkel)); }`,
     });
@@ -191,7 +200,7 @@ export class Licht {
     const daten = new Uint8Array(nx * ny * 4).fill(255);
     const tex = new THREE.DataTexture(daten, nx, ny, THREE.RGBAFormat); tex.colorSpace = THREE.SRGBColorSpace;
     tex.magFilter = glatt ? THREE.LinearFilter : THREE.NearestFilter; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshBasicMaterial({ map: tex, fog: false, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(b, h), ruhend(new THREE.MeshBasicMaterial({ map: tex, fog: false, side: THREE.DoubleSide })));
     m.maleRGB = (fn) => {
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
         const [r, g, bl] = fn((i + 0.5) / nx * 2 - 1, (j + 0.5) / ny * 2 - 1, i, j), q = (j * nx + i) * 4;
@@ -218,10 +227,10 @@ export class Licht {
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
       uniforms: { ...lichtUniforms(nm, 1), uTusche: UNI.uTusche, uPapier: UNI.uPapier, uLinien: { value: new THREE.Vector2(linien, Math.round(linien * t / b)) } },
       vertexShader: /* glsl */`attribute float aW; varying float vW; varying vec2 vU; varying vec3 vN; void main() { vW = aW; vU = uv; vN = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: /* glsl */`uniform vec3 uHell; uniform vec3 uDunkelF; uniform float uDunkel; uniform vec3 uTusche; uniform vec3 uPapier; uniform vec2 uLinien; varying float vW; varying vec2 vU; varying vec3 vN;
+      fragmentShader: /* glsl */`uniform vec3 uHell; uniform vec3 uDunkelF; uniform float uDunkel; uniform vec3 uTusche; uniform vec3 uPapier; uniform float uLicht; uniform vec2 uLinien; varying float vW; varying vec2 vU; varying vec3 vN;
         void main() {
           vec3 f = mix(uHell, uDunkelF, uDunkel); float n = 0.72 + 0.28 * abs(normalize(vN).z);
-          vec3 k = mix(uPapier * n, f * mix(1.0, n, 0.5), clamp(pow(vW, 0.7) * 1.05, 0.0, 1.0));
+          vec3 k = mix(uPapier * n, f * mix(1.0, n, 0.5), clamp(pow(vW, 0.7) * 1.05, 0.0, 1.0) * uLicht);
           vec2 g = vU * uLinien; vec2 w = fwidth(g); vec2 d = abs(fract(g - 0.5) - 0.5) / max(w, vec2(1e-5));
           float l = 1.0 - smoothstep(0.35, 1.25, min(d.x, d.y));
           gl_FragColor = vec4(mix(k, uTusche, l * 0.6), 1.0);
@@ -243,7 +252,7 @@ export class Licht {
   karte(b, h, zeichne, { dichte = 64 } = {}) {
     const cv = document.createElement('canvas'); cv.width = Math.round(b * dichte); cv.height = Math.round(h * dichte);
     const g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshBasicMaterial({ map: tex, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(b, h), ruhend(new THREE.MeshBasicMaterial({ map: tex, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })));
     m.neu = () => {
       const d = UNI.uDunkel.value > 0.5;
       const stil = { papier: d ? '#20242f' : '#fffefb', tusche: d ? '#ece9df' : '#12141b', blass: d ? 'rgba(236,233,223,.35)' : 'rgba(18,20,27,.3)', licht: d ? leuchtfarbe : tinte, dunkel: d };
